@@ -39,6 +39,9 @@ In `config/cj-site-map.json`, give a site `"market": "DE"`. The next sync then:
   the UK products it had before);
 - links it only products from the Germany sync (tag `de`), filtered by its `titleMatch` words
   (Germany sites need `titleMatch`, because these products have no CJ category);
+- searches CJ's German warehouse for each short Germany site's own `terms` (e.g. necklace, earrings
+  for jewllery.store), because the general German list is mostly furniture and home goods, then
+  links what it finds in the same run;
 - checks CJ's German warehouse stock every 6 hours; sold-out products come off the carousel by
   themselves;
 - never changes a live price by itself. When CJ's cost moves a price, the new price waits under
