@@ -283,6 +283,7 @@ export default async function CarouselsPage({
               <section className="card" key={kind}>
                 <form>
                   <input type="hidden" name="site" value={selected.slug} />
+                  <input type="hidden" name="market" value={uk ? "UK" : de ? "DE" : "US"} />
                   <input
                     type="hidden"
                     name="active"

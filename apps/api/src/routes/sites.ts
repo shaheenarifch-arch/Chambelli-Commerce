@@ -109,13 +109,20 @@ export async function siteRoutes(app: FastifyInstance) {
         websiteId: site.id,
         placement: PLACEMENT,
         active: true,
-        // UK/Germany: waiting until it has an in-stock GBP/EUR price, whatever its US status.
+        // UK/Germany: waiting until it is ACTIVE with an in-stock GBP/EUR price — the same test
+        // the carousel page uses for "live", so Approve picks up exactly what it shows as waiting
+        // (including drafts that already have a GBP/EUR price).
         product:
           uk || de
             ? {
-                variants: {
-                  none: { currency: site.currency, active: true, quantity: { gt: 0 } },
-                },
+                OR: [
+                  { status: { not: ProductStatus.ACTIVE } },
+                  {
+                    variants: {
+                      none: { currency: site.currency, active: true, quantity: { gt: 0 } },
+                    },
+                  },
+                ],
               }
             : { status: { not: ProductStatus.ACTIVE } },
         ...(body.productIds ? { productId: { in: body.productIds } } : {}),
