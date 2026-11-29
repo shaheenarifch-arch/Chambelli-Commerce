@@ -565,7 +565,18 @@ export async function sync() {
     // UK chapter: GB-warehouse stock priced in GBP, only when CJ_SYNC_UK=true. Help: docs/UK.md
     if (process.env.CJ_SYNC_UK === "true") await syncUk(cj);
     // Germany chapter: DE-warehouse stock priced in EUR, only when CJ_SYNC_DE=true. Help: docs/DE.md
-    if (process.env.CJ_SYNC_DE === "true") await syncDe(cj);
+    if (process.env.CJ_SYNC_DE === "true") {
+      const deMap = await loadSiteMap();
+      await syncDe(cj, deMap);
+      // Link what the Germany pass just found now, not at the next 6-hourly run.
+      if (deMap) {
+        try {
+          await linkSites(deMap);
+        } catch (e) {
+          console.error("Linking Germany products to sites failed", e);
+        }
+      }
+    }
   } catch (e) {
     await db.syncJob.update({
       where: { id: job.id },

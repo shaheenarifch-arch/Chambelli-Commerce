@@ -1549,7 +1549,18 @@
       "domain": "jewllery.store",
       "market": "DE",
       "cjCategories": ["Jewelry & Watches"],
-      "terms": ["necklace", "earrings", "bracelet", "ring", "pendant"],
+      "terms": [
+        "necklace",
+        "earrings",
+        "bracelet",
+        "ring",
+        "pendant",
+        "bangle",
+        "anklet",
+        "choker",
+        "jewelry set",
+        "watch"
+      ],
       "titleMatch": [
         "necklace",
         "earring",

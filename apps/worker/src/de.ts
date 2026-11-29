@@ -1,5 +1,5 @@
 import { db, SupplierType, ProductStatus, Prisma } from "@chambelli/database";
-import { CJConnector, parseCJPrice, type CJItem } from "@chambelli/cj";
+import { CJConnector, parseCJPrice, titleFitsSite, type CJItem, type SiteMap } from "@chambelli/cj";
 import { dePrice, DE_MIN_MARGIN_PERCENT, ending99, holdPriceChange } from "@chambelli/pricing";
 import { InventoryService } from "@chambelli/inventory";
 
@@ -15,7 +15,11 @@ const MAX_PAGES = Number(process.env.CJ_SYNC_DE_MAX_PAGES ?? 20);
 const DELAY_MS = 1100; // CJ allows one request per second
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function syncDe(cj: CJConnector) {
+/** Placement of the website carousels (same as the main sync). */
+const SITE_PLACEMENT = "article-footer";
+const TERM_PAGE_SIZE = 50;
+
+export async function syncDe(cj: CJConnector, map: SiteMap | null = null) {
   const rate = Number(process.env.USD_TO_EUR_RATE);
   const shipping = Number(process.env.DE_SHIPPING_ESTIMATE_EUR);
   if (!(rate > 0) || !(shipping >= 0) || !process.env.DE_SHIPPING_ESTIMATE_EUR) {
@@ -140,6 +144,52 @@ export async function syncDe(cj: CJConnector) {
           errors.push({ pid: item.pid, message: e instanceof Error ? e.message : "unknown" });
         }
       }
+    }
+    // Site-term pass: the general list above is mostly furniture and home goods, so a niche
+    // Germany site (jewllery.store) can get nothing from it. Search CJ's German warehouse for
+    // each short Germany site's own terms and keep titles that fit the site.
+    // Help: docs/DE.md ("Germany sites")
+    for (const s of map?.sites ?? []) {
+      if (s.market !== "DE" || !s.terms?.length) continue;
+      const site = await db.website.findUnique({ where: { slug: s.slug } });
+      const have = site
+        ? await db.productAssignment.count({
+            where: { websiteId: site.id, placement: SITE_PLACEMENT, active: true },
+          })
+        : 0;
+      const room = (map?.productsPerSite ?? 50) - have;
+      if (room <= 0) continue;
+      let found = 0;
+      for (const term of s.terms) {
+        if (found >= room * 2) break;
+        await sleep(DELAY_MS);
+        let items: CJItem[] = [];
+        try {
+          items = await cj.listProducts(1, TERM_PAGE_SIZE, {
+            productNameEn: term,
+            countryCode: COUNTRY,
+            minInventory: 1,
+          });
+        } catch (e) {
+          console.warn(
+            `${s.domain}: CJ Germany search "${term}" failed:`,
+            e instanceof Error ? e.message : e,
+          );
+          continue;
+        }
+        for (const item of items) {
+          if (!titleFitsSite(item.productNameEn ?? "", s)) continue;
+          try {
+            if (await upsert(item)) {
+              processed++;
+              found++;
+            } else skipped++;
+          } catch (e) {
+            errors.push({ pid: item.pid, message: e instanceof Error ? e.message : "unknown" });
+          }
+        }
+      }
+      console.log(`${s.domain}: ${found} Germany-stock products found from its search terms`);
     }
     await db.syncJob.update({
       where: { id: job.id },
