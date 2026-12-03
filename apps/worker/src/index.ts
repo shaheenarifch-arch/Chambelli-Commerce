@@ -595,11 +595,12 @@ export async function sync() {
   }
 }
 
-cron.schedule("0 */6 * * *", () => void sync());
+// CJ sync: once a day at 04:00 UTC (11 pm Boston), after the 03:15 token check.
+cron.schedule("0 4 * * *", () => void sync());
 // CJ access token: checked daily and renewed a day before it expires (needs CJ_API_KEY).
 cron.schedule("15 3 * * *", () => void renewCjToken());
-// Amazon US/CA/MX: re-check CJ stock and cost for live listings every 6 hours, after the sync.
-cron.schedule("30 */6 * * *", () => void checkAmazonListings());
+// Amazon US/CA/MX: re-check CJ stock and cost for live listings once a day, after the sync.
+cron.schedule("30 4 * * *", () => void checkAmazonListings());
 void sync();
 
 const shutdown = () => void db.$disconnect().finally(() => process.exit(0));
