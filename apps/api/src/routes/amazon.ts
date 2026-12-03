@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { db, AmazonListingState, AmazonOrderStatus } from "@chambelli/database";
-import { CJConnector } from "@chambelli/cj";
+import { cjClient, cjReady } from "../cj.js";
 import { AmazonService, isMarketplace, settingsFromEnv, type Marketplace } from "@chambelli/amazon";
 import { requireAdmin } from "../auth.js";
 import { config } from "../config.js";
@@ -16,10 +16,6 @@ const REPORT_LIMIT = 10 * 1024 * 1024;
 const Market = z.object({ marketplace: z.string().refine(isMarketplace, "INVALID_MARKETPLACE") });
 const Id = z.object({ id: z.string().uuid() });
 
-function cjClient() {
-  if (!config.cj.accessToken || !config.cj.baseUrl) throw new Error("CJ_NOT_CONFIGURED");
-  return new CJConnector(config.cj.accessToken, config.cj.baseUrl);
-}
 const settings = (m: Marketplace) => settingsFromEnv(process.env, m);
 
 export async function amazonRoutes(app: FastifyInstance) {
@@ -44,7 +40,7 @@ export async function amazonRoutes(app: FastifyInstance) {
           checking: running.has(m),
         };
       }),
-      cjConfigured: Boolean(config.cj.accessToken && config.cj.baseUrl),
+      cjConfigured: cjReady(),
     };
   });
 

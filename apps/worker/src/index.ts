@@ -15,6 +15,7 @@ import { syncCanada } from "./canada.js";
 import { syncUk } from "./uk.js";
 import { syncDe } from "./de.js";
 import { checkAmazonListings } from "./amazon.js";
+import { cjClient, cjReady, renewCjToken } from "./cj.js";
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = Number(process.env.CJ_SYNC_MAX_PAGES ?? 50);
@@ -454,7 +455,7 @@ async function syncAddedProducts(
 }
 
 export async function sync() {
-  if (!process.env.CJ_ACCESS_TOKEN || !process.env.CJ_API_BASE_URL) {
+  if (!cjReady()) {
     console.log("CJ sync skipped: credentials not configured");
     return;
   }
@@ -474,7 +475,7 @@ export async function sync() {
   let processed = 0;
   const errors: Array<{ pid: string; message: string }> = [];
   try {
-    const cj = new CJConnector(process.env.CJ_ACCESS_TOKEN, process.env.CJ_API_BASE_URL);
+    const cj = cjClient();
     const map = await loadSiteMap();
     let index = new Map<string, string>();
     try {
@@ -595,6 +596,8 @@ export async function sync() {
 }
 
 cron.schedule("0 */6 * * *", () => void sync());
+// CJ access token: checked daily and renewed a day before it expires (needs CJ_API_KEY).
+cron.schedule("15 3 * * *", () => void renewCjToken());
 // Amazon US/CA/MX: re-check CJ stock and cost for live listings every 6 hours, after the sync.
 cron.schedule("30 */6 * * *", () => void checkAmazonListings());
 void sync();

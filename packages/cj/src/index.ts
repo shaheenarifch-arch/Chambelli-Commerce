@@ -324,16 +324,24 @@ export function productInfo(data: unknown): CJProductInfo | null {
 }
 
 export class CJConnector {
+  /**
+   * @param token a fixed CJ access token, or a function that returns a valid one
+   *   (cjTokenProvider in ./token.ts renews it automatically from CJ_API_KEY).
+   */
   constructor(
-    private token: string,
+    private token: string | (() => Promise<string>),
     private baseUrl: string,
   ) {
     if (!baseUrl) throw new Error("CJ_API_BASE_URL_REQUIRED");
   }
 
+  private accessToken(): Promise<string> {
+    return typeof this.token === "string" ? Promise.resolve(this.token) : this.token();
+  }
+
   private async get(path: string): Promise<unknown> {
     const r = await fetch(`${this.baseUrl}${path}`, {
-      headers: { "CJ-Access-Token": this.token },
+      headers: { "CJ-Access-Token": await this.accessToken() },
     });
     if (!r.ok) throw new Error(`CJ_HTTP_${r.status}`);
     const body = (await r.json()) as { result?: boolean; message?: string; data?: unknown };
@@ -364,7 +372,7 @@ export class CJConnector {
   async createOrder(payload: Record<string, unknown>): Promise<CJOrderResult> {
     const r = await fetch(`${this.baseUrl}/shopping/order/createOrderV2`, {
       method: "POST",
-      headers: { "CJ-Access-Token": this.token, "Content-Type": "application/json" },
+      headers: { "CJ-Access-Token": await this.accessToken(), "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
     if (!r.ok) throw new Error(`CJ_HTTP_${r.status}`);
@@ -465,7 +473,7 @@ export class CJConnector {
   /** CJ's category tree (top level such as "Women's Clothing", then two sub-levels). */
   async getCategories(): Promise<CJCategoryTree> {
     const r = await fetch(`${this.baseUrl}/product/getCategory`, {
-      headers: { "CJ-Access-Token": this.token },
+      headers: { "CJ-Access-Token": await this.accessToken() },
     });
     if (!r.ok) throw new Error(`CJ_HTTP_${r.status}`);
     const body = (await r.json()) as { result?: boolean; message?: string; data?: unknown };
@@ -491,3 +499,10 @@ export class CJConnector {
     }
   }
 }
+export {
+  cjTokenProvider,
+  cjConfigured,
+  dbTokenStore,
+  type CJTokenOptions,
+  type CJTokenStore,
+} from "./token.js";

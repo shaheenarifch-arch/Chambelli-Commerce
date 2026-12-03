@@ -54,8 +54,14 @@ Edit the secrets file, then re-run the install command:
 sudo nano /etc/chambelli/env
 ```
 
-- `CJ_ACCESS_TOKEN`: from CJ ([API docs](https://developers.cjdropshipping.com/en/api/start/authentication.html)).
-  Until automatic refresh is added, a new token is needed when the old one expires.
+- `CJ_API_KEY`: your CJ API key, from CJ → **My CJ → Authorization → API**
+  ([CJ help](https://developers.cjdropshipping.com/en/api/api2/api/auth.html)). With it set,
+  Chambelli gets the CJ access token itself, saves it in the database (table `CjToken`, shared by
+  the API and the worker) and renews it a day before it expires, so you never paste a token again.
+  The worker also checks it every night at 03:15 UTC.
+- `CJ_ACCESS_TOKEN`: optional with `CJ_API_KEY`. Without an API key it is the fixed token used for
+  every CJ call, and must be replaced by hand when it expires (symptom: CJ sync **FAILED** on the
+  hub and CJ errors on the Amazon page).
 - `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET`: sandbox app keys from
   [PayPal Developer → Apps & Credentials](https://developer.paypal.com/dashboard/applications/sandbox).
   For real payments use the **Live** tab's app keys and set `PAYPAL_BASE_URL=https://api-m.paypal.com`.

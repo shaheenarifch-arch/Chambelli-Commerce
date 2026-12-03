@@ -17,7 +17,7 @@ const HELP: Record<string, string> = {
     "UK site: set USD_TO_GBP_RATE and UK_SHIPPING_ESTIMATE_GBP on the server first (see docs/UK.md).",
   DE_PRICING_NOT_SET:
     "Germany site: set USD_TO_EUR_RATE and DE_SHIPPING_ESTIMATE_EUR on the server first (see docs/DE.md).",
-  CJ_NOT_CONFIGURED: "CJ is not connected on the server (CJ_ACCESS_TOKEN).",
+  CJ_NOT_CONFIGURED: "CJ is not connected on the server (set CJ_API_KEY in /etc/chambelli/env).",
 };
 
 /** Approve the ticked products, or every waiting product when none are ticked. */
