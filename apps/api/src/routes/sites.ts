@@ -4,6 +4,7 @@ import { db, ProductStatus } from "@chambelli/database";
 import { CJConnector } from "@chambelli/cj";
 import { computePrice, ukPrice, dePrice, ending99 } from "@chambelli/pricing";
 import { requireAdmin } from "../auth.js";
+import { cjClient, cjReady } from "../cj.js";
 import { config } from "../config.js";
 
 /**
@@ -92,7 +93,7 @@ export async function siteRoutes(app: FastifyInstance) {
     const body = z
       .object({ productIds: z.array(z.string().uuid()).max(50).optional() })
       .parse(req.body ?? {});
-    if (!config.cj.accessToken || !config.cj.baseUrl) throw new Error("CJ_NOT_CONFIGURED");
+    if (!cjReady()) throw new Error("CJ_NOT_CONFIGURED");
     const site = await db.website.findUniqueOrThrow({ where: { slug } });
     const uk = site.market === "UK";
     const de = site.market === "DE";
@@ -130,7 +131,7 @@ export async function siteRoutes(app: FastifyInstance) {
       include: { product: { include: { supplierProducts: true } } },
       take: 50,
     });
-    const cj = new CJConnector(config.cj.accessToken, config.cj.baseUrl);
+    const cj = cjClient();
     approving.add(site.id);
     if (uk) {
       void approveUk(cj, rows, req.log).finally(() => approving.delete(site.id));

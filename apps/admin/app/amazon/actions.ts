@@ -150,7 +150,8 @@ export async function orderFromCj(form: FormData) {
       CJ_LOGISTIC_NOT_SET: "Set the CJ shipping method for this country first (see Settings help).",
       CJ_SKU_MISSING: "An item has no CJ SKU. Fix it on the Listings tab, then try again.",
       ADDRESS_INCOMPLETE: "The shipping address is incomplete. Re-import the order report.",
-      CJ_NOT_CONFIGURED: "CJ is not connected on the server (CJ_ACCESS_TOKEN).",
+      CJ_NOT_CONFIGURED:
+        "CJ is not connected on the server (set CJ_API_KEY in /etc/chambelli/env).",
       CJ_ORDER_FAILED: "CJ refused the order. The reason is shown on the order.",
     };
     back(form, help[r.error] ?? r.error, false);

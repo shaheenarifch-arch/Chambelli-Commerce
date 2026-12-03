@@ -221,6 +221,16 @@ model SyncJob {
   @@index([status, startedAt])
 }
 
+/// CJ API tokens, renewed automatically from CJ_API_KEY (packages/cj/src/token.ts). One row, id "cj".
+model CjToken {
+  id                    String   @id @default("cj")
+  accessToken           String
+  accessTokenExpiresAt  DateTime
+  refreshToken          String
+  refreshTokenExpiresAt DateTime
+  updatedAt             DateTime @updatedAt
+}
+
 enum CartStatus {
   ACTIVE
   CONVERTED

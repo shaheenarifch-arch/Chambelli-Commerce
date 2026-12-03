@@ -158,8 +158,8 @@ These are deliberately left as placeholders and must be connected first:
    service and real shipping quotes.
 2. **CJ order submission:** fulfilment calls CJ through the `CJOrderClient` interface, which is
    not wired up yet. The Bublu order-sync client is a tested starting point.
-3. **CJ token refresh:** `CJ_ACCESS_TOKEN` expires and must be renewed; automate this with
-   CJ's authentication API.
+3. **CJ token refresh:** done. Set `CJ_API_KEY` and the access token renews itself
+   (docs/DEPLOY.md).
 4. **Legal pages and policies** for checkout, returns and privacy on each storefront.
 
 See `docs/PART2.md` for the commerce safety boundaries.

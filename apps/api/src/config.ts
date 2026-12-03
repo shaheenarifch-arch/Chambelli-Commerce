@@ -19,6 +19,8 @@ export const config = {
   /** CJ Dropshipping: Amazon stock checks and CJ orders, and US stock for website products. */
   cj: {
     accessToken: process.env.CJ_ACCESS_TOKEN ?? "",
+    /** CJ API key (My CJ → Authorization → API). When set, the access token renews itself. */
+    apiKey: process.env.CJ_API_KEY ?? "",
     baseUrl: process.env.CJ_API_BASE_URL ?? "",
   },
   /** Website carousels: CJ US shipping per unit (USD), built into every site price. */

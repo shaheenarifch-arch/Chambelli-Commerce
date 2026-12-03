@@ -1,5 +1,5 @@
 import { db } from "@chambelli/database";
-import { CJConnector } from "@chambelli/cj";
+import { cjClient, cjReady } from "./cj.js";
 import { AmazonService, MARKETPLACES, settingsFromEnv } from "@chambelli/amazon";
 
 let running = false;
@@ -9,10 +9,10 @@ let running = false;
  * Results show on the Amazon page of the dashboard; nothing is sent to Amazon from here.
  */
 export async function checkAmazonListings() {
-  if (running || !process.env.CJ_ACCESS_TOKEN || !process.env.CJ_API_BASE_URL) return;
+  if (running || !cjReady()) return;
   running = true;
   try {
-    const cj = new CJConnector(process.env.CJ_ACCESS_TOKEN, process.env.CJ_API_BASE_URL);
+    const cj = cjClient();
     const amazon = new AmazonService();
     for (const m of MARKETPLACES) {
       const live = await db.amazonListing.count({ where: { marketplace: m, state: "LIVE" } });
