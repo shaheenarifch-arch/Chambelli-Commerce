@@ -170,6 +170,24 @@ export function titleFitsSite(
   return true;
 }
 
+// CJ categories that always go to shopdress.us when they come from your CJ "Added Products".
+const CLOTHING = ["Women's Clothing", "Men's Clothing"].map((c) => normalizeCategory(c));
+
+/**
+ * Where a product from your CJ "Added Products" goes live (Shaheen, Dec 2026): clothing (CJ
+ * Women's/Men's Clothing, or a shopdress onlyOnSite word such as "shorts") on shopdress.us,
+ * which also shows it on chambelli.com; everything else on chambelli.com only.
+ * Help: docs/CJ-SITE-MAP.md
+ */
+export function addedProductStore(
+  map: SiteMap,
+  product: { title: string; category: string },
+): "shopdress" | "chambelli" {
+  for (const [word, slug] of Object.entries(map.onlyOnSite ?? {}))
+    if (slug === "shopdress" && hasWord(product.title, word)) return "shopdress";
+  return CLOTHING.includes(normalizeCategory(product.category)) ? "shopdress" : "chambelli";
+}
+
 /** Sites that a product in this CJ top-level category should be offered to. */
 export function sitesForCategory(map: SiteMap, topCategory: string): SiteMapEntry[] {
   const want = normalizeCategory(topCategory);
@@ -411,6 +429,11 @@ export class CJConnector {
       `/product/variant/query?${new URLSearchParams({ variantSku: sku })}`,
     );
     return firstVariant(data);
+  }
+
+  /** The first priced variant of a CJ product (its variant SKU, cost and photo), or null. */
+  async firstVariantByPid(pid: string): Promise<CJVariantInfo | null> {
+    return firstVariant(await this.get(`/product/variant/query?${new URLSearchParams({ pid })}`));
   }
 
   async listProducts(

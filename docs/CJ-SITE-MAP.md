@@ -5,12 +5,12 @@ Change the mapping there; no code change is needed.
 
 ## What uses it
 
-| Part                                 | What it does                                                                                                                                                                    |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **CJ shortlist** (GitHub Actions)    | Searches each site's `terms` in CJ's **USA warehouse**, keeps products inside the site's `cjCategories`, skips brand names, and writes `shortlist/sites/<slug>.csv` for review. |
-| **CJ sync worker** (every six hours) | Labels each synced product with its CJ top-level category, creates a Website row per mapped site, and links up to `productsPerSite` products to each site as **drafts**.        |
+| Part                              | What it does                                                                                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **CJ shortlist** (GitHub Actions) | Searches each site's `terms` in CJ's **USA warehouse**, keeps products inside the site's `cjCategories`, skips brand names, and writes `shortlist/sites/<slug>.csv` for review. |
+| **CJ sync worker** (once a day)   | Labels each synced product with its CJ top-level category, creates a Website row per mapped site, and links up to `productsPerSite` products to each site as **drafts**.        |
 
-Nothing goes live on its own. A linked product stays `DRAFT` (hidden from carousels) until you
+Nothing goes live on its own, except your own CJ **Added Products** (below). A linked product stays `DRAFT` (hidden from carousels) until you
 approve it on the dashboard's **Website carousels** page. Approving prices it at a 30% margin with
 US shipping included (`SITE_US_SHIPPING_COST`) and sets its stock from CJ's US warehouse. Each
 sync re-checks that stock, so sold-out products drop off the carousel by themselves.
@@ -18,6 +18,26 @@ sync re-checks that stock, so sold-out products drop off the carousel by themsel
 The carousel has left and right arrows (and works with the keyboard's arrow keys), shows up to 50
 products, and hides itself when a site has none approved. The embed code for each site is on the
 same dashboard page.
+
+## Added Products go live by themselves
+
+Products you add to your CJ **Added Products** page (My CJ → Products) skip the approval step. Each
+daily sync:
+
+1. **Clothing** (CJ "Women's Clothing" or "Men's Clothing", or a title with a shopdress
+   `onlyOnSite` word such as "shorts") goes live on **shopdress.us**, and so on
+   [chambelli.com/us](https://chambelli.com/us).
+2. **Everything else** goes live on **chambelli.com/us only**, in the department of its CJ
+   category ([departments](../config/departments.json)). It shows on the dashboard's Website
+   carousels page as the site "Chambelli". No other site gets Added Products.
+3. Price: 30% margin with US shipping included (`SITE_US_SHIPPING_COST` must be set), stock from
+   CJ's US warehouse. No US stock = shown as sold out until CJ restocks. When CJ's cost changes,
+   the price is redone the same way the next day, so the margin holds.
+4. **Love and Care (Amazon US):** products not on Amazon yet are drafted on the dashboard's
+   **Amazon** page. Drafts priced $20–99 are approved at once and appear in the **new listings**
+   upload file; others wait there for you. Up to 100 a day (`CJ_ADDED_AMAZON_PER_RUN`).
+
+To take an Added Product off a site, use **Remove** on the Website carousels page; it stays off.
 
 ShopDress (shopdress.us) keeps its own department plan inside `scripts/cj-shortlist.mjs`.
 
