@@ -4,6 +4,7 @@ import {
   checkListings,
   editProposal,
   importListings,
+  linkSkus,
   importOrders,
   orderFromCj,
   propose,
@@ -93,13 +94,13 @@ const ALERTS: Record<string, { label: string; tone: "bad" | "warn" | "info"; hel
   },
   CJ_SKU_NOT_FOUND: {
     label: "CJ SKU not found",
-    tone: "warn",
-    help: "CJ doesn't know this SKU. Enter the right CJ SKU in the last column. Amazon is left unchanged.",
+    tone: "bad",
+    help: "CJ doesn't know this SKU, so an order couldn't be placed. The upload file sets Amazon quantity to 0 until you enter the right CJ SKU in the last column.",
   },
   CJ_SKU_MISSING: {
     label: "No CJ SKU",
-    tone: "warn",
-    help: "This listing isn't linked to a CJ product yet.",
+    tone: "bad",
+    help: "This listing isn't linked to a CJ product, so an order couldn't be placed. The upload file sets Amazon quantity to 0 until you link it (last column, or “Link listings to CJ” above).",
   },
   SHIPPING_COST_NOT_SET: {
     label: "Shipping cost not set",
@@ -282,13 +283,35 @@ export default async function AmazonPage({
                 </a>{" "}
                 → Catalog → Add Products via Upload → <b>Upload your inventory file</b>. It only
                 changes quantity, and raises prices that fell below your margin. It never lowers a
-                price.
+                price. Listings with no working CJ link are set to 0, so nothing sells that CJ
+                can&apos;t ship. Printful listings (SKU starting PF) are left alone.
               </p>
               <a className="button" href={`/amazon/file?m=${m}&kind=price-quantity`}>
                 Download price &amp; quantity file
               </a>
             </div>
           </section>
+
+          <form className="card" action={linkSkus}>
+            {hidden}
+            <h2>Link listings to CJ</h2>
+            <p className="help">
+              For listings whose seller SKU isn&apos;t a CJ SKU (like <code>LC-OX-0124</code>),
+              paste one line per listing: the seller SKU, then the exact CJ variant SKU (size and
+              colour included), e.g. <code>LC-OX-0124 CJNSWTZP00105-Black-L</code>. Find the CJ SKU
+              on the product page under the variant you sell (
+              <a
+                href="https://cjdropshipping.com/mine/products/myproducts"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CJ My Products
+              </a>
+              ). Then run the CJ check.
+            </p>
+            <textarea name="links" rows={4} placeholder={"LC-OX-0124\tCJNSWTZP00105-Black-L"} />
+            <button type="submit">Save links</button>
+          </form>
 
           <section className="card">
             <div className="toolbar">

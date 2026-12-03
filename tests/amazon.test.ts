@@ -3,9 +3,12 @@ import {
   bulletsFromDescription,
   cjSkuFromSellerSku,
   cleanTitle,
+  isCjSku,
+  isPrintfulSku,
   minimumPrice,
   newListingsFile,
   parseAllListingsReport,
+  parseSkuLinks,
   planListing,
   priceEnding99,
   priceQuantityFile,
@@ -61,6 +64,29 @@ describe("All Listings report", () => {
     expect(cjSkuFromSellerSku("LC-CJZS2593773")).toBe("CJZS2593773");
     expect(cjSkuFromSellerSku("LC-CJST2541844-L")).toBe("CJST2541844-L");
     expect(cjSkuFromSellerSku("MY-OWN-SKU")).toBeNull();
+    expect(cjSkuFromSellerSku("CJDP32963090001")).toBe("CJDP32963090001");
+    expect(cjSkuFromSellerSku("LC-CJNSWTZP00105-Black-3XL")).toBe("CJNSWTZP00105-BLACK-3XL");
+  });
+  it("does not mistake hand-made SKUs for CJ SKUs", () => {
+    for (const sku of ["LC-OX-0124", "LC-CJ-O121", "LC-CJ-A046", "LC-IS-04", "LC-CJ-SW17-S-M"])
+      expect(cjSkuFromSellerSku(sku)).toBeNull();
+    expect(isCjSku("CJ-O121")).toBe(false);
+    expect(isCjSku(null)).toBe(false);
+  });
+  it("recognises Printful listings", () => {
+    expect(isPrintfulSku("PF6b0220f55d64bV18")).toBe(true);
+    expect(isPrintfulSku("PF6b0220f55d64")).toBe(true);
+    expect(isPrintfulSku("LC-OX-0124")).toBe(false);
+  });
+  it("reads pasted seller SKU to CJ SKU links", () => {
+    expect(
+      parseSkuLinks(
+        "Seller SKU\tCJ SKU\nLC-OX-0124\tcjnswtzp00105-Black-L\nLC-IS-04, CJHD1234567\n\nlonely\n",
+      ),
+    ).toEqual([
+      { sellerSku: "LC-OX-0124", cjSku: "CJNSWTZP00105-BLACK-L" },
+      { sellerSku: "LC-IS-04", cjSku: "CJHD1234567" },
+    ]);
   });
 });
 
@@ -95,16 +121,19 @@ describe("margin and stock rules", () => {
       planListing({ price: 99, cjSku: "CJ1" }, { stock: 50, cost: 10 }, US).newPrice,
     ).toBeNull();
   });
-  it("never zeroes a listing it could not match", () => {
+  it("stops a listing selling when CJ can't fulfil it", () => {
     expect(planListing({ price: 20, cjSku: "CJX" }, { stock: null, cost: null }, US)).toEqual({
-      targetQuantity: null,
+      targetQuantity: 0,
       minPrice: null,
       newPrice: null,
       alerts: ["CJ_SKU_NOT_FOUND"],
     });
-    expect(planListing({ price: 20, cjSku: null }, { stock: 9, cost: 1 }, US).alerts).toEqual([
-      "CJ_SKU_MISSING",
-    ]);
+    expect(planListing({ price: 20, cjSku: null }, { stock: 9, cost: 1 }, US)).toEqual({
+      targetQuantity: 0,
+      minPrice: null,
+      newPrice: null,
+      alerts: ["CJ_SKU_MISSING"],
+    });
   });
   it("converts CJ's USD cost for other marketplaces and flags missing settings", () => {
     const ca = settingsFromEnv({ AMAZON_CA_USD_RATE: "1.4", AMAZON_CA_SHIPPING_COST: "7" }, "CA");

@@ -4,7 +4,10 @@ import {
   bulletsFromDescription,
   cjSkuFromSellerSku,
   cleanTitle,
+  isCjSku,
+  isPrintfulSku,
   newListingsFile,
+  parseSkuLinks,
   parseAllListingsReport,
   planListing,
   priceEnding99,
@@ -27,7 +30,8 @@ export class AmazonService {
 
   /** Loads Seller Central's All Listings report. Keeps any CJ SKU you corrected by hand. */
   async importListings(marketplace: Marketplace, text: string) {
-    const rows = parseAllListingsReport(text);
+    // Printful listings are fulfilled by Printful, not CJ: never touch them.
+    const rows = parseAllListingsReport(text).filter((r) => !isPrintfulSku(r.sellerSku));
     let created = 0;
     for (const r of rows) {
       const where = { marketplace_sellerSku: { marketplace, sellerSku: r.sellerSku } };
@@ -40,7 +44,12 @@ export class AmazonService {
         quantity: r.quantity,
         state: AmazonListingState.LIVE,
       };
-      if (existing) await db.amazonListing.update({ where, data });
+      if (existing)
+        await db.amazonListing.update({
+          where,
+          // Drop a CJ SKU guessed from a hand-made seller SKU (e.g. "CJ-O121"); keep real ones.
+          data: isCjSku(existing.cjSku) ? data : { ...data, cjSku: null },
+        });
       else {
         await db.amazonListing.create({
           data: {
@@ -179,7 +188,31 @@ export class AmazonService {
   async setProposalState(id: string, state: "APPROVED" | "REJECTED" | "PROPOSED") {
     const l = await db.amazonListing.findUniqueOrThrow({ where: { id } });
     if (l.state === AmazonListingState.LIVE) throw new Error("LISTING_ALREADY_LIVE");
+    if (state === "APPROVED" && !isCjSku(l.cjSku)) throw new Error("CJ_SKU_MISSING");
     return db.amazonListing.update({ where: { id }, data: { state } });
+  }
+
+  /**
+   * Links many listings to CJ at once from "seller SKU, CJ SKU" lines. Only real CJ SKUs
+   * are saved; run the CJ check afterwards to confirm each one exists and has stock.
+   */
+  async linkSkus(marketplace: Marketplace, text: string) {
+    const pairs = parseSkuLinks(text);
+    let linked = 0;
+    const skipped: Array<{ sellerSku: string; reason: string }> = [];
+    for (const p of pairs) {
+      if (!isCjSku(p.cjSku)) {
+        skipped.push({ sellerSku: p.sellerSku, reason: "NOT_A_CJ_SKU" });
+        continue;
+      }
+      const r = await db.amazonListing.updateMany({
+        where: { marketplace, sellerSku: p.sellerSku },
+        data: { cjSku: p.cjSku, alerts: [], lastCheckedAt: null },
+      });
+      if (r.count) linked++;
+      else skipped.push({ sellerSku: p.sellerSku, reason: "LISTING_NOT_FOUND" });
+    }
+    return { read: pairs.length, linked, skipped };
   }
 
   /** Edit a listing: CJ SKU match, or the title, bullets and price of a proposal. */
@@ -211,15 +244,18 @@ export class AmazonService {
       orderBy: { sellerSku: "asc" },
     });
     return priceQuantityFile(
-      rows.map((r) => {
-        const price = n(r.price);
-        const min = n(r.minPrice);
-        const newPrice =
-          min !== null && (price === null || price < min) ? priceEnding99(min) : null;
-        const quantity =
-          r.targetQuantity !== null && r.targetQuantity !== r.quantity ? r.targetQuantity : null;
-        return { sellerSku: r.sellerSku, newPrice, quantity };
-      }),
+      rows
+        .filter((r) => !isPrintfulSku(r.sellerSku))
+        .map((r) => {
+          const price = n(r.price);
+          const min = n(r.minPrice);
+          const newPrice =
+            min !== null && (price === null || price < min) ? priceEnding99(min) : null;
+          // No CJ link means nobody can fulfil it: stop it selling even before the first check.
+          const target = r.cjSku ? r.targetQuantity : 0;
+          const quantity = target !== null && target !== r.quantity ? target : null;
+          return { sellerSku: r.sellerSku, newPrice, quantity };
+        }),
     );
   }
 
@@ -230,15 +266,18 @@ export class AmazonService {
       orderBy: { createdAt: "asc" },
     });
     return newListingsFile(
-      rows.map((r) => ({
-        sellerSku: r.sellerSku,
-        title: r.title,
-        price: n(r.price),
-        quantity: r.targetQuantity,
-        bullets: r.bullets,
-        description: r.description,
-        imageUrls: r.imageUrls,
-      })),
+      // Never send a listing to Amazon that Chambelli can't order from CJ.
+      rows
+        .filter((r) => isCjSku(r.cjSku))
+        .map((r) => ({
+          sellerSku: r.sellerSku,
+          title: r.title,
+          price: n(r.price),
+          quantity: r.targetQuantity,
+          bullets: r.bullets,
+          description: r.description,
+          imageUrls: r.imageUrls,
+        })),
     );
   }
 
