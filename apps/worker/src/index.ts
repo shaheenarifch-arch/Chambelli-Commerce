@@ -16,6 +16,7 @@ import { syncUk } from "./uk.js";
 import { syncDe } from "./de.js";
 import { checkAmazonListings } from "./amazon.js";
 import { cjClient, cjReady, renewCjToken } from "./cj.js";
+import { ADDED_TAG, publishAddedProducts, draftAddedForAmazon } from "./autopublish.js";
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = Number(process.env.CJ_SYNC_MAX_PAGES ?? 50);
@@ -246,6 +247,8 @@ async function linkSites(map: SiteMap) {
         where: {
           supplierType: SupplierType.CJ,
           AND: [{ tags: { has: siteTag(s.slug) } }, { tags: { has: US_TAG } }],
+          // Added Products only go on shopdress.us / chambelli.com (autopublish.ts).
+          NOT: { tags: { has: ADDED_TAG } },
           assignments: { none: { websiteId: site.id, placement: SITE_PLACEMENT } },
         },
         orderBy: { updatedAt: "desc" },
@@ -278,6 +281,7 @@ async function linkSites(map: SiteMap) {
           ? { tags: { has: marketTag }, category: { in: [...s.cjCategories, "uncategorized"] } }
           : { category: { in: s.cjCategories }, tags: { has: US_TAG } }),
         assignments: { none: { websiteId: site.id, placement: SITE_PLACEMENT } },
+        NOT: { tags: { has: ADDED_TAG } },
       },
       orderBy: { updatedAt: "desc" },
       take: s.titleMatch?.length || s.titleExclude?.length ? room * 20 : room,
@@ -418,7 +422,7 @@ async function upsertItem(supplierId: string, item: CJItem, category: string) {
 }
 
 // Tag on products Shaheen added himself in CJ (the dashboard's "Added Products" page).
-export const ADDED_TAG = "cj-added";
+export { ADDED_TAG };
 
 /**
  * Pulls every product on the CJ "Added Products" page into Chambelli as a DRAFT tagged
@@ -556,10 +560,21 @@ export async function sync() {
         console.error("onlyOnSite routing failed", e);
       }
       try {
+        await publishAddedProducts(cj, map);
+      } catch (e) {
+        console.error("Publishing CJ Added Products failed", e);
+      }
+      try {
         await refreshSiteStock(cj);
       } catch (e) {
         console.error("Refreshing website carousel stock failed", e);
       }
+    }
+    // Love and Care (Amazon US): draft Added Products not listed yet. Help: docs/CJ-SITE-MAP.md
+    try {
+      await draftAddedForAmazon(cj);
+    } catch (e) {
+      console.error("Drafting Added Products for Amazon failed", e);
     }
     // Canada chapter: runs after the main sync, only when CJ_SYNC_CANADA=true.
     if (process.env.CJ_SYNC_CANADA === "true") await syncCanada(cj);

@@ -1,0 +1,173 @@
+import { db, ProductStatus, SupplierType, AmazonListingState } from "@chambelli/database";
+import { addedProductStore, type CJConnector, type SiteMap } from "@chambelli/cj";
+import { computePrice, ending99 } from "@chambelli/pricing";
+import { AmazonService, settingsFromEnv } from "@chambelli/amazon";
+
+/**
+ * Your CJ "Added Products" go live straight away, no approval step (Shaheen, Dec 2026):
+ *  1. clothing goes on shopdress.us (and so on chambelli.com/us); everything else on
+ *     chambelli.com/us only, in the department of its CJ category. No other site gets them;
+ *  2. it is priced at the 30% margin with US shipping included, and its stock is set from CJ's
+ *     US warehouse (no US stock = shown as sold out until CJ restocks);
+ *  3. when CJ's cost changes, the price is redone the same way so the margin holds;
+ *  4. ones not yet on Love and Care (Amazon US) are drafted there, and approved when the price
+ *     lands in $20-99, ready in the dashboard's new-listings upload file.
+ * Help: docs/CJ-SITE-MAP.md ("Added Products go live by themselves").
+ */
+
+const PLACEMENT = "article-footer";
+const MARGIN_PERCENT = 30;
+export const ADDED_TAG = "cj-added";
+/** Love and Care price range for automatic approval (USD). Outside it, drafts wait for you. */
+export const AMAZON_MIN_PRICE = 20;
+export const AMAZON_MAX_PRICE = 99;
+/** Most new Amazon drafts per day (each takes about 4 seconds of CJ lookups). */
+const AMAZON_DRAFTS_PER_RUN = Number(process.env.CJ_ADDED_AMAZON_PER_RUN ?? 100);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** US site price: 30% margin on CJ cost + US shipping, ending in .99 (same as Approve). */
+export const usSitePrice = (cost: number, shipping: number) =>
+  ending99(computePrice(cost, shipping, 0, MARGIN_PERCENT));
+
+/** True when the Amazon price fits the automatic-approval range. */
+export const amazonPriceFits = (price: number | null) =>
+  price !== null && price >= AMAZON_MIN_PRICE && price <= AMAZON_MAX_PRICE;
+
+/** Steps 1-3: puts every Added Product live on its site, priced, with CJ US stock. */
+export async function publishAddedProducts(cj: CJConnector, map: SiteMap) {
+  const raw = process.env.SITE_US_SHIPPING_COST;
+  const shipping = raw !== undefined && raw !== "" && Number(raw) >= 0 ? Number(raw) : null;
+  if (shipping === null) {
+    console.warn("Added Products not published: set SITE_US_SHIPPING_COST on the server first");
+    return;
+  }
+  const products = await db.product.findMany({
+    where: { supplierType: SupplierType.CJ, tags: { has: ADDED_TAG } },
+    include: {
+      supplierProducts: { where: { country: null }, take: 1 },
+      variants: { where: { sku: { endsWith: "-US" } } },
+      assignments: { where: { placement: PLACEMENT } },
+    },
+  });
+  // chambelli.com sells non-clothing Added Products under its own name (not a carousel site).
+  const chambelli = await db.website.upsert({
+    where: { slug: "chambelli" },
+    update: {},
+    create: {
+      name: "Chambelli",
+      slug: "chambelli",
+      domain: "chambelli.com",
+      category: "general",
+      market: "US",
+      currency: "USD",
+    },
+  });
+  const shopdress = await db.website.findUnique({ where: { slug: "shopdress" } });
+  let linked = 0;
+  let priced = 0;
+  let noSite = 0;
+  let calls = 0;
+  for (const p of products) {
+    try {
+      // 1. shopdress.us or chambelli.com. A product you took off yourself (inactive link) stays off.
+      const slug = addedProductStore(map, p);
+      const site = slug === "shopdress" ? shopdress : chambelli;
+      if (!site) {
+        noSite++;
+        continue;
+      }
+      if (!p.assignments.some((a) => a.websiteId === site.id)) {
+        await db.productAssignment.createMany({
+          data: [{ productId: p.id, websiteId: site.id, placement: PLACEMENT }],
+          skipDuplicates: true,
+        });
+        linked++;
+      }
+      // 2-3. Price and stock, only when new or when CJ's cost changed.
+      const sp = p.supplierProducts[0];
+      const cost = sp ? Number(sp.supplierPrice) : 0;
+      if (!sp || !(cost > 0)) continue;
+      const v = p.variants[0];
+      const fresh = v && Number(v.cost) === cost && Number(v.shippingCost) === shipping && v.active;
+      if (fresh && p.status !== ProductStatus.DRAFT) continue;
+      if (calls++ > 0) await sleep(1100); // CJ allows one request per second
+      const stock = await cj.warehouseStock(sp.supplierProductId, "US");
+      const price = usSitePrice(cost, shipping);
+      const sku = `${p.sku}-US`;
+      await db.productVariant.upsert({
+        where: { sku },
+        create: {
+          productId: p.id,
+          sku,
+          name: "Ships from US",
+          cost,
+          shippingCost: shipping,
+          price,
+          currency: "USD",
+          warehouse: "US",
+          quantity: stock,
+        },
+        update: { cost, shippingCost: shipping, price, quantity: stock, active: true },
+      });
+      await db.product.update({
+        where: { id: p.id },
+        data: { status: stock > 0 ? ProductStatus.ACTIVE : ProductStatus.OUT_OF_STOCK },
+      });
+      priced++;
+    } catch (e) {
+      console.warn(`Added Product ${p.sku} not published:`, e instanceof Error ? e.message : e);
+    }
+  }
+  console.log(
+    `Added Products: ${products.length} checked, ${linked} put on a site, ${priced} priced/live` +
+      (noSite ? `, ${noSite} clothing items waiting for the shopdress site to exist` : ""),
+  );
+}
+
+/** Step 4: drafts Love and Care (Amazon US) listings for Added Products not on Amazon yet. */
+export async function draftAddedForAmazon(cj: CJConnector) {
+  const products = await db.product.findMany({
+    where: { supplierType: SupplierType.CJ, tags: { has: ADDED_TAG } },
+    include: { supplierProducts: { where: { country: null }, take: 1 } },
+    orderBy: { createdAt: "asc" },
+  });
+  // Anything already on Amazon US in any state (live, waiting, turned down) is left alone.
+  const known = await db.amazonListing.findMany({
+    where: { marketplace: "US" },
+    select: { cjSku: true, productId: true },
+  });
+  // CJ variant SKUs start with the product SKU (e.g. CJAB1234567 -> CJAB1234567-Red).
+  const onAmazon = (p: { id: string; sku: string }) =>
+    known.some((k) => k.productId === p.id || (k.cjSku ?? "").startsWith(p.sku));
+  const todo = products.filter((p) => p.supplierProducts[0] && !onAmazon(p));
+  const amazon = new AmazonService();
+  const settings = settingsFromEnv(process.env, "US");
+  let drafted = 0;
+  let approved = 0;
+  for (const p of todo.slice(0, AMAZON_DRAFTS_PER_RUN)) {
+    try {
+      await sleep(1100);
+      const variant = await cj.firstVariantByPid(p.supplierProducts[0].supplierProductId);
+      if (!variant?.sku) continue;
+      await sleep(1100);
+      const [r] = await amazon.propose(cj, settings, [variant.sku]);
+      if (!r?.ok || !r.id) continue;
+      drafted++;
+      // Remember which Chambelli product it is, so it is never drafted twice.
+      const l = await db.amazonListing.update({ where: { id: r.id }, data: { productId: p.id } });
+      if (
+        l.state === AmazonListingState.PROPOSED &&
+        amazonPriceFits(l.price ? Number(l.price) : null)
+      ) {
+        await amazon.setProposalState(l.id, "APPROVED");
+        approved++;
+      }
+    } catch (e) {
+      console.warn(`Amazon draft for ${p.sku} failed:`, e instanceof Error ? e.message : e);
+    }
+  }
+  console.log(
+    `Love and Care: ${todo.length} Added Products not on Amazon US, ${drafted} drafted, ` +
+      `${approved} approved for the new-listings file ($${AMAZON_MIN_PRICE}-${AMAZON_MAX_PRICE})`,
+  );
+}
