@@ -111,10 +111,45 @@ export function parseAllListingsReport(text: string): ReportRow[] {
   });
 }
 
-/** Love$Care seller SKUs are "LC-" + the CJ SKU. Returns null when it is not a CJ item. */
+/**
+ * Love$Care seller SKUs are "LC-" + the CJ SKU. Returns null when it is not a CJ item.
+ * A real CJ SKU is "CJ", 2–8 letters, then digits (CJZS2593773, CJNSWTZP00105-Black-3XL).
+ * Hand-made codes that only start with "CJ-" (LC-CJ-O121) are not CJ SKUs: they must be
+ * linked by hand, or Chambelli would order the wrong thing.
+ */
 export function cjSkuFromSellerSku(sellerSku: string): string | null {
   const s = sellerSku.trim().replace(/^LC-/i, "");
-  return /^CJ[A-Z0-9-]+$/i.test(s) ? s.toUpperCase() : null;
+  return isCjSku(s) ? s.toUpperCase() : null;
+}
+
+/**
+ * Printful's own listings (SKU "PF" + its hex id, e.g. PF6b0220f55d64bV18). Printful fulfils
+ * those through its own Amazon link, so Chambelli leaves them alone.
+ */
+export function isPrintfulSku(sellerSku: string): boolean {
+  return /^PF[0-9a-f]{10,}/i.test(sellerSku.trim());
+}
+
+/** True when the text has the shape of a real CJ SKU. */
+export function isCjSku(sku: string | null | undefined): boolean {
+  return !!sku && /^CJ[A-Z]{2,8}\d{3,}[A-Z0-9-]*$/i.test(sku.trim());
+}
+
+/**
+ * Reads "seller SKU, CJ SKU" pairs, one per line (tab, comma or spaces between them).
+ * Lines without both parts are skipped; a header line is ignored.
+ */
+export function parseSkuLinks(text: string): Array<{ sellerSku: string; cjSku: string }> {
+  const out: Array<{ sellerSku: string; cjSku: string }> = [];
+  for (const line of text.split(/\r?\n/)) {
+    const [sellerSku, cjSku] = line
+      .trim()
+      .split(/[\t,;]+|\s+/)
+      .filter(Boolean);
+    if (!sellerSku || !cjSku || /^seller/i.test(sellerSku)) continue;
+    out.push({ sellerSku, cjSku: cjSku.toUpperCase() });
+  }
+  return out;
 }
 
 /**
@@ -166,10 +201,11 @@ export function planListing(
   s: AmazonSettings,
 ): ListingPlan {
   const alerts: ListingAlert[] = [];
+  // A listing with no working CJ link can't be fulfilled, so it must not sell: quantity 0.
   if (!current.cjSku)
-    return { targetQuantity: null, minPrice: null, newPrice: null, alerts: ["CJ_SKU_MISSING"] };
+    return { targetQuantity: 0, minPrice: null, newPrice: null, alerts: ["CJ_SKU_MISSING"] };
   if (cj.stock === null && cj.cost === null)
-    return { targetQuantity: null, minPrice: null, newPrice: null, alerts: ["CJ_SKU_NOT_FOUND"] };
+    return { targetQuantity: 0, minPrice: null, newPrice: null, alerts: ["CJ_SKU_NOT_FOUND"] };
 
   let targetQuantity: number | null = null;
   if (cj.stock !== null) {

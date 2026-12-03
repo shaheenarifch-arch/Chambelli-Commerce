@@ -87,6 +87,17 @@ export async function amazonRoutes(app: FastifyInstance) {
     },
   );
 
+  /** Links many listings to CJ SKUs at once ("seller SKU, CJ SKU" per line). */
+  app.post(
+    "/v1/admin/amazon/:marketplace/listings/links",
+    { bodyLimit: REPORT_LIMIT },
+    async (req) => {
+      const { marketplace } = Market.parse(req.params);
+      const { text } = z.object({ text: z.string().min(3).max(REPORT_LIMIT) }).parse(req.body);
+      return amazon.linkSkus(marketplace, text);
+    },
+  );
+
   /** Starts a CJ stock and cost check in the background; the page shows results as they land. */
   app.post("/v1/admin/amazon/:marketplace/listings/check", async (req, reply) => {
     const { marketplace } = Market.parse(req.params);

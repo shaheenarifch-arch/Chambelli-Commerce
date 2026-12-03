@@ -52,6 +52,29 @@ export async function saveCjSku(form: FormData) {
   back(form, "CJ SKU saved. Run the CJ check to refresh stock and price.", true);
 }
 
+export async function linkSkus(form: FormData) {
+  const text = String(form.get("links") ?? "").trim();
+  if (!text) back(form, "Paste at least one line: seller SKU, then CJ SKU.", false);
+  const r = await apiPost<{
+    read: number;
+    linked: number;
+    skipped: Array<{ sellerSku: string; reason: string }>;
+  }>(`/v1/admin/amazon/${form.get("m")}/listings/links`, { text });
+  if (r.error) back(form, r.error, false);
+  const { linked, skipped } = r.data!;
+  back(
+    form,
+    `${linked} listings linked to CJ. Run the CJ check to confirm stock and price.` +
+      (skipped.length
+        ? ` Skipped: ${skipped
+            .slice(0, 10)
+            .map((x) => `${x.sellerSku} (${x.reason})`)
+            .join(", ")}${skipped.length > 10 ? ` and ${skipped.length - 10} more` : ""}`
+        : ""),
+    linked > 0,
+  );
+}
+
 export async function propose(form: FormData) {
   const cjSkus = String(form.get("cjSkus") ?? "")
     .split(/[\s,]+/)
