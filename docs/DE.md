@@ -42,7 +42,7 @@ In `config/cj-site-map.json`, give a site `"market": "DE"`. The next sync then:
 - searches CJ's German warehouse for each short Germany site's own `terms` (e.g. necklace, earrings
   for jewllery.store), because the general German list is mostly furniture and home goods, then
   links what it finds in the same run;
-- checks CJ's German warehouse stock every 6 hours; sold-out products come off the carousel by
+- checks CJ's German warehouse stock once a day; sold-out products come off the carousel by
   themselves;
 - never changes a live price by itself. When CJ's cost moves a price, the new price waits under
   **New prices waiting for your OK** on the hub's Carousels page until you accept it or keep the
