@@ -19,10 +19,10 @@ const deptMap = JSON.parse(readFileSync("config/departments.json", "utf8"));
 const siteMap = JSON.parse(readFileSync("config/cj-site-map.json", "utf8"));
 
 describe("config/departments.json", () => {
-  it("has 14 departments with unique slugs and a valid fallback", () => {
+  it("has 15 departments with unique slugs and a valid fallback", () => {
     const slugs = deptMap.departments.map((d: { slug: string }) => d.slug);
-    expect(slugs).toHaveLength(14);
-    expect(new Set(slugs).size).toBe(14);
+    expect(slugs).toHaveLength(15);
+    expect(new Set(slugs).size).toBe(15);
     expect(slugs).toContain(deptMap.fallback);
   });
 
@@ -56,6 +56,20 @@ describe("resolveDepartment", () => {
 
   it("uses the fallback when nothing matches", () => {
     expect(resolveDepartment(["coupondepots"], "uncategorized", deptMap)).toBe("home");
+  });
+
+  it("sends Islamic and Muslim products to Islamic Art by title, before the site", () => {
+    const t = (title: string, site = "chambelli") =>
+      resolveDepartment([site], "Home, Garden & Furniture", deptMap, title);
+    expect(t("CIFbuy Elegant Bismillah Islamic Metal Wall Art")).toBe("islamic-art");
+    expect(t("Islamic Quran Wall Art Oil Painting Muslim Arabic Calligraphy Poster")).toBe(
+      "islamic-art",
+    );
+    expect(t("Crystal Tasbih Prayer Beads", "jewllery")).toBe("islamic-art");
+    expect(t("Ramadan Countdown Calendar")).toBe("islamic-art");
+    // Whole words only: no match inside other words.
+    expect(t("Islander Beach Towel")).toBe("home");
+    expect(t("Five Piece Crescent Moon Wall Art")).toBe("home");
   });
 });
 
@@ -103,7 +117,7 @@ describe("getCatalog", () => {
     expect(cat.products.find((p) => p.id === "c")!.title).not.toMatch(/temu/i);
     expect(cat.departments.find((d) => d.slug === "health")!.count).toBe(1);
     expect(cat.departments.find((d) => d.slug === "fashion")!.count).toBe(0);
-    expect(cat.departments).toHaveLength(14);
+    expect(cat.departments).toHaveLength(15);
   });
 
   it("asks the database for the market's own currency and market", async () => {
@@ -123,6 +137,6 @@ describe("getCatalog", () => {
 
   it("loads the department map from config", async () => {
     const m = await loadDepartmentMap();
-    expect(m.departments.length).toBe(14);
+    expect(m.departments.length).toBe(15);
   });
 });
