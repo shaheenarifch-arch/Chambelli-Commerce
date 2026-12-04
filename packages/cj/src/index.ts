@@ -274,6 +274,8 @@ export interface CJVariantInfo {
   image: string | null;
   /** CJ price in USD. */
   cost: number;
+  /** Stock per warehouse country, when CJ sent it with the variant (Product Details). */
+  stock?: Record<string, number>;
 }
 
 const CJVariant = z.object({
@@ -284,6 +286,40 @@ const CJVariant = z.object({
   variantImage: z.string().nullish(),
   variantSellPrice: z.union([z.number(), z.string()]).nullish(),
 });
+
+/**
+ * The variant with this SKU from a /product/query (Product Details) response, with its product's
+ * pid and its stock per warehouse country. Null when the product has no such priced variant.
+ */
+export function variantFromProduct(data: unknown, sku: string): CJVariantInfo | null {
+  const p = z
+    .object({ pid: z.string().nullish(), variants: z.array(z.unknown()).nullish() })
+    .safeParse(data);
+  if (!p.success) return null;
+  const want = sku.trim().toUpperCase();
+  for (const raw of p.data.variants ?? []) {
+    const v = CJVariant.extend({ inventories: z.array(CJInventory).nullish() }).safeParse(raw);
+    if (!v.success || (v.data.variantSku ?? "").toUpperCase() !== want) continue;
+    const cost = parseCJPrice(v.data.variantSellPrice ?? undefined);
+    if (cost <= 0) return null;
+    const stock: Record<string, number> = {};
+    for (const inv of v.data.inventories ?? []) {
+      const code = (inv.countryCode ?? "").toUpperCase();
+      const n = Number(inv.totalInventory ?? 0);
+      if (code && Number.isFinite(n) && n > 0) stock[code] = (stock[code] ?? 0) + Math.floor(n);
+    }
+    return {
+      vid: v.data.vid,
+      pid: v.data.pid ?? p.data.pid ?? null,
+      sku: v.data.variantSku ?? "",
+      name: v.data.variantNameEn ?? "",
+      image: v.data.variantImage ?? null,
+      cost,
+      stock: v.data.inventories ? stock : undefined,
+    };
+  }
+  return null;
+}
 
 /** First usable variant from a /product/variant/query response. */
 export function firstVariant(data: unknown): CJVariantInfo | null {
@@ -361,7 +397,11 @@ export class CJConnector {
     const r = await fetch(`${this.baseUrl}${path}`, {
       headers: { "CJ-Access-Token": await this.accessToken() },
     });
-    if (!r.ok) throw new Error(`CJ_HTTP_${r.status}`);
+    if (!r.ok) {
+      // Keep CJ's own message so the hub shows why (e.g. "Param error", product removed).
+      const err = (await r.json().catch(() => null)) as { message?: string } | null;
+      throw new Error(`CJ_HTTP_${r.status}${err?.message ? `: ${err.message}` : ""}`);
+    }
     const body = (await r.json()) as { result?: boolean; message?: string; data?: unknown };
     if (body.result === false) throw new Error(`CJ_API_ERROR: ${body.message ?? "unknown"}`);
     return body.data;
@@ -425,6 +465,15 @@ export class CJConnector {
 
   /** A CJ variant's cost (USD), name and image, or null when the SKU is unknown. */
   async variantBySku(sku: string): Promise<CJVariantInfo | null> {
+    // Product Details by variant SKU also returns the variant's stock per warehouse.
+    // The older variant query (CJ_HTTP_400 since Dec 2026) is kept only as a fallback.
+    try {
+      const data = await this.get(`/product/query?${new URLSearchParams({ variantSku: sku })}`);
+      const found = variantFromProduct(data, sku);
+      if (found) return found;
+    } catch (e) {
+      if (!(e instanceof Error) || !e.message.startsWith("CJ_HTTP_4")) throw e;
+    }
     const data = await this.get(
       `/product/variant/query?${new URLSearchParams({ variantSku: sku })}`,
     );
@@ -432,8 +481,20 @@ export class CJConnector {
   }
 
   /** The first priced variant of a CJ product (its variant SKU, cost and photo), or null. */
-  async firstVariantByPid(pid: string): Promise<CJVariantInfo | null> {
-    return firstVariant(await this.get(`/product/variant/query?${new URLSearchParams({ pid })}`));
+  async firstVariantByPid(pid: string, countryCode?: string): Promise<CJVariantInfo | null> {
+    // With a country code, CJ returns only variants stocked in that country's warehouse.
+    const q = new URLSearchParams({ pid });
+    if (countryCode) q.set("countryCode", countryCode.toUpperCase());
+    try {
+      const data = (await this.get(`/product/query?${q}`)) as {
+        variants?: unknown;
+      } | null;
+      const found = firstVariant(data?.variants);
+      if (found) return found;
+    } catch (e) {
+      if (!(e instanceof Error) || !e.message.startsWith("CJ_HTTP_4")) throw e;
+    }
+    return firstVariant(await this.get(`/product/variant/query?${q}`));
   }
 
   async listProducts(

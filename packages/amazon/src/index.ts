@@ -124,9 +124,16 @@ export class AmazonService {
           results.push({ cjSku, ok: false, reason: "CJ_SKU_NOT_FOUND" });
           continue;
         }
-        await sleep(this.delayMs);
-        const stock = (await cj.stockBySku(cjSku))[s.stockCountry] ?? 0;
-        if (stock <= s.stockBuffer) {
+        // Stock in the marketplace's own warehouse only (US for Amazon US): items that would
+        // ship from China, or have only a few units, are not drafted.
+        let stock: number;
+        if (variant.stock) {
+          stock = variant.stock[s.stockCountry] ?? 0;
+        } else {
+          await sleep(this.delayMs);
+          stock = (await cj.stockBySku(cjSku))[s.stockCountry] ?? 0;
+        }
+        if (stock <= s.stockBuffer || stock < (s.minNewListingStock ?? 5)) {
           results.push({ cjSku, ok: false, reason: "NOT_ENOUGH_STOCK" });
           continue;
         }
