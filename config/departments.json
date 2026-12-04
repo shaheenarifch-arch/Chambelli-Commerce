@@ -1,5 +1,5 @@
 {
-  "$help": "chambelli.com departments. A product goes to the department of the carousel site it is live on (sites). Products only on mixed sites (coupondepots, bostondaily) or on no listed site go by their CJ category (categories). Edit, merge and redeploy. Guide: docs/CHAMBELLI-COM.md",
+  "$help": "chambelli.com departments. A product whose title contains one of a department's keywords (whole words, any case) goes there first. Otherwise it goes to the department of the carousel site it is live on (sites). Products only on mixed sites (coupondepots, bostondaily) or on no listed site go by their CJ category (categories). Edit, merge and redeploy. Guide: docs/CHAMBELLI-COM.md",
   "fallback": "home",
   "departments": [
     {
@@ -85,6 +85,18 @@
       "name": "Costumes, Party & Seasonal",
       "sites": ["costumescout"],
       "categories": []
+    },
+    {
+      "slug": "islamic-art",
+      "name": "Islamic Art & Muslim Gifts",
+      "sites": [],
+      "categories": [],
+      "keywords": [
+        "islam", "islamic", "muslim", "ramadan", "eid mubarak", "eid al", "allah", "bismillah",
+        "mashallah", "alhamdulillah", "subhanallah", "inshallah", "quran", "koran", "tasbih",
+        "misbaha", "prayer mat", "prayer rug", "mosque", "kaaba", "hijab", "ayatul kursi",
+        "arabic calligraphy"
+      ]
     }
   ]
 }

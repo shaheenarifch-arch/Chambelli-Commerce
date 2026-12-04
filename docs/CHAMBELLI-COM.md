@@ -30,7 +30,10 @@ The same rules as the carousels apply: in stock, priced in the market's currency
 
 Departments live in [`config/departments.json`](../config/departments.json):
 
-- A product goes to the department of the **carousel site** it is live on (`sites`).
+- A product whose title contains one of a department's **keywords** goes there first (whole
+  words, any case). Islamic Art & Muslim Gifts (`islamic-art`) works this way: words such as
+  Islamic, Muslim, Ramadan, Bismillah or Quran pull a product in, whichever site it is on.
+- Otherwise a product goes to the department of the **carousel site** it is live on (`sites`).
 - Products only on mixed sites (CouponDepots, Boston Daily) go by their **CJ category**
   (`categories`).
 - Anything left goes to `fallback` (Home, Kitchen & Furniture).
