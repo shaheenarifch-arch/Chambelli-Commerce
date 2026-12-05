@@ -452,6 +452,26 @@ export class CJConnector {
   }
 
   /**
+   * How many CJ products have stock in one warehouse country (CJ's `total` for the filtered
+   * list; one request). Used by the warehouse survey. Falls back to the page length.
+   */
+  async countProducts(countryCode: string, minInventory = 1): Promise<number> {
+    const q = new URLSearchParams({
+      pageNum: "1",
+      pageSize: "10",
+      countryCode: countryCode.toUpperCase(),
+      startInventory: String(minInventory),
+    });
+    const data = (await this.get(`/product/list?${q}`)) as
+      { total?: unknown; list?: unknown } | unknown[] | undefined;
+    if (Array.isArray(data)) return data.length;
+    const total = Number((data as { total?: unknown } | undefined)?.total);
+    if (Number.isFinite(total) && total >= 0) return Math.floor(total);
+    const list = (data as { list?: unknown } | undefined)?.list;
+    return Array.isArray(list) ? list.length : 0;
+  }
+
+  /**
    * One page of the account's "Added Products" (CJ: My Product List, GET /product/myProduct/query),
    * shaped like catalog items. That endpoint has no category, so categoryId is looked up later.
    */
