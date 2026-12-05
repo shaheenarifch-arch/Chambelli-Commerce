@@ -535,6 +535,13 @@ export async function sync() {
     } catch (e) {
       console.warn("CJ categories not loaded:", e instanceof Error ? e.message : e);
     }
+    // Weekly: which countries CJ holds stock in (dashboard "CJ stock by country"). First in the
+    // run so it never overlaps other CJ calls. Help: docs/COUNTRIES.md
+    try {
+      if (await surveyDue()) await surveyWarehouses(cj);
+    } catch (e) {
+      console.error("CJ warehouse survey failed", e);
+    }
     await new Promise((r) => setTimeout(r, 1100)); // CJ allows about one request per second
     // Shaheen's hand-picked CJ "Added Products" come in first. Help: docs/CJ-SITE-MAP.md
     try {
