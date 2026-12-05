@@ -283,7 +283,83 @@ const CJVariant = z.object({
   variantNameEn: z.string().nullish(),
   variantImage: z.string().nullish(),
   variantSellPrice: z.union([z.number(), z.string()]).nullish(),
+  variantKey: z.string().nullish(),
 });
+
+/** One size/colour of a CJ product, with its option values (e.g. ["Red", "M"]). */
+export interface CJProductVariant extends CJVariantInfo {
+  options: string[];
+}
+
+/**
+ * Option values from a CJ variant key such as "Red-M" -> ["Red", "M"]. Falls back to the
+ * English variant name with the product title removed. Empty when there is nothing usable.
+ */
+export function variantOptions(key: string | null | undefined, name?: string | null): string[] {
+  const raw = (key ?? "").trim() || (name ?? "").trim();
+  if (!raw) return [];
+  return raw
+    .split(/\s*-\s*/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+}
+
+/** Every priced variant from a /product/variant/query response (sizes, colours, ...). */
+export function allVariants(data: unknown): CJProductVariant[] {
+  const out: CJProductVariant[] = [];
+  const list = Array.isArray(data) ? data : [];
+  for (const row of list) {
+    const r = CJVariant.safeParse(row);
+    if (!r.success) continue;
+    const v = r.data;
+    const cost = parseCJPrice(v.variantSellPrice ?? undefined);
+    if (!(cost > 0)) continue;
+    out.push({
+      vid: v.vid,
+      pid: v.pid ?? null,
+      sku: v.variantSku ?? "",
+      name: v.variantNameEn ?? "",
+      image: v.variantImage ?? null,
+      cost,
+      options: variantOptions(v.variantKey, null),
+    });
+  }
+  return out;
+}
+
+const CJVariantInventory = z.object({
+  vid: z.string(),
+  inventory: z
+    .array(CJWarehouse.extend({ totalInventory: z.union([z.number(), z.string()]).nullish() }))
+    .nullish(),
+});
+
+/**
+ * Stock per variant (vid) in one warehouse country from a /product/stock/getInventoryByPid
+ * response (its `variantInventories` list). `known` is false when CJ sent no per-variant data.
+ */
+export function variantStockByVid(
+  data: unknown,
+  countryCode: string,
+): { known: boolean; byVid: Record<string, number> } {
+  const list = (data as { variantInventories?: unknown } | null)?.variantInventories;
+  const byVid: Record<string, number> = {};
+  if (!Array.isArray(list) || !list.length) return { known: false, byVid };
+  const code = countryCode.toUpperCase();
+  for (const row of list) {
+    const r = CJVariantInventory.safeParse(row);
+    if (!r.success) continue;
+    let n = 0;
+    for (const inv of r.data.inventory ?? []) {
+      if ((inv.countryCode ?? "").toUpperCase() !== code) continue;
+      const q = Number(inv.totalInventoryNum ?? inv.totalInventory ?? 0);
+      if (Number.isFinite(q) && q > 0) n += Math.floor(q);
+    }
+    byVid[r.data.vid] = n;
+  }
+  return { known: Object.keys(byVid).length > 0, byVid };
+}
 
 /** First usable variant from a /product/variant/query response. */
 export function firstVariant(data: unknown): CJVariantInfo | null {
@@ -431,6 +507,25 @@ export class CJConnector {
     return firstVariant(data);
   }
 
+  /** Every priced variant (size/colour) of a CJ product. */
+  async variantsByPid(pid: string): Promise<CJProductVariant[]> {
+    return allVariants(await this.get(`/product/variant/query?${new URLSearchParams({ pid })}`));
+  }
+
+  /**
+   * Stock in one warehouse country for the whole product and for each variant (vid).
+   * `known` is false when CJ gave no per-variant figures.
+   */
+  async stockByPid(
+    pid: string,
+    countryCode: string,
+  ): Promise<{ total: number; known: boolean; byVid: Record<string, number> }> {
+    const code = countryCode.toUpperCase();
+    const data = await this.get(`/product/stock/getInventoryByPid?${new URLSearchParams({ pid })}`);
+    const total = inventoryByPidTotals(data)[code] ?? 0;
+    return { total, ...variantStockByVid(data, code) };
+  }
+
   /** The first priced variant of a CJ product (its variant SKU, cost and photo), or null. */
   async firstVariantByPid(pid: string): Promise<CJVariantInfo | null> {
     return firstVariant(await this.get(`/product/variant/query?${new URLSearchParams({ pid })}`));
@@ -529,3 +624,4 @@ export {
   type CJTokenOptions,
   type CJTokenStore,
 } from "./token.js";
+export * from "./variants.js";

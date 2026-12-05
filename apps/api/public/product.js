@@ -286,6 +286,47 @@
     const save = () => store.set(cartKey(site.id), state);
 
     const optionLabel = variants.length > 1 ? "Size / option" : "Option";
+    // Colour and Size pickers when every option has the same kind of values ("Red / M").
+    const dims = variants[0]?.options?.length || 0;
+    const usePickers =
+      variants.length > 1 &&
+      dims > 0 &&
+      variants.every((v) => Array.isArray(v.options) && v.options.length === dims);
+    const dimValues = [];
+    for (let d = 0; usePickers && d < dims; d++)
+      dimValues.push([...new Set(variants.map((v) => v.options[d]))]);
+    const SIZE_RE =
+      /^(xxs|xs|s|m|l|xl|xxl|xxxl|[2-6]xl|one size|free size|\d{1,2}(\.\d)?|\d{1,3}\s?(cm|mm|in|inch|ml|l|kg|g)|eu\s?\d+|us\s?\d+|uk\s?\d+)$/i;
+    const dimLabel = (d) =>
+      dimValues[d].every((x) => SIZE_RE.test(x.trim()))
+        ? "Size"
+        : d === 0 && dims > 1
+          ? "Colour"
+          : dims === 1
+            ? "Style"
+            : "Option";
+    const pickers = usePickers
+      ? dimValues
+          .map(
+            (vals, d) => `<label for="opt-${d}">${dimLabel(d)}</label>
+              <select id="opt-${d}" data-dim="${d}">${vals.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select>`,
+          )
+          .join("")
+      : "";
+    // US clothing still on the old single "Ships from US" option: sizes not imported yet, so it
+    // can't be bought until they are (help: docs/CJ-SITE-MAP.md, "Sizes and colours").
+    const clothing =
+      site.slug === "shopdress" ||
+      /cloth|dress|apparel|shoe|sneaker|boot|wear|shirt|pants|jacket|coat|sweater|hoodie|skirt|jeans/i.test(
+        product.category || "",
+      );
+    // One "Ships from ..." option and nothing to choose: show where it ships from instead.
+    const singleShip = variants.length === 1 && /^Ships from/.test(variants[0].name);
+    const sizesPending =
+      clothing &&
+      variants.length === 1 &&
+      variants[0].sizesChecked === false &&
+      /^Ships from/.test(variants[0].name);
     const options = variants
       .map(
         (v) =>
@@ -301,22 +342,25 @@
           <div id="price" class="price"></div>
           <p class="hint">Price in ${esc(site.currency)}, delivery included.</p>
           ${
-            variants.length
-              ? `<label for="variant">${optionLabel}</label>
-                 <select id="variant">${options}</select>
-                 <p class="hint">Choose your size or option. Sold-out options can't be picked.</p>`
-              : ""
+            sizesPending
+              ? `<p class="closed-note" id="sizes-pending"><strong>Sizes and colours are being added</strong> to this item, so it can't be ordered just yet. Please check back in a day, or email <a href="mailto:agents@getservices.ai?subject=Size%20question%3A%20${encodeURIComponent(product.title)}">agents@getservices.ai</a> to order a size.</p>`
+              : variants.length
+                ? `${pickers}
+                 <span${usePickers || singleShip ? " hidden" : ""}><label for="variant">${optionLabel}</label>
+                 <select id="variant">${options}</select></span>
+                 <p class="hint" id="opt-hint">${singleShip ? `${esc(variants[0].name)} warehouse. One size / style.` : `Choose your ${usePickers ? dimValues.map((_, d) => dimLabel(d).toLowerCase()).join(" and ") : "size or option"}. Sold-out options can't be picked.`}</p>`
+                : ""
           }
           <label for="qty">Quantity</label>
           <input id="qty" class="qty" type="number" min="1" max="20" value="1" inputmode="numeric">
           <p class="hint">Up to 20 per item.</p>
           <div class="row">
             ${
-              buyable.length && checkoutOpen
+              buyable.length && checkoutOpen && !sizesPending
                 ? `<button id="buy" type="button" class="buy">Buy now</button>`
                 : ""
             }
-            <button id="add" type="button"${buyable.length && checkoutOpen ? ' class="secondary"' : ""}${buyable.length ? "" : " disabled"}>${buyable.length ? "Add to cart" : "Sold out"}</button>
+            <button id="add" type="button"${buyable.length && checkoutOpen ? ' class="secondary"' : ""}${buyable.length && !sizesPending ? "" : " disabled"}${sizesPending ? " hidden" : ""}>${buyable.length ? "Add to cart" : "Sold out"}</button>
             <button id="go" type="button" class="secondary" hidden>Checkout</button>
           </div>
           <p id="add-msg" class="msg" aria-live="polite"></p>
@@ -442,6 +486,41 @@
     };
     sel?.addEventListener("change", showPrice);
     showPrice();
+
+    // Colour/Size pickers: find the option matching every choice, show its price and photo, and
+    // mark choices that are sold out (or don't exist) given the other choices.
+    if (usePickers && sel) {
+      const pick = [...document.querySelectorAll("select[data-dim]")];
+      const photo = document.querySelector(".product .photo img");
+      const firstPhoto = photo?.getAttribute("src") || "";
+      const match = (vals) => variants.find((v) => v.options.every((x, d) => x === vals[d]));
+      const choose = () => {
+        const vals = pick.map((p) => p.value);
+        pick.forEach((p, d) => {
+          [...p.options].forEach((o) => {
+            const v = match(vals.map((x, i) => (i === d ? o.value : x)));
+            o.textContent = o.value + (!v ? " (not available)" : v.inStock ? "" : " (sold out)");
+          });
+        });
+        const v = match(vals);
+        const ok = !!v && v.inStock;
+        sel.value = v ? v.id : "";
+        if (v) showPrice();
+        if (photo) photo.src = v?.imageUrl ? safeImg(v.imageUrl) : firstPhoto;
+        $("opt-hint").textContent = ok
+          ? "In stock and ready to ship."
+          : v
+            ? "That choice is sold out. Try another size or colour."
+            : "That combination isn't made. Try another size or colour.";
+        if ($("buy")) $("buy").disabled = !ok;
+        $("add").disabled = !ok;
+      };
+      // Start on the first in-stock option.
+      const start = buyable[0] || variants[0];
+      pick.forEach((p, d) => (p.value = start.options[d]));
+      pick.forEach((p) => p.addEventListener("change", choose));
+      choose();
+    }
 
     let lastSummary = null;
     let locked = false; // true once the order exists: the summary can no longer change
