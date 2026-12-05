@@ -1,18 +1,47 @@
 {
-  "$help": "chambelli.com departments. A product whose title contains one of a department's keywords (whole words, any case) goes there first. Otherwise it goes to the department of the carousel site it is live on (sites). Products only on mixed sites (coupondepots, bostondaily) or on no listed site go by their CJ category (categories). Edit, merge and redeploy. Guide: docs/CHAMBELLI-COM.md",
+  "$help": "chambelli.com departments. A product whose title contains one of a department's keywords (whole words, any case) goes there first. Otherwise it goes to the department of the carousel site it is live on (sites). Products only on mixed sites (coupondepots, bostondaily) or on no listed site go by their CJ category (categories). Edit, merge and redeploy. Guide: docs/CHAMBELLI-COM.md marketKeywords: like keywords but for one market only (e.g. DE = chambelli.com/eu).",
   "fallback": "home",
   "departments": [
     {
       "slug": "fashion",
       "name": "Fashion: Women, Men & Kids",
-      "sites": ["shopdress", "womenstyle", "curated4her", "neededmen"],
-      "categories": ["Women's Clothing", "Men's Clothing", "Bags & Shoes", "Toys, Kids & Babies"]
+      "sites": ["shopdress", "womenstyle", "curated4her", "neededmen", "eu-fashion"],
+      "categories": ["Women's Clothing", "Men's Clothing", "Bags & Shoes", "Toys, Kids & Babies"],
+      "marketKeywords": {
+        "DE": [
+          "dress",
+          "blouse",
+          "skirt",
+          "jeans",
+          "hoodie",
+          "sweater",
+          "cardigan",
+          "jumpsuit",
+          "sneakers",
+          "handbag"
+        ]
+      }
     },
     {
       "slug": "hair-beauty",
       "name": "Hair & Beauty",
-      "sites": ["hairstyle", "glowsculpt"],
-      "categories": ["Health, Beauty & Hair"]
+      "sites": ["hairstyle", "glowsculpt", "eu-beauty"],
+      "categories": ["Health, Beauty & Hair"],
+      "marketKeywords": {
+        "DE": [
+          "beard trimmer",
+          "hair trimmer",
+          "hair clipper",
+          "hair clippers",
+          "shaver",
+          "hair dryer",
+          "hair straightener",
+          "eye mask",
+          "face mask",
+          "makeup",
+          "wig"
+        ]
+      }
     },
     {
       "slug": "jewelry-eyewear",
@@ -23,8 +52,11 @@
     {
       "slug": "health",
       "name": "Health, Medical & Wellness",
-      "sites": ["medicalsupplie", "homewellnessdeals"],
-      "categories": []
+      "sites": ["medicalsupplie", "homewellnessdeals", "eu-health"],
+      "categories": [],
+      "marketKeywords": {
+        "DE": ["massage gun", "massager", "blood pressure", "posture corrector"]
+      }
     },
     {
       "slug": "home",
@@ -35,56 +67,108 @@
     {
       "slug": "bed-bath",
       "name": "Bed & Bath",
-      "sites": ["bedbathbuy"],
-      "categories": []
+      "sites": ["bedbathbuy", "eu-bedbath"],
+      "categories": [],
+      "marketKeywords": {
+        "DE": ["duvet", "bed sheet", "bath towel", "shower curtain", "bath mat"]
+      }
     },
     {
       "slug": "flowers-decor",
       "name": "Flowers, Roses & Decor",
-      "sites": ["flowerofheaven"],
+      "sites": ["flowerofheaven", "eu-decor"],
       "categories": []
     },
     {
       "slug": "outdoor",
       "name": "Outdoor, Camping & Sports",
-      "sites": ["outdoorsports", "outdoorhaulers"],
-      "categories": ["Sports & Outdoors"]
+      "sites": ["outdoorsports", "outdoorhaulers", "eu-outdoor"],
+      "categories": ["Sports & Outdoors"],
+      "marketKeywords": {
+        "DE": [
+          "chainsaw",
+          "lawn mower",
+          "hedge trimmer",
+          "heck trimmer",
+          "heckentrimmer",
+          "grass trimmer",
+          "football goal",
+          "football gate",
+          "camping",
+          "tent",
+          "sleeping bag",
+          "yoga mat",
+          "dumbbell"
+        ]
+      }
     },
     {
       "slug": "auto",
       "name": "Auto & Car Accessories",
-      "sites": ["drivezone"],
-      "categories": []
+      "sites": ["drivezone", "eu-auto"],
+      "categories": [],
+      "marketKeywords": {
+        "DE": ["dash cam", "car vacuum", "car seat cover", "tire inflator", "jump starter"]
+      }
     },
     {
       "slug": "travel",
       "name": "Travel & Luggage",
-      "sites": ["flyhorizons", "luxurytravel", "ticktes", "ezpassuk"],
-      "categories": []
+      "sites": ["flyhorizons", "luxurytravel", "ticktes", "ezpassuk", "eu-travel"],
+      "categories": [],
+      "marketKeywords": {
+        "DE": ["luggage", "suitcase", "packing cubes", "travel bag"]
+      }
     },
     {
       "slug": "pets",
       "name": "Pets",
-      "sites": ["petscoolstuff"],
-      "categories": ["Pet Supplies"]
+      "sites": ["petscoolstuff", "eu-pets"],
+      "categories": ["Pet Supplies"],
+      "marketKeywords": {
+        "DE": ["dog", "puppy", "cat toy", "cat litter", "cat tree", "pet"]
+      }
     },
     {
       "slug": "safety",
       "name": "Safety & Security",
-      "sites": ["firearmsafety"],
-      "categories": []
+      "sites": ["firearmsafety", "eu-safety"],
+      "categories": [],
+      "marketKeywords": {
+        "DE": ["security camera", "smart lock", "smoke detector", "safe box"]
+      }
     },
     {
       "slug": "electronics-office",
       "name": "Electronics & Office",
-      "sites": ["buybeststoresuk", "businessbuy", "realskillset"],
-      "categories": ["Consumer Electronics", "Phones & Accessories"]
+      "sites": ["buybeststoresuk", "businessbuy", "realskillset", "eu-electronics"],
+      "categories": ["Consumer Electronics", "Phones & Accessories"],
+      "marketKeywords": {
+        "DE": [
+          "power bank",
+          "powerbank",
+          "charger",
+          "inverter",
+          "earbuds",
+          "headphones",
+          "bluetooth speaker",
+          "flashlight",
+          "torch",
+          "webcam",
+          "keyboard",
+          "usb hub",
+          "smart watch"
+        ]
+      }
     },
     {
       "slug": "costumes-party",
       "name": "Costumes, Party & Seasonal",
-      "sites": ["costumescout"],
-      "categories": []
+      "sites": ["costumescout", "eu-party"],
+      "categories": [],
+      "marketKeywords": {
+        "DE": ["costume", "halloween", "christmas", "balloons", "cosplay"]
+      }
     },
     {
       "slug": "islamic-art",
@@ -92,9 +176,28 @@
       "sites": [],
       "categories": [],
       "keywords": [
-        "islam", "islamic", "muslim", "ramadan", "eid mubarak", "eid al", "allah", "bismillah",
-        "mashallah", "alhamdulillah", "subhanallah", "inshallah", "quran", "koran", "tasbih",
-        "misbaha", "prayer mat", "prayer rug", "mosque", "kaaba", "hijab", "ayatul kursi",
+        "islam",
+        "islamic",
+        "muslim",
+        "ramadan",
+        "eid mubarak",
+        "eid al",
+        "allah",
+        "bismillah",
+        "mashallah",
+        "alhamdulillah",
+        "subhanallah",
+        "inshallah",
+        "quran",
+        "koran",
+        "tasbih",
+        "misbaha",
+        "prayer mat",
+        "prayer rug",
+        "mosque",
+        "kaaba",
+        "hijab",
+        "ayatul kursi",
         "arabic calligraphy"
       ]
     }

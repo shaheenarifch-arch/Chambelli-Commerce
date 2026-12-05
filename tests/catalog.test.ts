@@ -71,6 +71,27 @@ describe("resolveDepartment", () => {
     expect(t("Islander Beach Towel")).toBe("home");
     expect(t("Five Piece Crescent Moon Wall Art")).toBe("home");
   });
+
+  it("sorts Germany products by marketKeywords without changing other markets", () => {
+    const de = (title: string) =>
+      resolveDepartment(["buybeststore"], "uncategorized", deptMap, title, "DE");
+    expect(de("20000mAh Power Bank 45W Fast Charging")).toBe("electronics-office");
+    expect(de("8 Inch Cordless Chainsaw With 2 Batteries 21V")).toBe("outdoor");
+    expect(de("Men Beard Trimmer Hair Trimmer Cutting Electric")).toBe("hair-beauty");
+    expect(de("Modern Sideboard Storage Cabinet With Drawer")).toBe("home");
+    // Same title in the US shop: still decided by the site, as before.
+    expect(
+      resolveDepartment(["buybeststore"], "uncategorized", deptMap, "20000mAh Power Bank", "US"),
+    ).toBe("home");
+    // Global keywords still come first.
+    expect(de("Islamic Wall Art Christmas Edition")).toBe("islamic-art");
+  });
+
+  it("files each chambelli.com/eu source under its department", () => {
+    expect(resolveDepartment(["eu-fashion"], "uncategorized", deptMap)).toBe("fashion");
+    expect(resolveDepartment(["eu-pets"], "uncategorized", deptMap)).toBe("pets");
+    expect(resolveDepartment(["eu-travel"], "uncategorized", deptMap)).toBe("travel");
+  });
 });
 
 const row = (

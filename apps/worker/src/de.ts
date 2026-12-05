@@ -18,6 +18,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Placement of the website carousels (same as the main sync). */
 const SITE_PLACEMENT = "article-footer";
 const TERM_PAGE_SIZE = 50;
+/** Cheapest shelf price (EUR) worth showing; cheaper CJ items are mostly bulk parts and craft bits. */
+const MIN_PRICE_EUR = Number(process.env.DE_MIN_PRICE_EUR ?? 10);
 
 export async function syncDe(cj: CJConnector, map: SiteMap | null = null) {
   const rate = Number(process.env.USD_TO_EUR_RATE);
@@ -48,7 +50,7 @@ export async function syncDe(cj: CJConnector, map: SiteMap | null = null) {
   const upsert = async (item: CJItem) => {
     const priceUsd = parseCJPrice(item.sellPrice ?? undefined);
     const priced = dePrice(priceUsd, shipping, rate, margin, vat);
-    if (!priced) return false;
+    if (!priced || priced.price < MIN_PRICE_EUR) return false;
     await sleep(DELAY_MS);
     const stock = await cj.warehouseStock(item.pid, COUNTRY);
 
@@ -146,7 +148,8 @@ export async function syncDe(cj: CJConnector, map: SiteMap | null = null) {
       }
     }
     // Site-term pass: the general list above is mostly furniture and home goods, so a niche
-    // Germany site (jewllery.store) can get nothing from it. Search CJ's German warehouse for
+    // Germany site (jewllery.store) or a chambelli.com/eu department source (eu-fashion, eu-pets…)
+    // can get nothing from it. Search CJ's German warehouse for
     // each short Germany site's own terms and keep titles that fit the site.
     // Help: docs/DE.md ("Germany sites")
     for (const s of map?.sites ?? []) {

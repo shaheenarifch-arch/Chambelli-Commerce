@@ -15,6 +15,11 @@ export interface Department {
   categories: string[];
   /** Whole words or phrases; a product whose title contains one goes here before anything else. */
   keywords?: string[];
+  /**
+   * Like keywords, but only for one market, e.g. { "DE": ["power bank"] } sorts Germany (chambelli.com/eu)
+   * products without moving anything in the US, UK or Canada shops. Help: docs/CHAMBELLI-COM.md
+   */
+  marketKeywords?: Record<string, string[]>;
 }
 export interface DepartmentMap {
   fallback: string;
@@ -66,19 +71,25 @@ function titleHasKeyword(title: string, keywords: string[]): boolean {
 }
 
 /**
- * Department for one product: a department keyword in its title decides first; then the first
- * listed site it is live on; if none of its sites is listed (mixed sites such as coupondepots),
- * its CJ category decides; else fallback.
+ * Department for one product: a department keyword in its title decides first, then a keyword for
+ * this market (marketKeywords); then the first listed site it is live on; if none of its sites is
+ * listed (mixed sites such as coupondepots), its CJ category decides; else fallback.
  */
 export function resolveDepartment(
   siteSlugs: string[],
   category: string,
   map: DepartmentMap,
   title = "",
+  market = "",
 ): string {
-  if (title)
+  if (title) {
     for (const d of map.departments)
       if (d.keywords?.length && titleHasKeyword(title, d.keywords)) return d.slug;
+    for (const d of map.departments) {
+      const words = market ? d.marketKeywords?.[market] : undefined;
+      if (words?.length && titleHasKeyword(title, words)) return d.slug;
+    }
+  }
   for (const d of map.departments) if (siteSlugs.some((s) => d.sites.includes(s))) return d.slug;
   const cat = category.trim().toLowerCase();
   for (const d of map.departments)
@@ -155,7 +166,7 @@ export async function getCatalog(key: CatalogMarketKey): Promise<Catalog> {
   for (const { product, sites, score } of [...byId.values()].sort((a, b) => b.score - a.score)) {
     const v = product.variants[0];
     if (!v) continue;
-    const department = resolveDepartment(sites, product.category, map, product.title);
+    const department = resolveDepartment(sites, product.category, map, product.title, m.market);
     // Link through a site whose department matches, so the product page shows the right store.
     const dept = map.departments.find((d) => d.slug === department);
     const site = sites.find((s) => dept?.sites.includes(s)) ?? sites[0]!;

@@ -55,6 +55,24 @@ Products with US, UK or AU plugs are kept off buybeststore.com (`titleExclude`);
 stock stay waiting. If you see "set USD_TO_EUR_RATE and DE_SHIPPING_ESTIMATE_EUR", add those to the
 server env first. Approve **one site at a time**.
 
+### chambelli.com/eu departments
+
+chambelli.com/eu shows every live Germany product, sorted into the same departments as /us. The two
+Germany websites only cover jewellery and home goods, so the site map also has one Germany source per
+department (`eu-fashion`, `eu-beauty`, `eu-health`, `eu-bedbath`, `eu-decor`, `eu-outdoor`, `eu-auto`,
+`eu-travel`, `eu-pets`, `eu-safety`, `eu-electronics`, `eu-party`). Each searches CJ's German
+warehouse for its own `terms`, keeps titles that match its `titleMatch` words and links up to 50
+products. They have no website of their own (domain `chambelli.com`); `config/departments.json`
+lists each under its department.
+
+- Junk is kept out with `titleExclude` (words like manufacturer, wholesale, factory, DIY parts).
+- Items that would sell under `DE_MIN_PRICE_EUR` (default €10) are skipped.
+- `marketKeywords.DE` in `config/departments.json` moves Germany products into the right department
+  by title (power banks → Electronics, chainsaws → Outdoor, trimmers → Hair & Beauty) without
+  changing the US, UK or Canada shops.
+- New products are drafts like everything else: approve each `eu-…` source on the hub's Carousels
+  page (one at a time) to put them live.
+
 ## 3. Checkout in EUR
 
 Germany sites check out through Chambelli's own API (`/v1/cart/items`, `/v1/checkout`), charged in

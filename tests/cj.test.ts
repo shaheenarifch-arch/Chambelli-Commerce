@@ -114,6 +114,7 @@ describe("CJ categories and site map", () => {
     const map = JSON.parse(readFileSync("config/cj-site-map.json", "utf8")) as SiteMap;
     expect(sitesForCategory(map, "Pet Supplies").map((s) => s.domain)).toEqual([
       "petscoolstuff.trade",
+      "chambelli.com", // eu-pets, the chambelli.com/eu Pets source (Germany stock)
     ]);
     expect(sitesForCategory(map, "Unknown")).toEqual([]);
   });
@@ -153,9 +154,11 @@ describe("website carousel site map", async () => {
   it("covers the 29 chosen sites with 20 to 50 products each", () => {
     expect(map.productsPerSite).toBe(50);
     expect(map.minProductsPerSite).toBe(20);
-    const domains = map.sites.map((s: { domain: string }) => s.domain);
+    // chambelli.com/eu department sources (domain chambelli.com) are not websites; see below.
+    const sites = map.sites.filter((s: { domain: string }) => s.domain !== "chambelli.com");
+    const domains = sites.map((s: { domain: string }) => s.domain);
     expect(domains).toHaveLength(29);
-    expect(new Set(map.sites.map((s: { slug: string }) => s.slug)).size).toBe(29);
+    expect(new Set(sites.map((s: { slug: string }) => s.slug)).size).toBe(29);
     for (const d of [
       "shopdress.us",
       "firearmsafety.us",
@@ -211,14 +214,38 @@ describe("website carousel site map", async () => {
 
   it("sells buybeststore.com and jewllery.store from Germany stock (docs/DE.md)", () => {
     const de = map.sites.filter((s: { market?: string }) => s.market === "DE");
-    expect(de.map((s: { domain: string }) => s.domain).sort()).toEqual([
-      "buybeststore.com",
-      "jewllery.store",
-    ]);
+    expect(
+      de
+        .map((s: { domain: string }) => s.domain)
+        .filter((d: string) => d !== "chambelli.com")
+        .sort(),
+    ).toEqual(["buybeststore.com", "jewllery.store"]);
     for (const s of de) expect(s.titleMatch.length).toBeGreaterThan(0);
     const bbs = de.find((s: { slug: string }) => s.slug === "buybeststore");
     expect(bbs.titleExclude).toEqual(expect.arrayContaining(["us plug", "uk plug"]));
     expect(bbs.titleExclude).not.toContain("eu plug");
+  });
+
+  it("stocks every chambelli.com/eu department from Germany, without junk (docs/DE.md)", () => {
+    const eu = map.sites.filter((s: { domain: string }) => s.domain === "chambelli.com");
+    expect(eu).toHaveLength(12);
+    const depts = JSON.parse(readFileSync("config/departments.json", "utf8"));
+    for (const s of eu) {
+      expect(s.market).toBe("DE");
+      expect(s.titleMatch.length).toBeGreaterThan(0);
+      expect(s.titleExclude).toEqual(expect.arrayContaining(["manufacturer", "wholesale"]));
+      // Each source is listed under exactly one department.
+      const homes = depts.departments.filter((d: { sites: string[] }) => d.sites.includes(s.slug));
+      expect(homes).toHaveLength(1);
+    }
+    const fashion = eu.find((s: { slug: string }) => s.slug === "eu-fashion");
+    expect(titleFitsSite("Women's Floral Maxi Dress With Short Sleeves", fashion)).toBe(true);
+    expect(titleFitsSite("Men Hoodie Casual Pullover", fashion)).toBe(true);
+    expect(titleFitsSite("Dress Manufacturer Wholesale Lot", fashion)).toBe(false);
+    const jew = map.sites.find((s: { slug: string }) => s.slug === "jewllery");
+    expect(titleFitsSite("Wooden Paracord Jig Bracelet Manufacturer", jew)).toBe(false);
+    expect(titleFitsSite("2,800 DIY Earring Accessories Jewelry Making Kit", jew)).toBe(false);
+    expect(titleFitsSite("Gothic Lace Necklace Three-Piece Set", jew)).toBe(true);
   });
 
   it("matches whole words only, so 'safe' no longer pulls in 'safety' items", () => {
