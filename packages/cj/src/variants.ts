@@ -97,7 +97,7 @@ export async function syncUsVariants(
 ): Promise<number> {
   // Loaded here, not at the top, so importing @chambelli/cj never needs a database.
   const { db } = await import("@chambelli/database");
-  const variants = await cj.variantsByPid(input.pid).catch(() => [] as CJProductVariant[]);
+  const variants = await cj.productVariantsByPid(input.pid).catch(() => [] as CJProductVariant[]);
   await sleep(1100); // CJ allows one request per second
   const stock = await cj.stockByPid(input.pid, "US");
   const rows = usVariantRows(input, variants, stock, priceFor);

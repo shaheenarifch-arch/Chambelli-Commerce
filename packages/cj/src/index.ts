@@ -284,7 +284,6 @@ const CJVariant = z.object({
   variantImage: z.string().nullish(),
   variantKey: z.string().nullish(),
   variantSellPrice: z.union([z.number(), z.string()]).nullish(),
-  variantKey: z.string().nullish(),
 });
 
 /** One size/colour of a CJ product, with its option values (e.g. ["Red", "M"]). */
@@ -307,7 +306,7 @@ export function variantOptions(key: string | null | undefined, name?: string | n
 }
 
 /** Every priced variant from a /product/variant/query response (sizes, colours, ...). */
-export function allVariants(data: unknown): CJProductVariant[] {
+export function allProductVariants(data: unknown): CJProductVariant[] {
   const out: CJProductVariant[] = [];
   const list = Array.isArray(data) ? data : [];
   for (const row of list) {
@@ -340,7 +339,7 @@ const CJVariantInventory = z.object({
  * Stock per variant (vid) in one warehouse country from a /product/stock/getInventoryByPid
  * response (its `variantInventories` list). `known` is false when CJ sent no per-variant data.
  */
-export function variantStockByVid(
+export function variantStockByVidIn(
   data: unknown,
   countryCode: string,
 ): { known: boolean; byVid: Record<string, number> } {
@@ -609,8 +608,10 @@ export class CJConnector {
   }
 
   /** Every priced variant (size/colour) of a CJ product. */
-  async variantsByPid(pid: string): Promise<CJProductVariant[]> {
-    return allVariants(await this.get(`/product/variant/query?${new URLSearchParams({ pid })}`));
+  async productVariantsByPid(pid: string): Promise<CJProductVariant[]> {
+    return allProductVariants(
+      await this.get(`/product/variant/query?${new URLSearchParams({ pid })}`),
+    );
   }
 
   /**
@@ -624,7 +625,7 @@ export class CJConnector {
     const code = countryCode.toUpperCase();
     const data = await this.get(`/product/stock/getInventoryByPid?${new URLSearchParams({ pid })}`);
     const total = inventoryByPidTotals(data)[code] ?? 0;
-    return { total, ...variantStockByVid(data, code) };
+    return { total, ...variantStockByVidIn(data, code) };
   }
 
   /** The first priced variant of a CJ product (its variant SKU, cost and photo), or null. */

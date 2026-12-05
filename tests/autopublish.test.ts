@@ -110,7 +110,7 @@ const product = (id: string, title: string, category: string, extra: Record<stri
 
 /** CJ fake: the given priced variants and US stock (total, and per variant when known). */
 const fakeCj = (total: number, variants: any[] = [], byVid?: Record<string, number>) => ({
-  variantsByPid: vi.fn(async () => variants),
+  productVariantsByPid: vi.fn(async () => variants),
   stockByPid: vi.fn(async () => ({ total, known: !!byVid, byVid: byVid ?? {} })),
 });
 

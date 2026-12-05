@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
-  allVariants,
+  allProductVariants,
   variantOptions,
-  variantStockByVid,
+  variantStockByVidIn,
   usVariantRows,
 } from "../packages/cj/src/index.js";
 
@@ -16,7 +16,7 @@ describe("CJ sizes and colours", () => {
   });
 
   it("keeps every priced variant with its key, photo and cost", () => {
-    const rows = allVariants([
+    const rows = allProductVariants([
       {
         vid: "v1",
         variantSku: "CJ1-Red-M",
@@ -54,8 +54,8 @@ describe("CJ sizes and colours", () => {
         { vid: "v2", inventory: [{ countryCode: "CN", totalInventory: 40 }] },
       ],
     };
-    expect(variantStockByVid(data, "US")).toEqual({ known: true, byVid: { v1: 9, v2: 0 } });
-    expect(variantStockByVid({ inventories: [] }, "US")).toEqual({ known: false, byVid: {} });
+    expect(variantStockByVidIn(data, "US")).toEqual({ known: true, byVid: { v1: 9, v2: 0 } });
+    expect(variantStockByVidIn({ inventories: [] }, "US")).toEqual({ known: false, byVid: {} });
   });
 
   it("keeps one 'Ships from US' option for a product with a single variant", () => {

@@ -26,10 +26,10 @@ Canada), with its own CJ variant id, price and that market's warehouse stock. Co
 
 ## Settings (`/etc/chambelli/env` on the VM)
 
-| Setting                | Default | What it does                                          |
-| ---------------------- | ------- | ----------------------------------------------------- |
-| `CJ_SYNC_OPTIONS`      | `true`  | `false` turns the options sync off                    |
-| `OPTIONS_MAX_CJ_CALLS` | `3000`  | CJ requests per run (1 per second; 3000 ≈ 55 minutes) |
+| Setting                | Default | What it does                                                               |
+| ---------------------- | ------- | -------------------------------------------------------------------------- |
+| `CJ_SYNC_OPTIONS`      | `false` | `true` turns the options sync on (it overlaps the US sizes import, PR #59) |
+| `OPTIONS_MAX_CJ_CALLS` | `3000`  | CJ requests per run (1 per second; 3000 ≈ 55 minutes)                      |
 
 CJ allows one request per second, so the first full import may take a few nights; each run
 stops at the limit and carries on next night, oldest first. Nothing is half-written: a product
