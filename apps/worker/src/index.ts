@@ -16,6 +16,7 @@ import { syncCanada } from "./canada.js";
 import { syncUk } from "./uk.js";
 import { syncDe } from "./de.js";
 import { syncOptions } from "./options.js";
+import { surveyDue, surveyWarehouses } from "./survey.js";
 import { checkAmazonListings } from "./amazon.js";
 import { cjClient, cjReady, renewCjToken } from "./cj.js";
 import {
