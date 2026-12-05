@@ -17,6 +17,7 @@ import { syncDe } from "./de.js";
 import { checkAmazonListings } from "./amazon.js";
 import { cjClient, cjReady, renewCjToken } from "./cj.js";
 import { ADDED_TAG, publishAddedProducts, draftAddedForAmazon } from "./autopublish.js";
+import { syncOptions } from "./options.js";
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = Number(process.env.CJ_SYNC_MAX_PAGES ?? 50);
@@ -52,7 +53,13 @@ async function loadSiteMap(): Promise<SiteMap | null> {
  */
 async function refreshSiteStock(cj: CJConnector) {
   const variants = await db.productVariant.findMany({
-    where: { sku: { endsWith: "-US" }, warehouse: "US", currency: "USD" },
+    // Products with colours/sizes get their stock from the options sync (options.ts).
+    where: {
+      sku: { endsWith: "-US" },
+      warehouse: "US",
+      currency: "USD",
+      product: { hasOptions: false },
+    },
     include: { product: { include: { supplierProducts: { take: 1 } } } },
   });
   let changed = 0;
@@ -88,7 +95,13 @@ async function refreshSiteStock(cj: CJConnector) {
   // UK sites: GBP variants follow CJ UK-warehouse stock. Only the variant changes, because the
   // product's status is shared with US sites; a zero-stock variant drops off UK carousels.
   const ukVariants = await db.productVariant.findMany({
-    where: { sku: { endsWith: "-UK" }, warehouse: "GB", currency: "GBP" },
+    // Products with colours/sizes get their stock from the options sync (options.ts).
+    where: {
+      sku: { endsWith: "-UK" },
+      warehouse: "GB",
+      currency: "GBP",
+      product: { hasOptions: false },
+    },
     include: { product: { include: { supplierProducts: { where: { country: "GB" }, take: 1 } } } },
   });
   let ukChanged = 0;
@@ -106,7 +119,13 @@ async function refreshSiteStock(cj: CJConnector) {
 
   // Germany sites (docs/DE.md): EUR variants follow CJ German-warehouse stock, same as the UK.
   const deVariants = await db.productVariant.findMany({
-    where: { sku: { endsWith: "-DE" }, warehouse: "DE", currency: "EUR" },
+    // Products with colours/sizes get their stock from the options sync (options.ts).
+    where: {
+      sku: { endsWith: "-DE" },
+      warehouse: "DE",
+      currency: "EUR",
+      product: { hasOptions: false },
+    },
     include: { product: { include: { supplierProducts: { where: { country: "DE" }, take: 1 } } } },
   });
   let deChanged = 0;
@@ -591,6 +610,15 @@ export async function sync() {
         } catch (e) {
           console.error("Linking Germany products to sites failed", e);
         }
+      }
+    }
+    // Every CJ colour/size as its own variant in each market, last so it sees today's
+    // prices and sites. CJ_SYNC_OPTIONS=false turns it off. Help: docs/VARIANTS.md
+    if (process.env.CJ_SYNC_OPTIONS !== "false") {
+      try {
+        await syncOptions(cj);
+      } catch (e) {
+        console.error("Options sync failed", e);
       }
     }
   } catch (e) {

@@ -44,7 +44,8 @@ async function findProductForSale(slug: string, siteSlug?: string, market?: stri
   const product = await db.product.findUnique({
     where: { slug },
     include: {
-      variants: { where: { active: true }, orderBy: { price: "asc" } },
+      // Colours/sizes in CJ's order (position); single variants cheapest first.
+      variants: { where: { active: true }, orderBy: [{ position: "asc" }, { price: "asc" }] },
       assignments: { where: { active: true }, include: { website: true } },
     },
   });

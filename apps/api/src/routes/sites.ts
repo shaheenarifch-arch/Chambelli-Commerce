@@ -165,7 +165,14 @@ export async function siteRoutes(app: FastifyInstance) {
               warehouse: "US",
               quantity: stock,
             },
-            update: { cost, shippingCost: usShipping, price, quantity: stock, active: true },
+            // A product with colours/sizes keeps its single variant switched off (options.ts).
+            update: {
+              cost,
+              shippingCost: usShipping,
+              price,
+              quantity: stock,
+              active: !r.product.hasOptions,
+            },
           });
           await db.product.update({
             where: { id: r.productId },
@@ -286,7 +293,7 @@ async function approveUk(
           pendingPriceAt: null,
           declinedPrice: null,
           quantity: stock,
-          active: true,
+          active: !r.product.hasOptions,
         },
       });
       if (stock > 0 && r.product.status !== ProductStatus.ACTIVE)
@@ -344,7 +351,7 @@ async function approveDe(
           pendingPriceAt: null,
           declinedPrice: null,
           quantity: stock,
-          active: true,
+          active: !r.product.hasOptions,
         },
       });
       if (stock > 0 && r.product.status !== ProductStatus.ACTIVE)

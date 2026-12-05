@@ -83,7 +83,9 @@ export async function publishAddedProducts(cj: CJConnector, map: SiteMap) {
         });
         linked++;
       }
-      // 2-3. Price and stock, only when new or when CJ's cost changed.
+      // 2-3. Price and stock, only when new or when CJ's cost changed. Products with
+      // colours/sizes are priced per option by the options sync (options.ts) instead.
+      if (p.hasOptions) continue;
       const sp = p.supplierProducts[0];
       const cost = sp ? Number(sp.supplierPrice) : 0;
       if (!sp || !(cost > 0)) continue;
