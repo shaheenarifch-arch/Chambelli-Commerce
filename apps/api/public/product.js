@@ -421,7 +421,7 @@
 
       <section id="related" class="panel" hidden aria-labelledby="rel-title">
         <h2 id="rel-title">You may also like</h2>
-        <p class="hint">More from this shop. Tap a product to see it, or use the arrows to browse.</p>
+        <p class="hint">Similar products from the same department. Tap one to see it, or use the arrows to browse.</p>
         <div class="rel-wrap">
           <button type="button" class="rel-arrow prev" aria-label="Previous products">&#8249;</button>
           <div id="rel-row" class="rel-row"></div>
@@ -575,19 +575,23 @@
     };
 
     // ------------------------------------------------ related items + last-minute add-ons
-    // Both come from this site's Chambelli feed (the same products as the site's carousel).
+    // Both come from the same chambelli.com department as this product, most alike first.
     const marketPath = location.pathname.split("/p/")[0];
     const productLink = (p) =>
-      `${marketPath}/p/${encodeURIComponent(p.slug)}?site=${encodeURIComponent(site.slug)}`;
+      `${marketPath}/p/${encodeURIComponent(p.slug)}?site=${encodeURIComponent(p.site || site.slug)}`;
     const cardImg = (p) =>
       p.imageUrl ? `<img src="${esc(safeImg(p.imageUrl))}" alt="" loading="lazy">` : "";
-    call(`/v1/carousels/${encodeURIComponent(site.slug)}/article-footer`)
+    call(
+      `/v1/products/${encodeURIComponent(product.slug)}/related?market=${encodeURIComponent(market)}`,
+    )
       .then(({ body }) => {
         const others = (body?.products || []).filter(
           (p) => p.slug !== product.slug && p.currency === site.currency,
         );
         if (!others.length) return;
 
+        // Few related products: hide the scroll arrows rather than show an almost-empty row.
+        document.querySelectorAll(".rel-arrow").forEach((a) => (a.hidden = others.length < 4));
         $("rel-row").innerHTML = others
           .slice(0, 16)
           .map(
