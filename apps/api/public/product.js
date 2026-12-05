@@ -168,6 +168,7 @@
   const cartKey = (siteId) => `chambelli-cart:${siteId}`;
   const LAST = `chambelli-last:${market}`;
   const ADDR = `chambelli-address:${market}`;
+  const BAG = `chambelli-bag:${market}`;
 
   async function call(path, opts = {}) {
     const r = await fetch(`${api}${path}`, {
@@ -222,6 +223,7 @@
           const st = paymentIntent?.status;
           if (st === "succeeded" || st === "processing") {
             if (last?.siteId) store.del(cartKey(last.siteId));
+            store.del(BAG);
             app.innerHTML =
               st === "succeeded"
                 ? `<div class="panel"><h2>Thank you, your order is placed!</h2><p class="msg good">Order <strong>${ref}</strong> is confirmed. We will email you a tracking number once it ships.</p>${back}</div>`
@@ -244,6 +246,7 @@
     call(`/v1/payments/paypal/${encodeURIComponent(token)}/capture`, { method: "POST" })
       .then(({ status, body }) => {
         if (last?.siteId) store.del(cartKey(last.siteId));
+        store.del(BAG);
         const ref = esc(last?.orderNumber || body.orderId || "");
         app.innerHTML =
           status === 202
@@ -454,6 +457,9 @@
       $("go").hidden = !n;
       if (!n) $("checkout").hidden = true;
       renderSummary(summary);
+      // chambelli.com's header cart button reads this: item count + this page, opened at #cart.
+      if (n) store.set(BAG, { n, url: location.pathname + location.search });
+      else store.del(BAG);
     };
 
     /** The order summary: photos, quantity, Remove, delivery, tax and total. */
@@ -529,8 +535,11 @@
             return showCart(null);
           }
           showCart(body);
+          // Arriving from the header cart button (#cart): go straight to the order summary and checkout.
+          if (location.hash === "#cart" && !$("go").hidden) openCheckout();
         })
         .catch(() => showCart(null));
+    else if (location.hash === "#cart") store.del(BAG);
 
     /**
      * Adds the chosen option (or, for a last-minute add-on, the given variant and quantity);
