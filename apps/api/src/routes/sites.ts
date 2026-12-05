@@ -241,6 +241,7 @@ type ApprovalRow = {
   product: {
     sku: string;
     status: ProductStatus;
+    hasOptions: boolean;
     supplierProducts: Array<{
       supplierProductId: string;
       supplierPrice: unknown;
