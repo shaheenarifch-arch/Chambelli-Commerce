@@ -28,6 +28,19 @@ export async function adminRoutes(app: FastifyInstance) {
     return { items, total, limit, offset };
   });
 
+  /** Latest CJ warehouse survey: in-stock products per country (apps/worker/src/survey.ts). */
+  app.get("/v1/admin/cj/warehouses", async () => {
+    const job = await db.syncJob.findFirst({
+      where: {
+        type: "CJ_WAREHOUSE_SURVEY",
+        status: { in: ["COMPLETED", "COMPLETED_WITH_ERRORS"] },
+      },
+      orderBy: { startedAt: "desc" },
+    });
+    const details = (job?.details ?? null) as { countries?: unknown[] } | null;
+    return { ranAt: job?.completedAt ?? null, countries: details?.countries ?? [] };
+  });
+
   app.get("/v1/admin/websites", async () => {
     return db.website.findMany({
       orderBy: { name: "asc" },

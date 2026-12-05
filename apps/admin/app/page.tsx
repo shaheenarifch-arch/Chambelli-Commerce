@@ -52,11 +52,17 @@ const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
 const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : "—");
 
+type Survey = {
+  ranAt: string | null;
+  countries: Array<{ code: string; name: string; products: number | null; chapter: string | null }>;
+};
+
 export default async function Page() {
-  const [overview, products, sites] = await Promise.all([
+  const [overview, products, sites, survey] = await Promise.all([
     get<Overview>("/v1/admin/overview?days=30"),
     get<{ items: Product[]; total: number }>("/v1/admin/products?limit=12"),
     get<Website[]>("/v1/admin/websites"),
+    get<Survey>("/v1/admin/cj/warehouses"),
   ]);
   const error = overview.error ?? products.error ?? sites.error;
   const o = overview.data;
@@ -246,6 +252,64 @@ export default async function Page() {
         ) : (
           <p className="empty">No websites registered yet.</p>
         )}
+      </section>
+
+      <section className="card">
+        <h2>CJ stock by country</h2>
+        <p className="stat-note">
+          How many CJ products have stock in each country&apos;s warehouse, checked weekly at the
+          start of the CJ sync. Countries with stock can get their own Chambelli chapter.{" "}
+          <a href="https://github.com/shaheenarifch-arch/Chambelli-Commerce/blob/main/docs/COUNTRIES.md">
+            How this works
+          </a>
+        </p>
+        {survey.data?.countries.length ? (
+          <table>
+            <thead>
+              <tr>
+                <th>Country</th>
+                <th className="num">In-stock products</th>
+                <th>Chambelli chapter</th>
+              </tr>
+            </thead>
+            <tbody>
+              {survey.data.countries.map((c) => (
+                <tr key={c.code}>
+                  <td>
+                    {c.name} <span className="stat-note">{c.code}</span>
+                  </td>
+                  <td className="num">
+                    {c.products === null ? (
+                      <span className="pill FAILED" title="CJ did not answer; retried next week">
+                        no answer
+                      </span>
+                    ) : (
+                      c.products.toLocaleString()
+                    )}
+                  </td>
+                  <td>
+                    {c.chapter ? (
+                      <span className="pill ACTIVE">{c.chapter}</span>
+                    ) : c.code === "CN" ? (
+                      <span className="stat-note">CJ main hub (ships worldwide)</span>
+                    ) : (c.products ?? 0) > 0 ? (
+                      <span className="pill DRAFT">possible new chapter</span>
+                    ) : (
+                      <span className="stat-note">no stock</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="empty">
+            Not checked yet. It runs at the start of the next CJ sync (daily, 04:00 UTC).
+          </p>
+        )}
+        {survey.data?.ranAt ? (
+          <p className="stat-note">Last checked {new Date(survey.data.ranAt).toLocaleString()}</p>
+        ) : null}
       </section>
     </main>
   );
