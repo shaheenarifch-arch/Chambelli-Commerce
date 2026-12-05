@@ -12,7 +12,9 @@ import { AmazonService, settingsFromEnv } from "@chambelli/amazon";
  *     becomes its own option with its own price, photo and stock (syncUsVariants);
  *  3. when CJ's cost changes, the price is redone the same way so the margin holds;
  *  4. ones not yet on Love and Care (Amazon US) are drafted there, and approved when the price
- *     lands in $20-99, ready in the dashboard's new-listings upload file.
+ *     lands in $20-99, ready in the dashboard's new-listings upload file. Every product live on
+ *     shopdress.us and chambelli.com is drafted the same way (Shaheen, Dec 2026: "products from
+ *     both sites ... also be sold on Amazon"), leaving out low-stock and China-shipped items.
  * Help: docs/CJ-SITE-MAP.md ("Added Products go live by themselves").
  */
 
@@ -22,6 +24,8 @@ export const ADDED_TAG = "cj-added";
 /** Love and Care price range for automatic approval (USD). Outside it, drafts wait for you. */
 export const AMAZON_MIN_PRICE = 20;
 export const AMAZON_MAX_PRICE = 99;
+/** Sites whose live products are also sold on Love and Care (Amazon US). */
+export const AMAZON_SITES = ["shopdress", "chambelli"];
 /** Most new Amazon drafts per day (each takes about 4 seconds of CJ lookups). */
 const AMAZON_DRAFTS_PER_RUN = Number(process.env.CJ_ADDED_AMAZON_PER_RUN ?? 100);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -123,11 +127,29 @@ export async function publishAddedProducts(cj: CJConnector, map: SiteMap) {
   );
 }
 
-/** Step 4: drafts Love and Care (Amazon US) listings for Added Products not on Amazon yet. */
+/**
+ * Step 4: drafts Love and Care (Amazon US) listings for Added Products and for everything live on
+ * shopdress.us and chambelli.com that is not on Amazon yet. Only CJ US-warehouse stock counts, so
+ * items that would ship from China or are low on stock are skipped (and tried again next run).
+ */
 export async function draftAddedForAmazon(cj: CJConnector) {
   const products = await db.product.findMany({
-    where: { supplierType: SupplierType.CJ, tags: { has: ADDED_TAG } },
-    include: { supplierProducts: { where: { country: null }, take: 1 } },
+    where: {
+      supplierType: SupplierType.CJ,
+      OR: [
+        { tags: { has: ADDED_TAG } },
+        {
+          status: ProductStatus.ACTIVE,
+          assignments: {
+            some: { active: true, website: { slug: { in: AMAZON_SITES } } },
+          },
+        },
+      ],
+    },
+    include: {
+      supplierProducts: { where: { country: null }, take: 1 },
+      _count: { select: { variants: true } },
+    },
     orderBy: { createdAt: "asc" },
   });
   // Anything already on Amazon US in any state (live, waiting, turned down) is left alone.
@@ -146,7 +168,8 @@ export async function draftAddedForAmazon(cj: CJConnector) {
   for (const p of todo.slice(0, AMAZON_DRAFTS_PER_RUN)) {
     try {
       await sleep(1100);
-      const variant = await cj.firstVariantByPid(p.supplierProducts[0].supplierProductId);
+      // Only variants CJ stocks in its US warehouse (nothing that ships from China).
+      const variant = await cj.firstVariantByPid(p.supplierProducts[0].supplierProductId, "US");
       if (!variant?.sku) continue;
       await sleep(1100);
       const [r] = await amazon.propose(cj, settings, [variant.sku]);
@@ -154,7 +177,11 @@ export async function draftAddedForAmazon(cj: CJConnector) {
       drafted++;
       // Remember which Chambelli product it is, so it is never drafted twice.
       const l = await db.amazonListing.update({ where: { id: r.id }, data: { productId: p.id } });
+      // Items with several sizes/colours wait for you: one Amazon listing would carry only one
+      // size, and size charts are not on Amazon listings yet.
+      const oneSizeOnly = (p._count?.variants ?? 0) <= 1;
       if (
+        oneSizeOnly &&
         l.state === AmazonListingState.PROPOSED &&
         amazonPriceFits(l.price ? Number(l.price) : null)
       ) {
@@ -166,7 +193,8 @@ export async function draftAddedForAmazon(cj: CJConnector) {
     }
   }
   console.log(
-    `Love and Care: ${todo.length} Added Products not on Amazon US, ${drafted} drafted, ` +
+    `Love and Care: ${todo.length} Added/shopdress/chambelli products not on Amazon US, ` +
+      `${drafted} drafted, ` +
       `${approved} approved for the new-listings file ($${AMAZON_MIN_PRICE}-${AMAZON_MAX_PRICE})`,
   );
 }
