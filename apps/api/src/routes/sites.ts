@@ -228,6 +228,7 @@ type ApprovalRow = {
   product: {
     sku: string;
     status: ProductStatus;
+    hasOptions: boolean;
     supplierProducts: Array<{
       supplierProductId: string;
       supplierPrice: unknown;
@@ -280,7 +281,7 @@ async function approveUk(
           pendingPriceAt: null,
           declinedPrice: null,
           quantity: stock,
-          active: true,
+          active: !r.product.hasOptions,
         },
       });
       if (stock > 0 && r.product.status !== ProductStatus.ACTIVE)
@@ -338,7 +339,7 @@ async function approveDe(
           pendingPriceAt: null,
           declinedPrice: null,
           quantity: stock,
-          active: true,
+          active: !r.product.hasOptions,
         },
       });
       if (stock > 0 && r.product.status !== ProductStatus.ACTIVE)
