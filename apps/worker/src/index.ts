@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { db, SupplierType, ProductStatus, Prisma } from "@chambelli/database";
 import {
   CJConnector,
+  syncUsVariants,
   parseCJPrice,
   topCategoryIndex,
   normalizeCategory,
@@ -16,7 +17,12 @@ import { syncUk } from "./uk.js";
 import { syncDe } from "./de.js";
 import { checkAmazonListings } from "./amazon.js";
 import { cjClient, cjReady, renewCjToken } from "./cj.js";
-import { ADDED_TAG, publishAddedProducts, draftAddedForAmazon } from "./autopublish.js";
+import {
+  ADDED_TAG,
+  publishAddedProducts,
+  draftAddedForAmazon,
+  usSitePrice,
+} from "./autopublish.js";
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = Number(process.env.CJ_SYNC_MAX_PAGES ?? 50);
@@ -48,42 +54,72 @@ async function loadSiteMap(): Promise<SiteMap | null> {
  */
 /**
  * Re-checks CJ US-warehouse stock for products live on website carousels, so a sold-out
- * product drops off the carousel by itself (and comes back when CJ restocks).
+ * product drops off the carousel by itself (and comes back when CJ restocks). US products are
+ * also brought in line with CJ's sizes/colours and prices here (syncUsVariants): products still
+ * on the old single "Ships from US" option get their real options on the first run.
  */
 async function refreshSiteStock(cj: CJConnector) {
-  const variants = await db.productVariant.findMany({
-    where: { sku: { endsWith: "-US" }, warehouse: "US", currency: "USD" },
-    include: { product: { include: { supplierProducts: { take: 1 } } } },
+  const raw = process.env.SITE_US_SHIPPING_COST;
+  const envShipping = raw !== undefined && raw !== "" && Number(raw) >= 0 ? Number(raw) : null;
+  const products = await db.product.findMany({
+    where: {
+      status: { not: ProductStatus.DRAFT },
+      variants: { some: { currency: "USD", warehouse: "US", active: true } },
+    },
+    include: {
+      supplierProducts: { where: { country: null }, take: 1 },
+      variants: { where: { currency: "USD", warehouse: "US", active: true } },
+    },
   });
   let changed = 0;
-  for (const v of variants) {
-    const sp = v.product.supplierProducts[0];
-    if (!sp || v.product.status === ProductStatus.DRAFT) continue;
-    await new Promise((r) => setTimeout(r, 1100)); // CJ allows one request per second
-    const stock = await cj.warehouseStock(sp.supplierProductId, "US").catch(() => null);
-    if (stock === null || stock === v.quantity) continue;
-    await db.productVariant.update({ where: { id: v.id }, data: { quantity: stock } });
+  let calls = 0;
+  for (const p of products) {
+    const sp = p.supplierProducts[0];
+    if (!sp) continue;
+    const cost = Number(sp.supplierPrice);
+    const shipping = envShipping ?? Number(p.variants[0]?.shippingCost ?? 0);
+    if (calls++ > 0) await new Promise((r) => setTimeout(r, 1100)); // one CJ request per second
+    let stock: number;
+    try {
+      stock = await syncUsVariants(
+        cj,
+        {
+          productId: p.id,
+          productSku: p.sku,
+          pid: sp.supplierProductId,
+          fallbackCost: cost,
+          shipping,
+        },
+        (c) => usSitePrice(c, shipping),
+      );
+    } catch {
+      continue; // CJ unreachable for this product: keep what we have
+    }
+    const wasInStock = p.variants.some((v) => v.quantity > 0);
+    if (stock > 0 === wasInStock && p.variants.every((v) => v.supplierVariantId)) continue;
     // Keep the product on UK/Germany carousels if it still has UK (GBP) or German (EUR) stock.
     const otherStock =
       stock > 0
         ? 0
         : await db.productVariant.count({
             where: {
-              productId: v.productId,
+              productId: p.id,
               currency: { in: ["GBP", "EUR"] },
               active: true,
               quantity: { gt: 0 },
             },
           });
     await db.product.update({
-      where: { id: v.productId },
+      where: { id: p.id },
       data: {
         status: stock > 0 || otherStock > 0 ? ProductStatus.ACTIVE : ProductStatus.OUT_OF_STOCK,
       },
     });
     changed++;
   }
-  console.log(`Website carousel stock: ${variants.length} checked, ${changed} changed`);
+  console.log(
+    `Website carousel stock (US sizes/colours): ${products.length} checked, ${changed} changed`,
+  );
 
   // UK sites: GBP variants follow CJ UK-warehouse stock. Only the variant changes, because the
   // product's status is shared with US sites; a zero-stock variant drops off UK carousels.

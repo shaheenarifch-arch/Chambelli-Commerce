@@ -285,6 +285,11 @@ export async function publicRoutes(app: FastifyInstance) {
         compareAtPrice: v.compareAtPrice ? Number(v.compareAtPrice) : null,
         currency: v.currency,
         inStock: v.quantity > 0,
+        // Size/colour values ("Red / M" -> ["Red", "M"]) for the Colour and Size pickers.
+        options: v.supplierVariantId && !v.name.startsWith("Ships from") ? v.name.split(" / ") : [],
+        imageUrl: v.imageUrl,
+        // False while a US product still has the old single option (sizes not imported yet).
+        sizesChecked: v.currency !== "USD" || !!v.supplierVariantId,
       })),
     };
   });

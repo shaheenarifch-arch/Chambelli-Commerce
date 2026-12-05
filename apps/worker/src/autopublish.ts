@@ -1,5 +1,5 @@
 import { db, ProductStatus, SupplierType, AmazonListingState } from "@chambelli/database";
-import { addedProductStore, type CJConnector, type SiteMap } from "@chambelli/cj";
+import { addedProductStore, syncUsVariants, type CJConnector, type SiteMap } from "@chambelli/cj";
 import { computePrice, ending99 } from "@chambelli/pricing";
 import { AmazonService, settingsFromEnv } from "@chambelli/amazon";
 
@@ -8,7 +8,8 @@ import { AmazonService, settingsFromEnv } from "@chambelli/amazon";
  *  1. clothing goes on shopdress.us (and so on chambelli.com/us); everything else on
  *     chambelli.com/us only, in the department of its CJ category. No other site gets them;
  *  2. it is priced at the 30% margin with US shipping included, and its stock is set from CJ's
- *     US warehouse (no US stock = shown as sold out until CJ restocks);
+ *     US warehouse (no US stock = shown as sold out until CJ restocks). Each CJ size/colour
+ *     becomes its own option with its own price, photo and stock (syncUsVariants);
  *  3. when CJ's cost changes, the price is redone the same way so the margin holds;
  *  4. ones not yet on Love and Care (Amazon US) are drafted there, and approved when the price
  *     lands in $20-99, ready in the dashboard's new-listings upload file.
@@ -45,7 +46,7 @@ export async function publishAddedProducts(cj: CJConnector, map: SiteMap) {
     where: { supplierType: SupplierType.CJ, tags: { has: ADDED_TAG } },
     include: {
       supplierProducts: { where: { country: null }, take: 1 },
-      variants: { where: { sku: { endsWith: "-US" } } },
+      variants: { where: { currency: "USD", warehouse: "US", active: true } },
       assignments: { where: { placement: PLACEMENT } },
     },
   });
@@ -83,32 +84,30 @@ export async function publishAddedProducts(cj: CJConnector, map: SiteMap) {
         });
         linked++;
       }
-      // 2-3. Price and stock, only when new or when CJ's cost changed.
+      // 2-3. Price, sizes/colours and stock, when new (CJ cost changes: refreshSiteStock).
       const sp = p.supplierProducts[0];
       const cost = sp ? Number(sp.supplierPrice) : 0;
       if (!sp || !(cost > 0)) continue;
+      // Products with sizes/colours imported from CJ are kept current by the daily refresh
+      // (refreshSiteStock); here only new products, a shipping change or a CJ cost change.
       const v = p.variants[0];
-      const fresh = v && Number(v.cost) === cost && Number(v.shippingCost) === shipping && v.active;
+      const fresh =
+        !!v &&
+        Number(v.shippingCost) === shipping &&
+        (v.supplierVariantId ? true : Number(v.cost) === cost);
       if (fresh && p.status !== ProductStatus.DRAFT) continue;
       if (calls++ > 0) await sleep(1100); // CJ allows one request per second
-      const stock = await cj.warehouseStock(sp.supplierProductId, "US");
-      const price = usSitePrice(cost, shipping);
-      const sku = `${p.sku}-US`;
-      await db.productVariant.upsert({
-        where: { sku },
-        create: {
+      const stock = await syncUsVariants(
+        cj,
+        {
           productId: p.id,
-          sku,
-          name: "Ships from US",
-          cost,
-          shippingCost: shipping,
-          price,
-          currency: "USD",
-          warehouse: "US",
-          quantity: stock,
+          productSku: p.sku,
+          pid: sp.supplierProductId,
+          fallbackCost: cost,
+          shipping,
         },
-        update: { cost, shippingCost: shipping, price, quantity: stock, active: true },
-      });
+        (c) => usSitePrice(c, shipping),
+      );
       await db.product.update({
         where: { id: p.id },
         data: { status: stock > 0 ? ProductStatus.ACTIVE : ProductStatus.OUT_OF_STOCK },

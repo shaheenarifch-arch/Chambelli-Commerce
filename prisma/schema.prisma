@@ -99,6 +99,10 @@ model ProductVariant {
   safetyBuffer   Int                 @default(0)
   warehouse      String?
   active         Boolean             @default(true)
+  /// CJ variant id (vid) for this size/colour, so orders name the exact item to ship.
+  supplierVariantId String?
+  /// Photo of this size/colour (CJ variant image), shown when the shopper picks it.
+  imageUrl       String?
   product        Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
   snapshots      InventorySnapshot[]
 
