@@ -7,6 +7,7 @@ import { cleanSupplierNotes } from "@chambelli/cj";
 import { AnalyticsService } from "@chambelli/analytics";
 import { config } from "../config.js";
 import { CATALOG_MARKETS, getCatalog, type CatalogMarketKey } from "../catalog.js";
+import { relatedProducts } from "../related.js";
 
 const widgetPath = new URL("../../public/widget.js", import.meta.url);
 let widgetSource: string | null = null;
@@ -44,7 +45,8 @@ async function findProductForSale(slug: string, siteSlug?: string, market?: stri
   const product = await db.product.findUnique({
     where: { slug },
     include: {
-      variants: { where: { active: true }, orderBy: { price: "asc" } },
+      // Colours/sizes in CJ's order (position); single variants cheapest first.
+      variants: { where: { active: true }, orderBy: [{ position: "asc" }, { price: "asc" }] },
       assignments: { where: { active: true }, include: { website: true } },
     },
   });
@@ -203,6 +205,48 @@ export async function publicRoutes(app: FastifyInstance) {
   });
 
   /**
+   * "You may also like" for the product page: products from the same chambelli.com department,
+   * most alike first (apps/api/src/related.ts), each with the variant the "Add" button uses.
+   */
+  app.get("/v1/products/:slug/related", async (req, reply) => {
+    const { slug } = z.object({ slug: z.string().min(1).max(200) }).parse(req.params);
+    const q = z.object({ market: z.enum(["US", "CA", "UK", "DE"]).default("US") }).parse(req.query);
+    const key = (Object.keys(CATALOG_MARKETS) as CatalogMarketKey[]).find(
+      (k) => CATALOG_MARKETS[k].market === q.market,
+    )!;
+    const catalog = await getCatalog(key);
+    const picks = relatedProducts(catalog.products, slug);
+    const variants = picks.length
+      ? await db.productVariant.findMany({
+          where: {
+            productId: { in: picks.map((p) => p.id) },
+            active: true,
+            quantity: { gt: 0 },
+            currency: catalog.currency,
+          },
+          orderBy: { price: "asc" },
+          select: { id: true, productId: true },
+        })
+      : [];
+    const variantOf = new Map<string, string>();
+    for (const v of variants) if (!variantOf.has(v.productId)) variantOf.set(v.productId, v.id);
+    reply.header("Cache-Control", "public, max-age=300");
+    return {
+      products: picks
+        .filter((p) => variantOf.has(p.id))
+        .map((p) => ({
+          slug: p.slug,
+          title: p.title,
+          imageUrl: p.imageUrl,
+          price: p.price,
+          currency: p.currency,
+          site: p.site,
+          variantId: variantOf.get(p.id),
+        })),
+    };
+  });
+
+  /**
    * Product data for the storefront product page: photo, sizes/options, prices and the site
    * (website id) the cart belongs to.
    */
@@ -242,6 +286,11 @@ export async function publicRoutes(app: FastifyInstance) {
         compareAtPrice: v.compareAtPrice ? Number(v.compareAtPrice) : null,
         currency: v.currency,
         inStock: v.quantity > 0,
+        // Size/colour values ("Red / M" -> ["Red", "M"]) for the Colour and Size pickers.
+        options: v.supplierVariantId && !v.name.startsWith("Ships from") ? v.name.split(" / ") : [],
+        imageUrl: v.imageUrl,
+        // False while a US product still has the old single option (sizes not imported yet).
+        sizesChecked: v.currency !== "USD" || !!v.supplierVariantId,
       })),
     };
   });

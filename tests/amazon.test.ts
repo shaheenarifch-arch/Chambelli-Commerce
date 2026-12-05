@@ -268,6 +268,11 @@ describe("CJ responses", () => {
         productImage: "https://a/1.jpg",
         productImageSet: '["https://a/1.jpg","https://a/2.jpg","not-a-url"]',
       }),
-    ).toEqual({ title: "Rack", description: null, images: ["https://a/1.jpg", "https://a/2.jpg"] });
+    ).toEqual({
+      title: "Rack",
+      description: null,
+      images: ["https://a/1.jpg", "https://a/2.jpg"],
+      optionNames: [],
+    });
   });
 });

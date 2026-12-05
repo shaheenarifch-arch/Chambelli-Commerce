@@ -69,6 +69,13 @@ model Product {
   tags             String[]
   supplierType     SupplierType
   status           ProductStatus       @default(DRAFT)
+  /// True once every CJ colour/size is its own variant (options sync). The old single
+  /// "Ships from ..." variant is then kept switched off as the price reference.
+  hasOptions       Boolean             @default(false)
+  /// Names of the option groups, e.g. ["Color", "Size"] (from CJ's productKeyEn).
+  optionNames      String[]            @default([])
+  /// When the options sync last read this product's CJ variant list (and stock).
+  variantsSyncedAt DateTime?
   variants         ProductVariant[]
   supplierProducts SupplierProduct[]
   assignments      ProductAssignment[]
@@ -99,6 +106,10 @@ model ProductVariant {
   safetyBuffer   Int                 @default(0)
   warehouse      String?
   active         Boolean             @default(true)
+  /// CJ variant id (vid) for this size/colour, so orders name the exact item to ship.
+  supplierVariantId String?
+  /// Photo of this size/colour (CJ variant image), shown when the shopper picks it.
+  imageUrl       String?
   product        Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
   snapshots      InventorySnapshot[]
 
