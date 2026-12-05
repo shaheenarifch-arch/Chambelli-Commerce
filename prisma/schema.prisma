@@ -108,6 +108,14 @@ model ProductVariant {
   active         Boolean             @default(true)
   /// CJ variant id (vid) for this size/colour, so orders name the exact item to ship.
   supplierVariantId String?
+  /// Options sync (options.ts, PR #60): CJ variant id and SKU of this colour/size; null on the
+  /// old single "Ships from ..." variant. Restored after the #59/#60 merge dropped them.
+  cjVid          String?
+  cjSku          String?
+  /// This variant's option values in optionNames order, e.g. ["Red", "L"] (options sync).
+  options        String[]            @default([])
+  /// CJ's order of colours/sizes, used to sort them on the product page (options sync).
+  position       Int                 @default(0)
   /// Photo of this size/colour (CJ variant image), shown when the shopper picks it.
   imageUrl       String?
   product        Product             @relation(fields: [productId], references: [id], onDelete: Cascade)

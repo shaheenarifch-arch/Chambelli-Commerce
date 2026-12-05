@@ -15,6 +15,8 @@ import {
 import { syncCanada } from "./canada.js";
 import { syncUk } from "./uk.js";
 import { syncDe } from "./de.js";
+import { syncOptions } from "./options.js";
+import { surveyDue, surveyWarehouses } from "./survey.js";
 import { checkAmazonListings } from "./amazon.js";
 import { cjClient, cjReady, renewCjToken } from "./cj.js";
 import {
@@ -625,7 +627,8 @@ export async function sync() {
         console.error("Refreshing website carousel stock failed", e);
       }
     }
-    // Love and Care (Amazon US): draft Added Products not listed yet. Help: docs/CJ-SITE-MAP.md
+    // Love and Care (Amazon US): draft Added Products and shopdress/chambelli products not listed
+    // yet (US-warehouse stock only). Help: docs/CJ-SITE-MAP.md
     try {
       await draftAddedForAmazon(cj);
     } catch (e) {
@@ -649,8 +652,9 @@ export async function sync() {
       }
     }
     // Every CJ colour/size as its own variant in each market, last so it sees today's
-    // prices and sites. CJ_SYNC_OPTIONS=false turns it off. Help: docs/VARIANTS.md
-    if (process.env.CJ_SYNC_OPTIONS !== "false") {
+    // prices and sites. Off unless CJ_SYNC_OPTIONS=true: it overlaps the US sizes/colours import
+    // (syncUsVariants, PR #59) and running both lists US sizes twice. Help: docs/VARIANTS.md
+    if (process.env.CJ_SYNC_OPTIONS === "true") {
       try {
         await syncOptions(cj);
       } catch (e) {

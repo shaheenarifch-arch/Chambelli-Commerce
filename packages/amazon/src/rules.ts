@@ -25,6 +25,11 @@ export interface AmazonSettings {
   maxQuantity: number;
   /** Units held back from CJ's stock so Amazon never oversells. */
   stockBuffer: number;
+  /**
+   * Fewest units CJ must hold in the marketplace's own warehouse before a NEW listing is drafted
+   * (low-stock and China-only items stay off Amazon). Default 5.
+   */
+  minNewListingStock?: number;
   /** CJ shipping method used when ordering from CJ (e.g. "USPS+"). Null = ordering off. */
   cjLogistic: string | null;
 }
@@ -60,6 +65,7 @@ export function settingsFromEnv(
     referralFeePercent: num(v("REFERRAL_FEE_PERCENT"), 15),
     maxQuantity: num(v("MAX_QUANTITY"), 10),
     stockBuffer: num(v("STOCK_BUFFER"), 2),
+    minNewListingStock: num(v("MIN_NEW_LISTING_STOCK"), 5),
     cjLogistic: v("CJ_LOGISTIC") ?? null,
   };
 }

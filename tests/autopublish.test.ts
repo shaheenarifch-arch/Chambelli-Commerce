@@ -110,7 +110,7 @@ const product = (id: string, title: string, category: string, extra: Record<stri
 
 /** CJ fake: the given priced variants and US stock (total, and per variant when known). */
 const fakeCj = (total: number, variants: any[] = [], byVid?: Record<string, number>) => ({
-  variantsByPid: vi.fn(async () => variants),
+  productVariantsByPid: vi.fn(async () => variants),
   stockByPid: vi.fn(async () => ({ total, known: !!byVid, byVid: byVid ?? {} })),
 });
 
@@ -252,6 +252,21 @@ describe("draftAddedForAmazon", () => {
       productId: "1",
     });
     expect(state.listings.find((l) => l.id === "l-CJ2-A")?.state).toBe("PROPOSED"); // $149.99
+  }, 15000);
+
+  it("drafts several-size items but leaves them for you to approve", async () => {
+    state.products = [
+      product("4", "Bomber Jacket", "Women's Clothing", { _count: { variants: 5 } }),
+    ];
+    state.listings = [];
+    propose.mockImplementation(async (_cj: unknown, _s: unknown, [sku]: string[]) => {
+      state.listings.push({ id: `l-${sku}`, cjSku: sku, state: "PROPOSED", price: "34.99" });
+      return [{ cjSku: sku, ok: true, id: `l-${sku}` }];
+    });
+    const cj = { firstVariantByPid: vi.fn(async () => ({ sku: "CJ4-S" })) };
+    await draftAddedForAmazon(cj as any);
+    expect(cj.firstVariantByPid).toHaveBeenCalledWith("pid-4", "US"); // US warehouse only
+    expect(state.listings.find((l) => l.id === "l-CJ4-S")?.state).toBe("PROPOSED");
   }, 15000);
 
   it("knows the approval price range", () => {
