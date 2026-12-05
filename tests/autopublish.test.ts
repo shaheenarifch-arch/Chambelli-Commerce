@@ -38,6 +38,11 @@ const db = {
       state.variants.set(where.sku, v);
       return v;
     }),
+    updateMany: vi.fn(async ({ where }: any) => {
+      for (const [sku, v] of state.variants)
+        if (!where.sku.notIn.includes(sku)) state.variants.set(sku, { ...v, active: false });
+      return { count: 0 };
+    }),
   },
   amazonListing: {
     findMany: vi.fn(async () => state.listings),
@@ -103,6 +108,12 @@ const product = (id: string, title: string, category: string, extra: Record<stri
   ...extra,
 });
 
+/** CJ fake: the given priced variants and US stock (total, and per variant when known). */
+const fakeCj = (total: number, variants: any[] = [], byVid?: Record<string, number>) => ({
+  variantsByPid: vi.fn(async () => variants),
+  stockByPid: vi.fn(async () => ({ total, known: !!byVid, byVid: byVid ?? {} })),
+});
+
 beforeEach(() => {
   state.products = [];
   state.assignments = [];
@@ -137,7 +148,7 @@ describe("publishAddedProducts", () => {
       product("1", "Summer Dress", "Women's Clothing"),
       product("2", "Pet Bed", "Pet Supplies"),
     ];
-    const cj = { warehouseStock: vi.fn(async () => 7) };
+    const cj = fakeCj(7);
     await publishAddedProducts(cj as any, map);
     expect(state.assignments.map((a) => [a.productId, a.websiteId])).toEqual([
       ["1", "w-shopdress"],
@@ -154,7 +165,7 @@ describe("publishAddedProducts", () => {
 
   it("shows a product with no CJ US stock as sold out", async () => {
     state.products = [product("1", "Summer Dress", "Women's Clothing")];
-    await publishAddedProducts({ warehouseStock: vi.fn(async () => 0) } as any, map);
+    await publishAddedProducts(fakeCj(0) as any, map);
     expect(state.status.get("1")).toBe("OUT_OF_STOCK");
   });
 
@@ -165,10 +176,10 @@ describe("publishAddedProducts", () => {
         assignments: [{ websiteId: "w-shopdress" }],
         variants: [{ cost, shippingCost: "5", active: true }],
       });
-    const cj = { warehouseStock: vi.fn(async () => 3) };
+    const cj = fakeCj(3);
     state.products = [live("10.00")];
     await publishAddedProducts(cj as any, map);
-    expect(cj.warehouseStock).not.toHaveBeenCalled();
+    expect(cj.stockByPid).not.toHaveBeenCalled();
     expect(db.productAssignment.createMany).not.toHaveBeenCalled();
 
     state.products = [live("8.00")]; // CJ's cost is now 10.00 (supplierPrice)
@@ -176,10 +187,39 @@ describe("publishAddedProducts", () => {
     expect(state.variants.get("CJ1-US")).toMatchObject({ cost: 10, price: usSitePrice(10, 5) });
   });
 
+  it("gives each CJ size/colour its own option, price, photo and stock", async () => {
+    state.products = [product("1", "Knit Cardigan", "Women's Clothing")];
+    state.variants.set("CJ1-US", { name: "Ships from US", active: true }); // old single option
+    const v = (vid: string, key: string, cost: number) => ({
+      vid,
+      sku: `CJ1-${key}`,
+      cost,
+      image: `https://img/${key}.jpg`,
+      options: key.split("-"),
+    });
+    const cj = fakeCj(9, [v("v1", "Red-M", 10), v("v2", "Red-L", 12)], { v1: 9, v2: 0 });
+    await publishAddedProducts(cj as any, map);
+    expect(state.variants.get("CJ1-Red-M-US")).toMatchObject({
+      name: "Red / M",
+      price: usSitePrice(10, 5),
+      quantity: 9,
+      supplierVariantId: "v1",
+      imageUrl: "https://img/Red-M.jpg",
+      active: true,
+    });
+    expect(state.variants.get("CJ1-Red-L-US")).toMatchObject({
+      name: "Red / L",
+      price: usSitePrice(12, 5),
+      quantity: 0,
+    });
+    expect(state.variants.get("CJ1-US")?.active).toBe(false);
+    expect(state.status.get("1")).toBe("ACTIVE");
+  });
+
   it("does nothing until the site shipping cost is set", async () => {
     delete process.env.SITE_US_SHIPPING_COST;
     state.products = [product("1", "Summer Dress", "Women's Clothing")];
-    await publishAddedProducts({ warehouseStock: vi.fn() } as any, map);
+    await publishAddedProducts(fakeCj(0) as any, map);
     expect(db.productAssignment.createMany).not.toHaveBeenCalled();
   });
 });

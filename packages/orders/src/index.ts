@@ -63,7 +63,8 @@ export class OrderService {
       return {
         productId: v.productId,
         variantId: v.id,
-        title: v.product.title,
+        // Name the chosen size/colour too (e.g. "... - Red / M"), so the right item is ordered.
+        title: v.name.startsWith("Ships from") ? v.product.title : `${v.product.title} - ${v.name}`,
         sku: v.sku,
         quantity: i.quantity,
         unitPrice: v.price,

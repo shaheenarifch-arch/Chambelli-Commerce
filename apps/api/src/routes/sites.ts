@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { db, ProductStatus } from "@chambelli/database";
-import { CJConnector } from "@chambelli/cj";
+import { CJConnector, syncUsVariants } from "@chambelli/cj";
 import { computePrice, ukPrice, dePrice, ending99 } from "@chambelli/pricing";
 import { requireAdmin } from "../auth.js";
 import { cjClient, cjReady } from "../cj.js";
@@ -149,31 +149,18 @@ export async function siteRoutes(app: FastifyInstance) {
           const cost = sp ? Number(sp.supplierPrice) : 0;
           if (!sp || !(cost > 0)) continue;
           if (i > 0) await sleep(CJ_DELAY_MS);
-          const stock = await cj.warehouseStock(sp.supplierProductId, "US");
-          const price = ending99(computePrice(cost, usShipping, 0, MARGIN_PERCENT));
-          const sku = `${r.product.sku}-US`;
-          await db.productVariant.upsert({
-            where: { sku },
-            create: {
+          // One option per CJ size/colour, each with its own price, photo and US stock.
+          const stock = await syncUsVariants(
+            cj,
+            {
               productId: r.productId,
-              sku,
-              name: "Ships from US",
-              cost,
-              shippingCost: usShipping,
-              price,
-              currency: "USD",
-              warehouse: "US",
-              quantity: stock,
+              productSku: r.product.sku,
+              pid: sp.supplierProductId,
+              fallbackCost: cost,
+              shipping: usShipping,
             },
-            // A product with colours/sizes keeps its single variant switched off (options.ts).
-            update: {
-              cost,
-              shippingCost: usShipping,
-              price,
-              quantity: stock,
-              active: !r.product.hasOptions,
-            },
-          });
+            (c) => ending99(computePrice(c, usShipping, 0, MARGIN_PERCENT)),
+          );
           await db.product.update({
             where: { id: r.productId },
             data: { status: stock > 0 ? ProductStatus.ACTIVE : ProductStatus.OUT_OF_STOCK },

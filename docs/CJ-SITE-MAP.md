@@ -41,6 +41,28 @@ To take an Added Product off a site, use **Remove** on the Website carousels pag
 
 ShopDress (shopdress.us) keeps its own department plan inside `scripts/cj-shortlist.mjs`.
 
+## Sizes and colours
+
+Every CJ size/colour of a US product is its own option on the product page (Dec 2026):
+
+- Chambelli reads the product's CJ variants (`/product/variant/query`) and CJ US-warehouse stock
+  per variant (`/product/stock/getInventoryByPid`). Each variant gets its own price (30% margin +
+  `SITE_US_SHIPPING_COST`), photo and stock, and keeps its CJ variant id, so an order names the
+  exact item. Its SKU is the CJ variant SKU plus `-US`; its name is like `Red / M`.
+- The product page shows **Colour** and **Size** pickers. Sold-out or non-existent choices are
+  marked and can't be bought; the photo changes to the chosen colour.
+- Products with a single CJ variant keep one "Ships from US" option (SKU `{product}-US`).
+- New products get their options when they go live; existing products move over in the daily
+  refresh (`refreshSiteStock`), which also keeps each option's price and stock current.
+- Until a clothing product has been checked (still on the old single option), its page says
+  sizes are being added and can't be ordered.
+- Orders show the size/colour in the item title (e.g. `Cardigan - Red / M`) and the CJ variant
+  SKU, so you can order the right one in CJ.
+- If CJ gives no per-size US stock, every size shows the product's US total; CJ's own order
+  check is the final word. ([CJ API: product variants](https://developers.cjdropshipping.com/en/api/api2/api/product.html))
+
+The UK, Germany and Canada chapters still use one option per product (phase 2).
+
 ## Fields
 
 | Field                | Meaning                                                                                                                                                                                                                                        |
