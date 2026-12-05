@@ -627,7 +627,8 @@ export async function sync() {
         console.error("Refreshing website carousel stock failed", e);
       }
     }
-    // Love and Care (Amazon US): draft Added Products not listed yet. Help: docs/CJ-SITE-MAP.md
+    // Love and Care (Amazon US): draft Added Products and shopdress/chambelli products not listed
+    // yet (US-warehouse stock only). Help: docs/CJ-SITE-MAP.md
     try {
       await draftAddedForAmazon(cj);
     } catch (e) {
