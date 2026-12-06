@@ -266,6 +266,35 @@ export interface CJOrderResult {
   amountUsd: number | null;
 }
 
+/** What CJ reports about one order's shipment (from getOrderDetail). */
+export interface CJOrderDetail {
+  orderId: string | null;
+  /** CREATED, IN_CART, UNPAID, UNSHIPPED, SHIPPED, DELIVERED or CANCELLED. */
+  orderStatus: string | null;
+  trackNumber: string | null;
+  logisticName: string | null;
+  trackingUrl: string | null;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+/** Reads CJ's order detail payload; null when there is no order in it. */
+export function parseOrderDetail(data: unknown): CJOrderDetail | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as Record<string, unknown>;
+  const orderId = str(d.orderId) ?? str(d.cjOrderId);
+  const orderStatus = str(d.orderStatus)?.toUpperCase() ?? null;
+  if (!orderId && !orderStatus) return null;
+  const url = str(d.trackingUrl);
+  return {
+    orderId,
+    orderStatus,
+    trackNumber: str(d.trackNumber),
+    logisticName: str(d.logisticName) ?? str(d.trackingProvider),
+    trackingUrl: url && /^https?:\/\//i.test(url) ? url : null,
+  };
+}
+
 export interface CJVariantInfo {
   vid: string;
   pid: string | null;
@@ -623,6 +652,23 @@ export class CJConnector {
       orderStatus: body.data.orderStatus ?? null,
       amountUsd: Number.isFinite(amount) ? amount : null,
     };
+  }
+
+  /**
+   * A CJ order's status and tracking (GET /shopping/order/getOrderDetail). `orderId` may be
+   * CJ's order id or our own order number, if that was used as the order number in CJ.
+   * Returns null when CJ has no such order.
+   */
+  async orderDetail(orderId: string): Promise<CJOrderDetail | null> {
+    let data: unknown;
+    try {
+      data = await this.get(`/shopping/order/getOrderDetail?${new URLSearchParams({ orderId })}`);
+    } catch (e) {
+      // CJ answers an unknown order with an API error rather than an empty result.
+      if (e instanceof Error && /^CJ_(API_ERROR|HTTP_4)/.test(e.message)) return null;
+      throw e;
+    }
+    return parseOrderDetail(data);
   }
 
   /**

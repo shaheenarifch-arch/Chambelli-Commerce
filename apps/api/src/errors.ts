@@ -37,6 +37,8 @@ const KNOWN_ERRORS: Record<string, number> = {
   IDEMPOTENCY_KEY_REUSED: 409,
   RETURN_NOT_AVAILABLE: 409,
   PROMOTION_NOT_ELIGIBLE: 422,
+  ORDER_NOT_SHIPPABLE: 409,
+  MAIL_NOT_CONFIGURED: 503,
 };
 
 export function errorHandler(error: FastifyError, req: FastifyRequest, reply: FastifyReply) {

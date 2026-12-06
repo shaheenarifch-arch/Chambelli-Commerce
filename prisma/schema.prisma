@@ -375,6 +375,10 @@ model Order {
   items             OrderItem[]
   payments          Payment[]
   fulfillments      Fulfillment[]
+  /// When each customer email went out (null = not sent). Help: docs/ORDER-EMAILS.md
+  confirmationEmailAt DateTime?
+  shippedEmailAt      DateTime?
+  deliveredEmailAt    DateTime?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 

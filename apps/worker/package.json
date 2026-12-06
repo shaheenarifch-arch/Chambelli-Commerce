@@ -16,7 +16,8 @@
     "@chambelli/inventory": "workspace:*",
     "@chambelli/pricing": "workspace:*",
     "@chambelli/amazon": "workspace:*",
-    "node-cron": "^3.0.3"
+    "node-cron": "^3.0.3",
+    "@chambelli/notifications": "workspace:*"
   },
   "devDependencies": {
     "@types/node-cron": "^3.0.11",
