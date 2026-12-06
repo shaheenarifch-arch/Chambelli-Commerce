@@ -1,5 +1,11 @@
 import { db, ProductStatus, SupplierType, AmazonListingState } from "@chambelli/database";
-import { addedProductStore, syncUsVariants, type CJConnector, type SiteMap } from "@chambelli/cj";
+import {
+  addedProductStore,
+  syncUsVariants,
+  type CJConnector,
+  type SiteMap,
+  type SizeChart,
+} from "@chambelli/cj";
 import { computePrice, ending99 } from "@chambelli/pricing";
 import { AmazonService, settingsFromEnv } from "@chambelli/amazon";
 
@@ -148,7 +154,6 @@ export async function draftAddedForAmazon(cj: CJConnector) {
     },
     include: {
       supplierProducts: { where: { country: null }, take: 1 },
-      _count: { select: { variants: true } },
     },
     orderBy: { createdAt: "asc" },
   });
@@ -168,24 +173,31 @@ export async function draftAddedForAmazon(cj: CJConnector) {
   for (const p of todo.slice(0, AMAZON_DRAFTS_PER_RUN)) {
     try {
       await sleep(1100);
-      // Only variants CJ stocks in its US warehouse (nothing that ships from China).
-      const variant = await cj.firstVariantByPid(p.supplierProducts[0].supplierProductId, "US");
-      if (!variant?.sku) continue;
-      await sleep(1100);
-      const [r] = await amazon.propose(cj, settings, [variant.sku]);
-      if (!r?.ok || !r.id) continue;
+      // One listing per product: every size/colour CJ stocks in its US warehouse (5+ units) is
+      // a child under one parent, with the size chart. Nothing that ships from China.
+      const r = await amazon.proposeProduct(cj, settings, {
+        pid: p.supplierProducts[0].supplierProductId,
+        productSku: p.sku,
+        productId: p.id,
+        // The chart the size-chart step saved (null = CJ has none); asked from CJ if never checked.
+        sizeChart: p.sizeChartCheckedAt ? ((p.sizeChart as SizeChart | null) ?? null) : undefined,
+      });
+      if (!r.ok || !r.ids.length) continue;
       drafted++;
-      // Remember which Chambelli product it is, so it is never drafted twice.
-      const l = await db.amazonListing.update({ where: { id: r.id }, data: { productId: p.id } });
-      // Items with several sizes/colours wait for you: one Amazon listing would carry only one
-      // size, and size charts are not on Amazon listings yet.
-      const oneSizeOnly = (p._count?.variants ?? 0) <= 1;
-      if (
-        oneSizeOnly &&
-        l.state === AmazonListingState.PROPOSED &&
-        amazonPriceFits(l.price ? Number(l.price) : null)
-      ) {
-        await amazon.setProposalState(l.id, "APPROVED");
+      // Approve straight away only when every size is priced within $20-99 and nothing needs a
+      // look (no missing size chart, no unclear sizes). The rest wait on the hub.
+      const rows = await db.amazonListing.findMany({ where: { id: { in: r.ids } } });
+      const ready =
+        !r.alerts.length &&
+        rows.every(
+          (l) =>
+            l.state === AmazonListingState.PROPOSED &&
+            amazonPriceFits(l.price ? Number(l.price) : null),
+        );
+      if (ready) {
+        await amazon.setProposalState(r.ids[0], "APPROVED");
+        if (!rows[0]?.parentSku)
+          for (const id of r.ids.slice(1)) await amazon.setProposalState(id, "APPROVED");
         approved++;
       }
     } catch (e) {

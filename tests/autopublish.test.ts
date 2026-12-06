@@ -45,7 +45,11 @@ const db = {
     }),
   },
   amazonListing: {
-    findMany: vi.fn(async () => state.listings),
+    findMany: vi.fn(async (args?: any) =>
+      args?.where?.id?.in
+        ? state.listings.filter((l) => args.where.id.in.includes(l.id))
+        : state.listings,
+    ),
     update: vi.fn(async ({ where, data }: any) => {
       const l = state.listings.find((x) => x.id === where.id)!;
       Object.assign(l, data);
@@ -66,13 +70,13 @@ vi.mock("@chambelli/database", () => ({
   AmazonOrderStatus: {},
   Prisma: {},
 }));
-const propose = vi.fn();
+const proposeProduct = vi.fn();
 const setProposalState = vi.fn(async (id: string, s: string) => {
   state.listings.find((l) => l.id === id)!.state = s;
 });
 vi.mock("@chambelli/amazon", () => ({
   AmazonService: class {
-    propose = propose;
+    proposeProduct = proposeProduct;
     setProposalState = setProposalState;
   },
   settingsFromEnv: () => ({ marketplace: "US" }),
@@ -225,49 +229,82 @@ describe("publishAddedProducts", () => {
 });
 
 describe("draftAddedForAmazon", () => {
-  it("drafts only products not on Amazon yet and approves $20-99 prices", async () => {
+  /** Fake proposeProduct: one listing per size, priced as given. */
+  const drafts = (prices: Record<string, string[]>, alerts: Record<string, string[]> = {}) =>
+    proposeProduct.mockImplementation(async (_cj: unknown, _s: unknown, input: any) => {
+      const sizes = prices[input.productSku] ?? [];
+      const parentSku = sizes.length > 1 ? `LC-P-${input.productSku}` : null;
+      const ids = sizes.map((price, i) => {
+        const id = `l-${input.productSku}-${i}`;
+        state.listings.push({
+          id,
+          cjSku: `${input.productSku}-${i}`,
+          state: "PROPOSED",
+          price,
+          parentSku,
+          productId: input.productId,
+        });
+        return id;
+      });
+      return { ok: ids.length > 0, ids, alerts: alerts[input.productSku] ?? [] };
+    });
+
+  it("drafts one listing per product not on Amazon yet and approves $20-99 prices", async () => {
     state.products = [
       product("1", "Summer Dress", "Women's Clothing"),
       product("2", "Pet Bed", "Pet Supplies"),
       product("3", "Lamp", "Home"),
     ];
     state.listings = [{ id: "old", cjSku: "CJ3-White", productId: null, state: "LIVE" }];
-    propose.mockImplementation(async (_cj: unknown, _s: unknown, [sku]: string[]) => {
-      const id = `l-${sku}`;
-      state.listings.push({
-        id,
-        cjSku: sku,
-        state: "PROPOSED",
-        price: sku === "CJ1-A" ? "34.99" : "149.99",
-      });
-      return [{ cjSku: sku, ok: true, id }];
+    drafts({ CJ1: ["34.99"], CJ2: ["149.99"] });
+    await draftAddedForAmazon({} as any);
+    expect(proposeProduct).toHaveBeenCalledTimes(2); // CJ3 is already on Amazon
+    expect(proposeProduct.mock.calls[0]![2]).toMatchObject({
+      pid: "pid-1",
+      productSku: "CJ1",
+      productId: "1",
     });
-    const cj = {
-      firstVariantByPid: vi.fn(async (pid: string) => ({ sku: `CJ${pid.slice(4)}-A` })),
-    };
-    await draftAddedForAmazon(cj as any);
-    expect(propose).toHaveBeenCalledTimes(2); // CJ3 is already on Amazon
-    expect(state.listings.find((l) => l.id === "l-CJ1-A")).toMatchObject({
+    expect(state.listings.find((l) => l.id === "l-CJ1-0")).toMatchObject({
       state: "APPROVED",
       productId: "1",
     });
-    expect(state.listings.find((l) => l.id === "l-CJ2-A")?.state).toBe("PROPOSED"); // $149.99
+    expect(state.listings.find((l) => l.id === "l-CJ2-0")?.state).toBe("PROPOSED"); // $149.99
   }, 15000);
 
-  it("drafts several-size items but leaves them for you to approve", async () => {
+  it("approves all sizes together when every size is priced in range", async () => {
+    state.products = [product("4", "Bomber Jacket", "Women's Clothing")];
+    state.listings = [];
+    drafts({ CJ4: ["34.99", "34.99", "36.99"] });
+    await draftAddedForAmazon({} as any);
+    expect(setProposalState).toHaveBeenCalledTimes(1); // the group is approved in one go
+    expect(setProposalState).toHaveBeenCalledWith("l-CJ4-0", "APPROVED");
+  }, 15000);
+
+  it("leaves sized items without a size chart for you", async () => {
+    state.products = [product("5", "Puffer", "Men's Clothing")];
+    state.listings = [];
+    drafts({ CJ5: ["34.99", "34.99"] }, { CJ5: ["NO_SIZE_CHART"] });
+    await draftAddedForAmazon({} as any);
+    expect(setProposalState).not.toHaveBeenCalled();
+    expect(state.listings.every((l) => l.state === "PROPOSED")).toBe(true);
+  }, 15000);
+
+  it("passes the saved size chart, or null when CJ has none", async () => {
+    const chart = { base: "Size", params: ["Bust"], rows: [] };
     state.products = [
-      product("4", "Bomber Jacket", "Women's Clothing", { _count: { variants: 5 } }),
+      product("6", "Coat", "Women's Clothing", {
+        sizeChart: chart,
+        sizeChartCheckedAt: new Date(),
+      }),
+      product("7", "Hat", "Women's Clothing", { sizeChart: null, sizeChartCheckedAt: new Date() }),
+      product("8", "Scarf", "Women's Clothing"),
     ];
     state.listings = [];
-    propose.mockImplementation(async (_cj: unknown, _s: unknown, [sku]: string[]) => {
-      state.listings.push({ id: `l-${sku}`, cjSku: sku, state: "PROPOSED", price: "34.99" });
-      return [{ cjSku: sku, ok: true, id: `l-${sku}` }];
-    });
-    const cj = { firstVariantByPid: vi.fn(async () => ({ sku: "CJ4-S" })) };
-    await draftAddedForAmazon(cj as any);
-    expect(cj.firstVariantByPid).toHaveBeenCalledWith("pid-4", "US"); // US warehouse only
-    expect(state.listings.find((l) => l.id === "l-CJ4-S")?.state).toBe("PROPOSED");
-  }, 15000);
+    drafts({});
+    await draftAddedForAmazon({} as any);
+    const charts = proposeProduct.mock.calls.map((c) => c[2].sizeChart);
+    expect(charts).toEqual([chart, null, undefined]); // undefined = ask CJ
+  }, 20000);
 
   it("knows the approval price range", () => {
     expect(amazonPriceFits(19.99)).toBe(false);

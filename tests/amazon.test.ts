@@ -175,7 +175,7 @@ describe("upload files", () => {
       },
     ]);
     const row = f.split("\n")[1].split("\t");
-    expect(row).toHaveLength(14);
+    expect(row).toHaveLength(20); // 14 listing columns + 6 for sizes/colours;
     expect(row[1]).toBe("Rack with tab");
     expect(row[9]).toBe("Line break");
     expect(row[10]).toBe("https://x/1.jpg");

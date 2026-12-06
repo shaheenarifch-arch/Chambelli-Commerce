@@ -17,6 +17,7 @@ import { syncUk } from "./uk.js";
 import { syncDe } from "./de.js";
 import { syncOptions } from "./options.js";
 import { surveyDue, surveyWarehouses } from "./survey.js";
+import { syncSizeCharts } from "./sizecharts.js";
 import { checkAmazonListings } from "./amazon.js";
 import { cjClient, cjReady, renewCjToken } from "./cj.js";
 import {
@@ -625,6 +626,15 @@ export async function sync() {
         await refreshSiteStock(cj);
       } catch (e) {
         console.error("Refreshing website carousel stock failed", e);
+      }
+    }
+    // Size charts from CJ for products with several sizes (product pages and Amazon listings).
+    // SIZE_CHARTS=false turns it off. Help: docs/VARIANTS.md ("Size charts")
+    if (process.env.SIZE_CHARTS !== "false") {
+      try {
+        await syncSizeCharts(cj);
+      } catch (e) {
+        console.error("Size charts failed", e);
       }
     }
     // Love and Care (Amazon US): draft Added Products and shopdress/chambelli products not listed

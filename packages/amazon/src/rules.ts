@@ -123,6 +123,14 @@ export function parseAllListingsReport(text: string): ReportRow[] {
  * Hand-made codes that only start with "CJ-" (LC-CJ-O121) are not CJ SKUs: they must be
  * linked by hand, or Chambelli would order the wrong thing.
  */
+/**
+ * Parent SKU of a size/colour group (LC-P-...). Amazon shows it as a listing in reports, but it is
+ * never sold itself, so Chambelli does not import, check or restock it.
+ */
+export function isParentSku(sellerSku: string | null | undefined): boolean {
+  return !!sellerSku && /^LC-P-/i.test(sellerSku.trim());
+}
+
 export function cjSkuFromSellerSku(sellerSku: string): string | null {
   const s = sellerSku.trim().replace(/^LC-/i, "");
   return isCjSku(s) ? s.toUpperCase() : null;
@@ -284,6 +292,31 @@ export function bulletsFromDescription(description: string | null | undefined): 
     .map((s) => (s.length > 250 ? s.slice(0, 247).trimEnd() + "..." : s));
 }
 
+/**
+ * Amazon variation theme and which option is the size and which the colour, from CJ's option
+ * names (e.g. ["Color", "Size"]). Null when the options are neither sizes nor colours, so the
+ * listing waits for you instead of being guessed.
+ */
+export function variationLayout(
+  names: string[],
+): { theme: "Size" | "Color" | "SizeColor"; sizeIndex: number; colorIndex: number } | null {
+  const lower = names.map((x) => x.toLowerCase());
+  const sizeIndex = lower.findIndex((x) => /size|尺码|尺寸/.test(x));
+  const colorIndex = lower.findIndex((x) => /colou?r|颜色/.test(x));
+  const known = [sizeIndex, colorIndex].filter((i) => i >= 0).length;
+  if (!known || known < names.length) return null;
+  const theme = sizeIndex >= 0 && colorIndex >= 0 ? "SizeColor" : sizeIndex >= 0 ? "Size" : "Color";
+  return { theme, sizeIndex, colorIndex };
+}
+
+/** The size chart as an Amazon bullet (max 500 characters; the full chart is in the description). */
+export function sizeChartBullet(chartText: string): string {
+  if (!chartText) return "";
+  return chartText.length <= 500
+    ? chartText
+    : `${chartText.slice(0, 440).replace(/[;,]?\s*\S*$/, "")} ... (full size chart in the description)`;
+}
+
 /** Amazon titles are capped at 200 characters. */
 export function cleanTitle(title: string): string {
   const t = title.replace(/\s+/g, " ").trim();
@@ -303,6 +336,12 @@ export function newListingsFile(
     bullets: string[];
     description: string | null;
     imageUrls: string[];
+    /** Size/colour variations: the parent SKU, title and theme, and this child's values. */
+    parentSku?: string | null;
+    parentTitle?: string | null;
+    variationTheme?: string | null;
+    sizeName?: string | null;
+    colorName?: string | null;
   }>,
 ): string {
   const header = [
@@ -320,8 +359,15 @@ export function newListingsFile(
     "other_image_url1",
     "other_image_url2",
     "other_image_url3",
+    // Amazon variations: one parent row per product, then a child row per size/colour.
+    "parent_child",
+    "parent_sku",
+    "relationship_type",
+    "variation_theme",
+    "size_name",
+    "color_name",
   ];
-  const body = rows.map((r) => [
+  const line = (r: (typeof rows)[number], extra: string[]) => [
     r.sellerSku,
     r.title,
     r.price?.toFixed(2) ?? "",
@@ -329,6 +375,41 @@ export function newListingsFile(
     ...Array.from({ length: 5 }, (_, i) => r.bullets[i] ?? ""),
     r.description ?? "",
     ...Array.from({ length: 4 }, (_, i) => r.imageUrls[i] ?? ""),
-  ]);
+    ...extra,
+  ];
+  const body: Array<Array<string | number>> = [];
+  const parents = new Set<string>();
+  for (const r of rows) {
+    if (!r.parentSku) {
+      body.push(line(r, ["", "", "", "", "", ""]));
+      continue;
+    }
+    if (!parents.has(r.parentSku)) {
+      parents.add(r.parentSku);
+      // The parent is not for sale itself: no price or quantity.
+      body.push(
+        line(
+          {
+            ...r,
+            sellerSku: r.parentSku,
+            title: r.parentTitle || r.title,
+            price: null,
+            quantity: null,
+          },
+          ["parent", "", "", r.variationTheme ?? "", "", ""],
+        ),
+      );
+    }
+    body.push(
+      line(r, [
+        "child",
+        r.parentSku,
+        "Variation",
+        r.variationTheme ?? "",
+        r.sizeName ?? "",
+        r.colorName ?? "",
+      ]),
+    );
+  }
   return tsv([header, ...body]);
 }
