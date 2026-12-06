@@ -112,13 +112,59 @@ export async function loadDepartmentMap(): Promise<DepartmentMap> {
   return mapCache;
 }
 
+/**
+ * Catalog cache. Building a market's catalog is a big database query (about 20 s on the VM), so a
+ * shopper must never wait for it:
+ *  - a copy younger than CACHE_MS is served as it is;
+ *  - an older copy is still served straight away, and a fresh one is built in the background;
+ *  - only one build per market runs at a time (every caller shares it);
+ *  - startCatalogWarmer() builds all markets at startup and every CACHE_MS, so copies stay fresh.
+ * Help: docs/CHAMBELLI-COM.md
+ */
 const CACHE_MS = 10 * 60 * 1000;
 const cache = new Map<CatalogMarketKey, { at: number; data: Catalog }>();
+const building = new Map<CatalogMarketKey, Promise<Catalog>>();
 
 export async function getCatalog(key: CatalogMarketKey): Promise<Catalog> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+  if (hit) {
+    // Stale: answer now, refresh behind the scenes. A failed refresh keeps the old copy.
+    refreshCatalog(key).catch((err) => console.error(`catalog ${key}: refresh failed`, err));
+    return hit.data;
+  }
+  return refreshCatalog(key);
+}
 
+/** Build a market's catalog now, sharing any build already running for it. */
+export function refreshCatalog(key: CatalogMarketKey): Promise<Catalog> {
+  const running = building.get(key);
+  if (running) return running;
+  const p = buildCatalog(key).finally(() => building.delete(key));
+  building.set(key, p);
+  return p;
+}
+
+/** Build every market's catalog (one after another, to keep the database load low). */
+export async function warmCatalogs(): Promise<void> {
+  for (const key of Object.keys(CATALOG_MARKETS) as CatalogMarketKey[]) {
+    try {
+      await refreshCatalog(key);
+    } catch (err) {
+      console.error(`catalog ${key}: warm-up failed`, err);
+    }
+  }
+}
+
+/** Warm every market now and then every CACHE_MS. Returns a function that stops it. */
+export function startCatalogWarmer(intervalMs = CACHE_MS): () => void {
+  void warmCatalogs();
+  const timer = setInterval(() => void warmCatalogs(), intervalMs);
+  timer.unref?.();
+  return () => clearInterval(timer);
+}
+
+async function buildCatalog(key: CatalogMarketKey): Promise<Catalog> {
   const m = CATALOG_MARKETS[key];
   const map = await loadDepartmentMap();
   const now = new Date();
@@ -227,5 +273,6 @@ export async function getCatalog(key: CatalogMarketKey): Promise<Catalog> {
 /** For tests: forget cached catalogs and the department map. */
 export function clearCatalogCache() {
   cache.clear();
+  building.clear();
   mapCache = null;
 }

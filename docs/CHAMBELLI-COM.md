@@ -24,7 +24,9 @@ Only products you have **approved** (live) on a site's carousel appear. Waiting 
   `/{productPath}/p/{slug}?site={site}`, with the existing cart and Stripe/PayPal checkout.
 
 The same rules as the carousels apply: in stock, priced in the market's currency, and under
-`CAROUSEL_MAX_PRICE`. The feed is cached for 10 minutes.
+`CAROUSEL_MAX_PRICE`. The feed is kept in memory and rebuilt every 10 minutes (all four markets are built at startup).
+A shopper never waits for a rebuild: an older copy is served at once while a fresh one is built in
+the background (`apps/api/src/catalog.ts`).
 
 ## Departments
 
