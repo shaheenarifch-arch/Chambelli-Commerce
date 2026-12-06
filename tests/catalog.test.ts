@@ -4,8 +4,10 @@ import { readFileSync } from "node:fs";
 process.env.REDIS_URL = "";
 
 const rows: unknown[] = [];
+let liveSaleRow: unknown = null;
 const db = {
   productAssignment: { findMany: vi.fn(async () => rows) },
+  sale: { findFirst: vi.fn(async () => liveSaleRow) },
 };
 vi.mock("@chambelli/database", () => ({
   db,
@@ -97,7 +99,13 @@ describe("resolveDepartment", () => {
 const row = (
   productId: string,
   site: string,
-  opts: { category?: string; price?: number; score?: number; title?: string } = {},
+  opts: {
+    category?: string;
+    price?: number;
+    compareAtPrice?: number;
+    score?: number;
+    title?: string;
+  } = {},
 ) => ({
   productId,
   website: { slug: site },
@@ -107,7 +115,13 @@ const row = (
     title: opts.title ?? `Product ${productId}`,
     imageUrl: `https://cf.cjdropshipping.com/${productId}.jpg`,
     category: opts.category ?? "uncategorized",
-    variants: [{ price: opts.price ?? 19.99, compareAtPrice: null, currency: "USD" }],
+    variants: [
+      {
+        price: opts.price ?? 19.99,
+        compareAtPrice: opts.compareAtPrice ?? null,
+        currency: "USD",
+      },
+    ],
     score: { finalScore: opts.score ?? 0 },
   },
 });
@@ -116,6 +130,7 @@ describe("getCatalog", () => {
   beforeEach(() => {
     clearCatalogCache();
     rows.length = 0;
+    liveSaleRow = null;
     db.productAssignment.findMany.mockClear();
   });
 
@@ -139,6 +154,33 @@ describe("getCatalog", () => {
     expect(cat.departments.find((d) => d.slug === "health")!.count).toBe(1);
     expect(cat.departments.find((d) => d.slug === "fashion")!.count).toBe(0);
     expect(cat.departments).toHaveLength(15);
+  });
+
+  it("puts sale products in a Christmas Sale department, listed first, while a sale runs", async () => {
+    liveSaleRow = { name: "Christmas Sale", endsAt: new Date("2027-01-02T04:59:59Z") };
+    rows.push(
+      row("s", "shopdress", { price: 17.99, compareAtPrice: 21.99, score: 2 }),
+      row("r", "shopdress", { price: 21.99, score: 1 }),
+    );
+    const cat = await getCatalog("us");
+    expect(cat.departments[0]).toEqual({
+      slug: "christmas-sale",
+      name: "🎄 Christmas Sale",
+      count: 1,
+    });
+    expect(cat.products.find((p) => p.id === "s")!.department).toBe("christmas-sale");
+    // Still sold through its usual site, and the other product stays in Fashion.
+    expect(cat.products.find((p) => p.id === "s")!.site).toBe("shopdress");
+    expect(cat.products.find((p) => p.id === "r")!.department).toBe("fashion");
+    expect(cat.sale).toEqual({ name: "Christmas Sale", endsAt: "2027-01-02T04:59:59.000Z" });
+  });
+
+  it("shows no sale department and no banner when no sale runs", async () => {
+    rows.push(row("s", "shopdress", { price: 17.99, compareAtPrice: 21.99 }));
+    const cat = await getCatalog("us");
+    expect(cat.departments.some((d) => d.slug === "christmas-sale")).toBe(false);
+    expect(cat.products[0]!.department).toBe("fashion");
+    expect(cat.sale).toBeNull();
   });
 
   it("asks the database for the market's own currency and market", async () => {

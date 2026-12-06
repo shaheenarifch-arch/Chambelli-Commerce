@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { db, ProductStatus } from "@chambelli/database";
 import { CAROUSEL_MAX_PRICE } from "@chambelli/feeds";
 import { cleanSupplierNotes } from "@chambelli/cj";
+import { liveSale } from "@chambelli/pricing";
 
 /**
  * chambelli.com catalog: every live carousel product for one market, sorted into departments.
@@ -54,8 +55,13 @@ export interface Catalog {
   productPath: string;
   departments: Array<{ slug: string; name: string; count: number }>;
   products: CatalogProduct[];
+  /** The store sale running now (US only), for a banner; null when there is none. */
+  sale: { name: string; endsAt: string } | null;
   updatedAt: string;
 }
+
+/** Department that holds the sale products while a store sale runs (listed first). */
+export const SALE_DEPARTMENT = { slug: "christmas-sale", name: "🎄 Christmas Sale" } as const;
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const keywordRe = new Map<string, RegExp>();
@@ -116,6 +122,7 @@ export async function getCatalog(key: CatalogMarketKey): Promise<Catalog> {
   const m = CATALOG_MARKETS[key];
   const map = await loadDepartmentMap();
   const now = new Date();
+  const sale = m.market === "US" ? await liveSale(now) : null;
   const variantWhere = {
     active: true,
     quantity: { gt: 0 },
@@ -166,9 +173,19 @@ export async function getCatalog(key: CatalogMarketKey): Promise<Catalog> {
   for (const { product, sites, score } of [...byId.values()].sort((a, b) => b.score - a.score)) {
     const v = product.variants[0];
     if (!v) continue;
-    const department = resolveDepartment(sites, product.category, map, product.title, m.market);
+    const regularDepartment = resolveDepartment(
+      sites,
+      product.category,
+      map,
+      product.title,
+      m.market,
+    );
+    // Store sale (Christmas 2026, US only): sale products show in their own department while the
+    // sale runs, and go back to their usual one when it ends. Help: docs/CHRISTMAS-SALE.md
+    const onSale = !!v.compareAtPrice && Number(v.compareAtPrice) > Number(v.price);
+    const department = sale && onSale ? SALE_DEPARTMENT.slug : regularDepartment;
     // Link through a site whose department matches, so the product page shows the right store.
-    const dept = map.departments.find((d) => d.slug === department);
+    const dept = map.departments.find((d) => d.slug === regularDepartment);
     const site = sites.find((s) => dept?.sites.includes(s)) ?? sites[0]!;
     products.push({
       id: product.id,
@@ -189,11 +206,17 @@ export async function getCatalog(key: CatalogMarketKey): Promise<Catalog> {
     market: key,
     currency: m.currency,
     productPath: m.productPath,
-    departments: map.departments.map((d) => ({
-      slug: d.slug,
-      name: d.name,
-      count: counts.get(d.slug) ?? 0,
-    })),
+    departments: [
+      ...(counts.get(SALE_DEPARTMENT.slug)
+        ? [{ ...SALE_DEPARTMENT, count: counts.get(SALE_DEPARTMENT.slug)! }]
+        : []),
+      ...map.departments.map((d) => ({
+        slug: d.slug,
+        name: d.name,
+        count: counts.get(d.slug) ?? 0,
+      })),
+    ],
+    sale: sale ? { name: sale.name, endsAt: sale.endsAt.toISOString() } : null,
     products,
     updatedAt: new Date().toISOString(),
   };
