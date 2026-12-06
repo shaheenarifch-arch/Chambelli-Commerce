@@ -17,6 +17,7 @@ import { syncUk } from "./uk.js";
 import { syncDe } from "./de.js";
 import { syncOptions } from "./options.js";
 import { surveyDue, surveyWarehouses } from "./survey.js";
+import { applySale, runSales } from "@chambelli/pricing";
 import { checkAmazonListings } from "./amazon.js";
 import { cjClient, cjReady, renewCjToken } from "./cj.js";
 import {
@@ -97,6 +98,9 @@ async function refreshSiteStock(cj: CJConnector) {
     } catch {
       continue; // CJ unreachable for this product: keep what we have
     }
+    // The sync just wrote regular prices: put the Christmas sale price straight back on, so a
+    // sale product never shows its full price. Help: docs/CHRISTMAS-SALE.md
+    await applySale([p.id]).catch((e) => console.error("Sale price re-apply failed", p.id, e));
     const wasInStock = p.variants.some((v) => v.quantity > 0);
     if (stock > 0 === wasInStock && p.variants.every((v) => v.supplierVariantId)) continue;
     // Keep the product on UK/Germany carousels if it still has UK (GBP) or German (EUR) stock.
@@ -675,6 +679,22 @@ export async function sync() {
     console.error("CJ sync failed", e);
   } finally {
     running = false;
+    // Anything else the sync repriced (approvals, Added Products) gets its sale price back too.
+    await checkSales();
+  }
+}
+
+/**
+ * Store sale (Christmas 2026): ends a sale whose time is up (prices go back) and keeps the live
+ * sale's prices on. Runs every hour, after each CJ sync and at start-up. Help: docs/CHRISTMAS-SALE.md
+ */
+async function checkSales() {
+  try {
+    const { applied, restored } = await runSales();
+    if (applied || restored)
+      console.log(`Sale: ${applied} prices put on sale, ${restored} put back to regular`);
+  } catch (e) {
+    console.error("Sale check failed", e);
   }
 }
 
@@ -684,6 +704,9 @@ cron.schedule("0 4 * * *", () => void sync());
 cron.schedule("15 3 * * *", () => void renewCjToken());
 // Amazon US/CA/MX: re-check CJ stock and cost for live listings once a day, after the sync.
 cron.schedule("30 4 * * *", () => void checkAmazonListings());
+// Store sale: start/end on time and keep sale prices on (every hour at :05).
+cron.schedule("5 * * * *", () => void checkSales());
+void checkSales();
 void sync();
 
 const shutdown = () => void db.$disconnect().finally(() => process.exit(0));

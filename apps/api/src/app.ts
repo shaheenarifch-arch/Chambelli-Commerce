@@ -10,6 +10,7 @@ import { webhookRoutes } from "./routes/webhooks.js";
 import { commerceRoutes } from "./commerceRoutes.js";
 import { siteRoutes } from "./routes/sites.js";
 import { amazonRoutes } from "./routes/amazon.js";
+import { saleRoutes } from "./routes/sale.js";
 
 export async function buildApp(opts: FastifyServerOptions = {}) {
   const app = Fastify({
@@ -34,5 +35,6 @@ export async function buildApp(opts: FastifyServerOptions = {}) {
   await app.register(webhookRoutes);
   await app.register(siteRoutes);
   await app.register(amazonRoutes);
+  await app.register(saleRoutes);
   return app;
 }
