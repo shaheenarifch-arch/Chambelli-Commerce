@@ -277,6 +277,35 @@
       app.innerHTML = `<div class="panel"><h2>Product not found</h2><p>This product is no longer available. Browse more finds on the site you came from.</p></div>`;
     });
 
+  // CJ's size chart as a table, inches first with cm underneath. Empty when CJ has none.
+  function sizeChartHtml(chart) {
+    const rows = chart && Array.isArray(chart.rows) ? chart.rows : [];
+    const params = chart && Array.isArray(chart.params) ? chart.params : [];
+    if (!rows.length || !params.length) return "";
+    const unit = (v) => (/^(g|kg|lb)$/i.test(v.unit || "") ? ["lb", "g"] : ["in", "cm"]);
+    const cell = (r, name) => {
+      const v = (r.values || []).find((x) => x.name === name);
+      if (!v) return "<td>—</td>";
+      const [imp, met] = unit(v);
+      return `<td>${v.imperial ? `${esc(v.imperial)} ${imp}` : ""}${v.metric ? `<br><small>${esc(v.metric)} ${met}</small>` : ""}</td>`;
+    };
+    const head = params.map((p) => `<th scope="col">${esc(p)}</th>`).join("");
+    const body = rows
+      .map(
+        (r) =>
+          `<tr><th scope="row">${esc(r.size)}</th>${params.map((p) => cell(r, p)).join("")}</tr>`,
+      )
+      .join("");
+    return `<details class="size-chart" open>
+        <summary>Size chart</summary>
+        <div class="size-chart-scroll"><table>
+          <thead><tr><th scope="col">${esc(chart.base || "Size")}</th>${head}</tr></thead>
+          <tbody>${body}</tbody>
+        </table></div>
+        <p class="hint">Garment measurements from the maker, in inches (cm below). Compare with a similar item you own; if you are between sizes, choose the larger one. Questions? Email <a href="mailto:agents@getservices.ai?subject=Size%20question">agents@getservices.ai</a>.</p>
+      </details>`;
+  }
+
   function render(data, modes) {
     showMode(modes);
     const paypalOpen = !!modes && modes.paypal !== "off";
@@ -354,6 +383,7 @@
                  <p class="hint" id="opt-hint">${singleShip ? `${esc(variants[0].name)} warehouse. One size / style.` : `Choose your ${usePickers ? dimValues.map((_, d) => dimLabel(d).toLowerCase()).join(" and ") : "size or option"}. Sold-out options can't be picked.`}</p>`
                 : ""
           }
+          ${sizeChartHtml(product.sizeChart)}
           <label for="qty">Quantity</label>
           <input id="qty" class="qty" type="number" min="1" max="20" value="1" inputmode="numeric">
           <p class="hint">Up to 20 per item.</p>

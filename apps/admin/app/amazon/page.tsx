@@ -41,6 +41,10 @@ type Listing = {
   targetQuantity: number | null;
   alerts: string[];
   lastCheckedAt: string | null;
+  parentSku?: string | null;
+  variationTheme?: string | null;
+  sizeName?: string | null;
+  colorName?: string | null;
 };
 type Order = {
   id: string;
@@ -76,6 +80,16 @@ type Overview = {
 
 /** Plain-words meaning of each alert, shown as a tooltip and in the legend. */
 const ALERTS: Record<string, { label: string; tone: "bad" | "warn" | "info"; help: string }> = {
+  NO_SIZE_CHART: {
+    label: "No size chart",
+    tone: "warn",
+    help: "CJ has no size chart for this item, so it is not approved automatically. Add the measurements to the description, or approve it as it is.",
+  },
+  CHECK_VARIATIONS: {
+    label: "Check sizes/colours",
+    tone: "warn",
+    help: "CJ's options are not clearly sizes or colours, so Chambelli did not guess the Amazon variation theme. Check the options before approving.",
+  },
   OUT_OF_STOCK: {
     label: "Out of stock",
     tone: "bad",
@@ -537,6 +551,25 @@ export default async function AmazonPage({
                             </span>
                             <span className="stat-note">{l.cjSku}</span>
                           </div>
+                          {l.parentSku ? (
+                            <p className="stat-note">
+                              {[
+                                l.sizeName ? `Size ${l.sizeName}` : null,
+                                l.colorName ? `Colour ${l.colorName}` : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ") || "Size/colour option"}{" "}
+                              — one of the sizes/colours under {l.parentSku}. Approving or rejecting
+                              one does the same for all of them.{" "}
+                              <a
+                                href="https://sellercentral.amazon.com/help/hub/reference/external/G8831"
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                About Amazon variations
+                              </a>
+                            </p>
+                          ) : null}
                           {l.alerts.length ? (
                             <div className="alerts">
                               {l.alerts.map((a) => (
