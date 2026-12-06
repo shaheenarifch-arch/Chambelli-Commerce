@@ -76,6 +76,11 @@ model Product {
   optionNames      String[]            @default([])
   /// When the options sync last read this product's CJ variant list (and stock).
   variantsSyncedAt DateTime?
+  /// CJ size chart ({ base, params, rows }) shown on product pages and Amazon listings; null when
+  /// CJ has none. Filled by the worker's size-chart step (apps/worker/src/sizecharts.ts).
+  sizeChart          Json?
+  /// When the size chart was last asked from CJ (re-checked every 14 days).
+  sizeChartCheckedAt DateTime?
   variants         ProductVariant[]
   supplierProducts SupplierProduct[]
   assignments      ProductAssignment[]
@@ -499,11 +504,21 @@ model AmazonListing {
   targetQuantity Int?
   alerts         String[]
   lastCheckedAt  DateTime?
+  /// Sizes/colours of one product are child listings under one parent SKU on Amazon
+  /// (Amazon "variations"). Null on single listings. The parent row is built in the upload file.
+  parentSku      String?
+  /// Title of the parent listing (the product without its size/colour).
+  parentTitle    String?
+  /// Amazon variation theme: "Size", "Color" or "SizeColor".
+  variationTheme String?
+  sizeName       String?
+  colorName      String?
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
   @@unique([marketplace, sellerSku])
   @@index([state])
+  @@index([marketplace, parentSku])
 }
 
 /// Amazon orders Chambelli fulfils through CJ ("Order from CJ" in the dashboard).

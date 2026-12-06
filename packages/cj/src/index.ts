@@ -426,6 +426,50 @@ export function variantFromProduct(data: unknown, sku: string): CJVariantInfo | 
   return null;
 }
 
+/** A size/colour of a product with its option values and stock per warehouse country. */
+export interface CJStockedVariant extends CJVariantInfo {
+  values: string[];
+  stock: Record<string, number>;
+}
+
+/**
+ * Every priced variant from a /product/query (Product Details) response, with option values
+ * (split by `groups` option names, as optionValues does) and stock per warehouse country.
+ */
+export function variantsWithStock(data: unknown, groups: number): CJStockedVariant[] {
+  const p = z
+    .object({ pid: z.string().nullish(), variants: z.array(z.unknown()).nullish() })
+    .safeParse(data);
+  if (!p.success) return [];
+  const out: CJStockedVariant[] = [];
+  const seen = new Set<string>();
+  for (const raw of p.data.variants ?? []) {
+    const v = CJVariant.extend({ inventories: z.array(CJInventory).nullish() }).safeParse(raw);
+    if (!v.success || !v.data.variantSku || seen.has(v.data.variantSku)) continue;
+    const cost = parseCJPrice(v.data.variantSellPrice ?? undefined);
+    if (!(cost > 0)) continue;
+    seen.add(v.data.variantSku);
+    const stock: Record<string, number> = {};
+    for (const inv of v.data.inventories ?? []) {
+      const code = (inv.countryCode ?? "").toUpperCase();
+      const n = Number(inv.totalInventory ?? 0);
+      if (code && Number.isFinite(n) && n > 0) stock[code] = (stock[code] ?? 0) + Math.floor(n);
+    }
+    const name = v.data.variantNameEn ?? "";
+    out.push({
+      vid: v.data.vid,
+      pid: v.data.pid ?? p.data.pid ?? null,
+      sku: v.data.variantSku,
+      name,
+      image: v.data.variantImage ?? null,
+      cost,
+      stock,
+      values: optionValues(v.data.variantKey ?? null, name, Math.max(1, groups)),
+    });
+  }
+  return out;
+}
+
 /** First usable variant from a /product/variant/query response. */
 export function firstVariant(data: unknown): CJVariantInfo | null {
   const rows = z.array(CJVariant).safeParse(Array.isArray(data) ? data : []);
@@ -557,6 +601,103 @@ const CJProduct = z.object({
   productKeyEn: z.string().nullish(),
 });
 
+/** One size row of a CJ size chart: measurements in cm (or g) and inches (or lb). */
+export interface SizeChartRow {
+  size: string;
+  /** Same size in other countries' systems, e.g. { "EU US": "M" }. */
+  equivalents: Record<string, string>;
+  values: Array<{ name: string; metric: string; imperial: string; unit: string }>;
+}
+
+/** A product's size chart from CJ (/product/sizeChart/query). */
+export interface SizeChart {
+  /** What the rows are laid out by, usually "Size". */
+  base: string;
+  params: string[];
+  rows: SizeChartRow[];
+}
+
+const CJSizeChart = z.object({
+  configured: z.boolean().nullish(),
+  baseVariantKey: z.string().nullish(),
+  sizeParams: z.array(z.string()).nullish(),
+  paramUnits: z.record(z.string(), z.string()).nullish(),
+  chartData: z
+    .array(
+      z.object({
+        baseValue: z.union([z.string(), z.number()]),
+        areaValues: z
+          .array(z.object({ country: z.string().nullish(), value: z.unknown() }))
+          .nullish(),
+        paramValues: z
+          .array(
+            z.object({
+              paramName: z.string(),
+              unitCode: z.string().nullish(),
+              main: z.unknown(),
+              sub: z.unknown(),
+            }),
+          )
+          .nullish(),
+      }),
+    )
+    .nullish(),
+});
+
+const cell = (v: unknown) => (v === null || v === undefined ? "" : String(v).trim());
+
+/**
+ * CJ's size chart for a product, or null when CJ has none (configured = false) or it has no
+ * usable rows. Measurements: `metric` is cm (or g), `imperial` is inches (or lb).
+ * Help: https://developers.cjdropshipping.com/en/api/api2/api/product.html (1.13)
+ */
+export function sizeChartFrom(data: unknown): SizeChart | null {
+  const c = CJSizeChart.safeParse(data);
+  if (!c.success || c.data.configured === false) return null;
+  const rows: SizeChartRow[] = [];
+  for (const r of c.data.chartData ?? []) {
+    const size = cell(r.baseValue);
+    if (!size) continue;
+    const equivalents: Record<string, string> = {};
+    for (const a of r.areaValues ?? []) {
+      const country = cell(a.country);
+      const value = cell(a.value);
+      if (country && value) equivalents[country] = value;
+    }
+    const values = (r.paramValues ?? [])
+      .map((v) => ({
+        // CJ spells some names wrongly ("Lenght"); keep them readable for shoppers.
+        name: cell(v.paramName).replace(/^lenght$/i, "Length"),
+        metric: cell(v.main),
+        imperial: cell(v.sub),
+        unit: cell(v.unitCode) || (c.data.paramUnits?.[v.paramName] ?? ""),
+      }))
+      .filter((v) => v.name && (v.metric || v.imperial));
+    if (values.length) rows.push({ size, equivalents, values });
+  }
+  if (!rows.length) return null;
+  const params = [...new Set(rows.flatMap((r) => r.values.map((v) => v.name)))];
+  return { base: cell(c.data.baseVariantKey) || "Size", params, rows };
+}
+
+/**
+ * The size chart as one line of text for an Amazon bullet or description, inches first:
+ * "Size chart (inches / cm): S: Bust 39.4 in / 100 cm, Length 25.6 in / 65 cm; M: ..."
+ */
+export function sizeChartText(chart: SizeChart | null | undefined): string {
+  if (!chart?.rows.length) return "";
+  const length = (v: SizeChartRow["values"][number]) => {
+    const weight = /^(g|kg|lb)$/i.test(v.unit);
+    const imp = v.imperial ? `${v.imperial} ${weight ? "lb" : "in"}` : "";
+    const met = v.metric ? `${v.metric} ${weight ? "g" : "cm"}` : "";
+    return [imp, met].filter(Boolean).join(" / ");
+  };
+  const rows = chart.rows.map(
+    (r) => `${r.size}: ${r.values.map((v) => `${v.name} ${length(v)}`).join(", ")}`,
+  );
+  return `Size chart (inches / cm): ${rows.join("; ")}`;
+}
+
 /** Title, description and real product photos from a /product/query response. */
 export function productInfo(data: unknown): CJProductInfo | null {
   const p = CJProduct.safeParse(data);
@@ -686,6 +827,26 @@ export class CJConnector {
   }
 
   /** A CJ variant's cost (USD), name and image, or null when the SKU is unknown. */
+  /**
+   * A product's title, photos, option names and every size/colour with its stock per warehouse
+   * country, from one Product Details call. Null when CJ has no such product.
+   */
+  async productWithVariants(
+    pid: string,
+  ): Promise<{ info: CJProductInfo; variants: CJStockedVariant[] } | null> {
+    const data = await this.get(`/product/query?${new URLSearchParams({ pid })}`);
+    const info = productInfo(data);
+    if (!info) return null;
+    return { info, variants: variantsWithStock(data, info.optionNames.length) };
+  }
+
+  /** CJ's size chart for a product, or null when CJ has none. */
+  async sizeChart(pid: string): Promise<SizeChart | null> {
+    return sizeChartFrom(
+      await this.get(`/product/sizeChart/query?${new URLSearchParams({ pid })}`),
+    );
+  }
+
   async variantBySku(sku: string): Promise<CJVariantInfo | null> {
     // Product Details by variant SKU also returns the variant's stock per warehouse.
     // The older variant query (CJ_HTTP_400 since Dec 2026) is kept only as a fallback.

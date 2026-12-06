@@ -1,10 +1,11 @@
 import { db, Prisma, AmazonListingState, AmazonOrderStatus } from "@chambelli/database";
-import type { CJConnector } from "@chambelli/cj";
+import { sizeChartText, type CJConnector, type SizeChart } from "@chambelli/cj";
 import {
   bulletsFromDescription,
   cjSkuFromSellerSku,
   cleanTitle,
   isCjSku,
+  isParentSku,
   isPrintfulSku,
   newListingsFile,
   parseSkuLinks,
@@ -12,6 +13,8 @@ import {
   planListing,
   priceEnding99,
   priceQuantityFile,
+  sizeChartBullet,
+  variationLayout,
   type AmazonSettings,
   type Marketplace,
 } from "./rules.js";
@@ -31,7 +34,9 @@ export class AmazonService {
   /** Loads Seller Central's All Listings report. Keeps any CJ SKU you corrected by hand. */
   async importListings(marketplace: Marketplace, text: string) {
     // Printful listings are fulfilled by Printful, not CJ: never touch them.
-    const rows = parseAllListingsReport(text).filter((r) => !isPrintfulSku(r.sellerSku));
+    const rows = parseAllListingsReport(text).filter(
+      (r) => !isPrintfulSku(r.sellerSku) && !isParentSku(r.sellerSku),
+    );
     let created = 0;
     for (const r of rows) {
       const where = { marketplace_sellerSku: { marketplace, sellerSku: r.sellerSku } };
@@ -191,11 +196,118 @@ export class AmazonService {
     return results;
   }
 
-  /** Approve or reject a proposed listing. Live listings cannot be changed this way. */
+  /**
+   * Drafts one Amazon listing for a whole CJ product: every size/colour CJ stocks in the
+   * marketplace's warehouse (at least minNewListingStock units) becomes a child under one parent
+   * SKU, with the size chart in the description and a bullet. Products with one stocked option
+   * get a normal single listing. Sized products without a size chart get the NO_SIZE_CHART
+   * alert, so they wait for you. Help: docs/VARIANTS.md ("Size charts").
+   */
+  async proposeProduct(
+    cj: CJConnector,
+    s: AmazonSettings,
+    input: { pid: string; productSku: string; productId?: string; sizeChart?: SizeChart | null },
+  ): Promise<{ ok: boolean; reason?: string; ids: string[]; alerts: string[] }> {
+    const detail = await cj.productWithVariants(input.pid);
+    if (!detail) return { ok: false, reason: "CJ_PRODUCT_NOT_FOUND", ids: [], alerts: [] };
+    const min = Math.max(s.minNewListingStock ?? 5, s.stockBuffer + 1);
+    const stocked = detail.variants.filter((v) => (v.stock[s.stockCountry] ?? 0) >= min);
+    if (!stocked.length) return { ok: false, reason: "NOT_ENOUGH_STOCK", ids: [], alerts: [] };
+    const layout = stocked.length > 1 ? variationLayout(detail.info.optionNames) : null;
+    let chart = input.sizeChart;
+    if (chart === undefined && (stocked.length > 1 || detail.info.optionNames.length)) {
+      await sleep(this.delayMs);
+      chart = await cj.sizeChart(input.pid).catch(() => null);
+    }
+    const chartText = sizeChartText(chart);
+    const sized = layout
+      ? layout.theme !== "Color"
+      : /size/i.test(detail.info.optionNames.join(" "));
+    const baseTitle = cleanTitle(detail.info.title);
+    const plainDescription =
+      detail.info.description
+        ?.replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim() ?? "";
+    // The size chart always fits: the product text is shortened to make room for it.
+    const room = 2000 - (chartText ? chartText.length + 2 : 0);
+    const description =
+      [plainDescription.slice(0, Math.max(0, room)).trim(), chartText]
+        .filter(Boolean)
+        .join("\n\n") || null;
+    const bullets = bulletsFromDescription(detail.info.description);
+    if (chartText) bullets.splice(4, bullets.length, sizeChartBullet(chartText));
+    const groupAlerts: string[] = [];
+    if (stocked.length > 1 && !layout) groupAlerts.push("CHECK_VARIATIONS");
+    if (sized && !chart) groupAlerts.push("NO_SIZE_CHART");
+    const parentSku = stocked.length > 1 ? `LC-P-${input.productSku.toUpperCase()}` : null;
+    const ids: string[] = [];
+    for (const v of stocked) {
+      const stock = v.stock[s.stockCountry] ?? 0;
+      const plan = planListing({ price: null, cjSku: v.sku }, { stock, cost: v.cost }, s);
+      const label = v.values.join(", ") || v.name;
+      const title = cleanTitle(
+        label && label !== "Standard" ? `${baseTitle}, ${label}` : baseTitle,
+      );
+      const images = [v.image, ...detail.info.images].filter(
+        (x, i, a): x is string => !!x && a.indexOf(x) === i,
+      );
+      const sellerSku = `LC-${v.sku.toUpperCase()}`;
+      const existing = await db.amazonListing.findUnique({
+        where: { marketplace_sellerSku: { marketplace: s.marketplace, sellerSku } },
+      });
+      if (existing?.state === AmazonListingState.LIVE) continue;
+      const data = {
+        title,
+        state: AmazonListingState.PROPOSED,
+        cjSku: v.sku.toUpperCase(),
+        productId: input.productId ?? existing?.productId ?? null,
+        bullets,
+        description,
+        imageUrls: images,
+        cjCost: v.cost,
+        cjStock: stock,
+        minPrice: plan.minPrice,
+        price: plan.newPrice,
+        targetQuantity: plan.targetQuantity,
+        alerts: [...new Set([...plan.alerts, ...groupAlerts])],
+        lastCheckedAt: new Date(),
+        parentSku,
+        parentTitle: parentSku ? baseTitle : null,
+        variationTheme: parentSku ? (layout?.theme ?? null) : null,
+        sizeName: layout && layout.sizeIndex >= 0 ? (v.values[layout.sizeIndex] ?? null) : null,
+        colorName: layout && layout.colorIndex >= 0 ? (v.values[layout.colorIndex] ?? null) : null,
+      };
+      const saved = await db.amazonListing.upsert({
+        where: { marketplace_sellerSku: { marketplace: s.marketplace, sellerSku } },
+        create: { ...data, marketplace: s.marketplace, sellerSku },
+        update: data,
+      });
+      ids.push(saved.id);
+    }
+    if (!ids.length) return { ok: false, reason: "ALREADY_LISTED", ids, alerts: groupAlerts };
+    return { ok: true, ids, alerts: groupAlerts };
+  }
+
+  /**
+   * Approve or reject a proposed listing. Sizes/colours of one product (same parent SKU) are
+   * approved or rejected together. Live listings cannot be changed this way.
+   */
   async setProposalState(id: string, state: "APPROVED" | "REJECTED" | "PROPOSED") {
     const l = await db.amazonListing.findUniqueOrThrow({ where: { id } });
     if (l.state === AmazonListingState.LIVE) throw new Error("LISTING_ALREADY_LIVE");
     if (state === "APPROVED" && !isCjSku(l.cjSku)) throw new Error("CJ_SKU_MISSING");
+    if (l.parentSku) {
+      await db.amazonListing.updateMany({
+        where: {
+          marketplace: l.marketplace,
+          parentSku: l.parentSku,
+          state: { not: AmazonListingState.LIVE },
+        },
+        data: { state },
+      });
+      return { ...l, state };
+    }
     return db.amazonListing.update({ where: { id }, data: { state } });
   }
 
@@ -284,6 +396,11 @@ export class AmazonService {
           bullets: r.bullets,
           description: r.description,
           imageUrls: r.imageUrls,
+          parentSku: r.parentSku,
+          parentTitle: r.parentTitle,
+          variationTheme: r.variationTheme,
+          sizeName: r.sizeName,
+          colorName: r.colorName,
         })),
     );
   }

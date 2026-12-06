@@ -632,6 +632,15 @@ export async function sync() {
         console.error("Refreshing website carousel stock failed", e);
       }
     }
+    // Size charts from CJ for products with several sizes (product pages and Amazon listings).
+    // SIZE_CHARTS=false turns it off. Help: docs/VARIANTS.md ("Size charts")
+    if (process.env.SIZE_CHARTS !== "false") {
+      try {
+        await syncSizeCharts(cj);
+      } catch (e) {
+        console.error("Size charts failed", e);
+      }
+    }
     // Love and Care (Amazon US): draft Added Products and shopdress/chambelli products not listed
     // yet (US-warehouse stock only). Help: docs/CJ-SITE-MAP.md
     try {

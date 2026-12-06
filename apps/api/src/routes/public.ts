@@ -289,6 +289,8 @@ export async function publicRoutes(app: FastifyInstance) {
         description: product.description,
         imageUrl: product.imageUrl,
         category: product.category,
+        // CJ size chart ({ base, params, rows }) for the "Size chart" table; null when CJ has none.
+        sizeChart: product.sizeChart ?? null,
       },
       variants: variants.map((v) => ({
         id: v.id,
