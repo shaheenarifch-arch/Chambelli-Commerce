@@ -14,8 +14,14 @@ vi.mock("@chambelli/database", () => ({
   ProductStatus: { ACTIVE: "ACTIVE" },
 }));
 
-const { resolveDepartment, getCatalog, clearCatalogCache, loadDepartmentMap } =
-  await import("../apps/api/src/catalog.js");
+const {
+  resolveDepartment,
+  getCatalog,
+  clearCatalogCache,
+  loadDepartmentMap,
+  refreshCatalog,
+  warmCatalogs,
+} = await import("../apps/api/src/catalog.js");
 
 const deptMap = JSON.parse(readFileSync("config/departments.json", "utf8"));
 const siteMap = JSON.parse(readFileSync("config/cj-site-map.json", "utf8"));
@@ -201,5 +207,59 @@ describe("getCatalog", () => {
   it("loads the department map from config", async () => {
     const m = await loadDepartmentMap();
     expect(m.departments.length).toBe(15);
+  });
+});
+
+describe("catalog cache: no shopper waits for a rebuild", () => {
+  beforeEach(() => {
+    vi.useRealTimers();
+    clearCatalogCache();
+    rows.length = 0;
+    liveSaleRow = null;
+    db.productAssignment.findMany.mockClear();
+  });
+
+  it("serves an old copy at once and rebuilds it in the background", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    rows.push(row("a", "shopdress", { score: 1 }));
+    const first = await getCatalog("us");
+    vi.setSystemTime(Date.now() + 11 * 60 * 1000); // older than 10 minutes
+    rows.push(row("b", "shopdress", { score: 2 }));
+    const stale = await getCatalog("us");
+    expect(stale).toBe(first); // the old copy, straight away
+    await refreshCatalog("us"); // let the background build finish
+    expect(db.productAssignment.findMany).toHaveBeenCalledTimes(2); // only one rebuild ran
+    const fresh = await getCatalog("us");
+    expect(fresh.products.map((p) => p.id)).toEqual(["b", "a"]);
+    vi.useRealTimers();
+  });
+
+  it("runs only one build per market when many shoppers arrive together", async () => {
+    rows.push(row("a", "shopdress"));
+    const all = await Promise.all([getCatalog("ca"), getCatalog("ca"), getCatalog("ca")]);
+    expect(db.productAssignment.findMany).toHaveBeenCalledTimes(1);
+    expect(all[0]).toBe(all[2]);
+  });
+
+  it("keeps the old copy when a background rebuild fails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    rows.push(row("a", "shopdress"));
+    const first = await getCatalog("us");
+    vi.setSystemTime(Date.now() + 11 * 60 * 1000);
+    db.productAssignment.findMany.mockRejectedValueOnce(new Error("db down"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await getCatalog("us")).toBe(first);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it("warms every market", async () => {
+    await warmCatalogs();
+    const markets = db.productAssignment.findMany.mock.calls.map(
+      (c) => (c[0] as { where: { website: { market: string } } }).where.website.market,
+    );
+    expect(markets.sort()).toEqual(["CA", "DE", "UK", "US"]);
   });
 });
