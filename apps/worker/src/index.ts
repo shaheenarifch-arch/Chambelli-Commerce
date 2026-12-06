@@ -20,6 +20,7 @@ import { surveyDue, surveyWarehouses } from "./survey.js";
 import { applySale, runSales } from "@chambelli/pricing";
 import { checkAmazonListings } from "./amazon.js";
 import { cjClient, cjReady, renewCjToken } from "./cj.js";
+import { runOrderEmails } from "./shipments.js";
 import {
   ADDED_TAG,
   publishAddedProducts,
@@ -704,6 +705,9 @@ cron.schedule("0 4 * * *", () => void sync());
 cron.schedule("15 3 * * *", () => void renewCjToken());
 // Amazon US/CA/MX: re-check CJ stock and cost for live listings once a day, after the sync.
 cron.schedule("30 4 * * *", () => void checkAmazonListings());
+// Customer order emails: CJ tracking -> "shipped" / "delivered" emails, every 12 hours
+// (05:45 and 17:45 UTC, i.e. 12:45 am / 12:45 pm Boston). Help: docs/ORDER-EMAILS.md
+cron.schedule("45 5,17 * * *", () => void runOrderEmails());
 // Store sale: start/end on time and keep sale prices on (every hour at :05).
 cron.schedule("5 * * * *", () => void checkSales());
 void checkSales();

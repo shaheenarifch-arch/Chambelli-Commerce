@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { StripePayments } from "@chambelli/payments";
 import { OrderService } from "@chambelli/orders";
+import { notifyOrder } from "@chambelli/notifications";
 import { config } from "../config.js";
 import { paypalClient } from "../commerceRoutes.js";
 
@@ -29,6 +30,8 @@ export async function webhookRoutes(app: FastifyInstance) {
     if (outcome.kind === "succeeded") {
       const result = await orders.finalizePayment(outcome.orderId);
       req.log.info({ result }, "stripe payment finalized");
+      // Order-confirmation email (sent once; never holds up the webhook). Help: docs/ORDER-EMAILS.md
+      if (result.status === "PAID") void notifyOrder(result.orderId, "confirmation");
     }
     return { received: true };
   });
@@ -51,6 +54,8 @@ export async function webhookRoutes(app: FastifyInstance) {
     if (outcome.kind === "succeeded") {
       const result = await orders.finalizePayment(outcome.orderId);
       req.log.info({ result }, "paypal payment finalized");
+      // Order-confirmation email (sent once; never holds up the webhook). Help: docs/ORDER-EMAILS.md
+      if (result.status === "PAID") void notifyOrder(result.orderId, "confirmation");
     }
     return { received: true };
   });

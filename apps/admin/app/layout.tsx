@@ -17,6 +17,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <strong>Chambelli Commerce Hub</strong>
             <nav className="topnav">
               <Link href="/">Overview</Link>
+              <Link href="/orders">Website orders</Link>
               <Link href="/amazon">Amazon US · CA · MX</Link>
               <Link href="/carousels">Website carousels</Link>
               <Link href="/sale">Christmas sale</Link>
