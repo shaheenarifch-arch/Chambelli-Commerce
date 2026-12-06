@@ -73,6 +73,9 @@ importers:
       '@chambelli/feeds':
         specifier: workspace:*
         version: link:../../packages/feeds
+      '@chambelli/notifications':
+        specifier: workspace:*
+        version: link:../../packages/notifications
       '@chambelli/orders':
         specifier: workspace:*
         version: link:../../packages/orders
@@ -143,6 +146,9 @@ importers:
       '@chambelli/inventory':
         specifier: workspace:*
         version: link:../../packages/inventory
+      '@chambelli/notifications':
+        specifier: workspace:*
+        version: link:../../packages/notifications
       '@chambelli/pricing':
         specifier: workspace:*
         version: link:../../packages/pricing
@@ -282,6 +288,19 @@ importers:
 
   packages/inventory:
     dependencies:
+      '@chambelli/database':
+        specifier: workspace:*
+        version: link:../database
+    devDependencies:
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/notifications:
+    dependencies:
+      '@chambelli/cj':
+        specifier: workspace:*
+        version: link:../cj
       '@chambelli/database':
         specifier: workspace:*
         version: link:../database

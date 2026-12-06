@@ -8,6 +8,7 @@ import { AnalyticsService } from "@chambelli/analytics";
 import { config } from "../config.js";
 import { CATALOG_MARKETS, getCatalog, type CatalogMarketKey } from "../catalog.js";
 import { relatedProducts } from "../related.js";
+import { liveSale } from "@chambelli/pricing";
 
 const widgetPath = new URL("../../public/widget.js", import.meta.url);
 let widgetSource: string | null = null;
@@ -140,6 +141,16 @@ export async function publicRoutes(app: FastifyInstance) {
     const out = await getCatalog(market);
     reply.header("Cache-Control", "public, max-age=300, s-maxage=600");
     return out;
+  });
+
+  /**
+   * Store sale running now (US: shopdress.us and chambelli.com/us), for a site banner.
+   * Returns { sale: null } when no sale is on. Help: docs/CHRISTMAS-SALE.md
+   */
+  app.get("/v1/sale", async (_req, reply) => {
+    const sale = await liveSale();
+    reply.header("Cache-Control", "public, max-age=300");
+    return { sale: sale ? { name: sale.name, endsAt: sale.endsAt.toISOString() } : null };
   });
 
   app.post(

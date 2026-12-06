@@ -86,6 +86,7 @@ model Product {
   assignments      ProductAssignment[]
   score            ProductScore?
   events           AnalyticsEvent[]
+  saleItems        SaleItem[]
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
 
@@ -379,6 +380,10 @@ model Order {
   items             OrderItem[]
   payments          Payment[]
   fulfillments      Fulfillment[]
+  /// When each customer email went out (null = not sent). Help: docs/ORDER-EMAILS.md
+  confirmationEmailAt DateTime?
+  shippedEmailAt      DateTime?
+  deliveredEmailAt    DateTime?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
@@ -552,4 +557,40 @@ model AmazonOrder {
   updatedAt     DateTime          @updatedAt
 
   @@index([marketplace, status])
+}
+
+/// Store sale (Christmas 2026): picked products sell at a lower margin (marginPercent) until
+/// endsAt, with the regular price shown crossed out. US (USD) prices on shopdress.us and
+/// chambelli.com/us only. Help: docs/CHRISTMAS-SALE.md
+model Sale {
+  id            String     @id @default(uuid())
+  slug          String     @unique
+  name          String
+  /// Your share of the sale price, in percent (regular prices use 30).
+  marginPercent Decimal    @default(15) @db.Decimal(5, 2)
+  /// Set when you press Start on the hub; prices change only while live.
+  live          Boolean    @default(false)
+  startsAt      DateTime?
+  endsAt        DateTime
+  /// When the worker put every price back.
+  endedAt       DateTime?
+  items         SaleItem[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model SaleItem {
+  id        String   @id @default(uuid())
+  saleId    String
+  productId String
+  /// Which gift group picked it (jewelry, beauty, home, kids, winter, more).
+  group     String   @default("more")
+  /// Untick on the hub to keep a product out of the sale.
+  included  Boolean  @default(true)
+  sale      Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([saleId, productId])
+  @@index([productId])
 }

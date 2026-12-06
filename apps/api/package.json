@@ -26,7 +26,8 @@
     "@chambelli/reporting": "workspace:*",
     "@chambelli/pricing": "workspace:*",
     "@chambelli/amazon": "workspace:*",
-    "@chambelli/cj": "workspace:*"
+    "@chambelli/cj": "workspace:*",
+    "@chambelli/notifications": "workspace:*"
   },
   "devDependencies": {
     "tsx": "^4.19.2",

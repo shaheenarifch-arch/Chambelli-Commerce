@@ -6,6 +6,8 @@ export * from "./canada.js";
 export * from "./uk.js";
 export * from "./de.js";
 export * from "./options.js";
+export * from "./sale.js";
+export * from "./sale-db.js";
 
 export class PricingService {
   async calculate(cost: number, shipping: number, category: string, supplierType: SupplierType) {

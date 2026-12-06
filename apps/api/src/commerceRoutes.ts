@@ -6,6 +6,7 @@ import { OrderService } from "@chambelli/orders";
 import { PromotionService } from "@chambelli/promotions";
 import { StripePayments, PayPalPayments } from "@chambelli/payments";
 import { ReturnService } from "@chambelli/returns";
+import { notifyOrder } from "@chambelli/notifications";
 import {
   canadaTaxRate,
   normalizePostalCode,
@@ -228,6 +229,8 @@ export async function commerceRoutes(app: FastifyInstance) {
     if (outcome.kind !== "succeeded")
       return reply.code(402).send({ error: "PAYMENT_NOT_COMPLETED" });
     const result = await orders.finalizePayment(outcome.orderId);
+    // Order-confirmation email (sent once). Help: docs/ORDER-EMAILS.md
+    if (result.status === "PAID") void notifyOrder(result.orderId, "confirmation");
     return { orderId: outcome.orderId, status: result.status };
   });
 

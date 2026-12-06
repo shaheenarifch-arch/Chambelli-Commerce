@@ -4,16 +4,24 @@ import { readFileSync } from "node:fs";
 process.env.REDIS_URL = "";
 
 const rows: unknown[] = [];
+let liveSaleRow: unknown = null;
 const db = {
   productAssignment: { findMany: vi.fn(async () => rows) },
+  sale: { findFirst: vi.fn(async () => liveSaleRow) },
 };
 vi.mock("@chambelli/database", () => ({
   db,
   ProductStatus: { ACTIVE: "ACTIVE" },
 }));
 
-const { resolveDepartment, getCatalog, clearCatalogCache, loadDepartmentMap } =
-  await import("../apps/api/src/catalog.js");
+const {
+  resolveDepartment,
+  getCatalog,
+  clearCatalogCache,
+  loadDepartmentMap,
+  refreshCatalog,
+  warmCatalogs,
+} = await import("../apps/api/src/catalog.js");
 
 const deptMap = JSON.parse(readFileSync("config/departments.json", "utf8"));
 const siteMap = JSON.parse(readFileSync("config/cj-site-map.json", "utf8"));
@@ -97,7 +105,13 @@ describe("resolveDepartment", () => {
 const row = (
   productId: string,
   site: string,
-  opts: { category?: string; price?: number; score?: number; title?: string } = {},
+  opts: {
+    category?: string;
+    price?: number;
+    compareAtPrice?: number;
+    score?: number;
+    title?: string;
+  } = {},
 ) => ({
   productId,
   website: { slug: site },
@@ -107,7 +121,13 @@ const row = (
     title: opts.title ?? `Product ${productId}`,
     imageUrl: `https://cf.cjdropshipping.com/${productId}.jpg`,
     category: opts.category ?? "uncategorized",
-    variants: [{ price: opts.price ?? 19.99, compareAtPrice: null, currency: "USD" }],
+    variants: [
+      {
+        price: opts.price ?? 19.99,
+        compareAtPrice: opts.compareAtPrice ?? null,
+        currency: "USD",
+      },
+    ],
     score: { finalScore: opts.score ?? 0 },
   },
 });
@@ -116,6 +136,7 @@ describe("getCatalog", () => {
   beforeEach(() => {
     clearCatalogCache();
     rows.length = 0;
+    liveSaleRow = null;
     db.productAssignment.findMany.mockClear();
   });
 
@@ -141,6 +162,33 @@ describe("getCatalog", () => {
     expect(cat.departments).toHaveLength(15);
   });
 
+  it("puts sale products in a Christmas Sale department, listed first, while a sale runs", async () => {
+    liveSaleRow = { name: "Christmas Sale", endsAt: new Date("2027-01-02T04:59:59Z") };
+    rows.push(
+      row("s", "shopdress", { price: 17.99, compareAtPrice: 21.99, score: 2 }),
+      row("r", "shopdress", { price: 21.99, score: 1 }),
+    );
+    const cat = await getCatalog("us");
+    expect(cat.departments[0]).toEqual({
+      slug: "christmas-sale",
+      name: "🎄 Christmas Sale",
+      count: 1,
+    });
+    expect(cat.products.find((p) => p.id === "s")!.department).toBe("christmas-sale");
+    // Still sold through its usual site, and the other product stays in Fashion.
+    expect(cat.products.find((p) => p.id === "s")!.site).toBe("shopdress");
+    expect(cat.products.find((p) => p.id === "r")!.department).toBe("fashion");
+    expect(cat.sale).toEqual({ name: "Christmas Sale", endsAt: "2027-01-02T04:59:59.000Z" });
+  });
+
+  it("shows no sale department and no banner when no sale runs", async () => {
+    rows.push(row("s", "shopdress", { price: 17.99, compareAtPrice: 21.99 }));
+    const cat = await getCatalog("us");
+    expect(cat.departments.some((d) => d.slug === "christmas-sale")).toBe(false);
+    expect(cat.products[0]!.department).toBe("fashion");
+    expect(cat.sale).toBeNull();
+  });
+
   it("asks the database for the market's own currency and market", async () => {
     await getCatalog("eu");
     const arg = db.productAssignment.findMany.mock.calls[0]![0] as {
@@ -159,5 +207,59 @@ describe("getCatalog", () => {
   it("loads the department map from config", async () => {
     const m = await loadDepartmentMap();
     expect(m.departments.length).toBe(15);
+  });
+});
+
+describe("catalog cache: no shopper waits for a rebuild", () => {
+  beforeEach(() => {
+    vi.useRealTimers();
+    clearCatalogCache();
+    rows.length = 0;
+    liveSaleRow = null;
+    db.productAssignment.findMany.mockClear();
+  });
+
+  it("serves an old copy at once and rebuilds it in the background", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    rows.push(row("a", "shopdress", { score: 1 }));
+    const first = await getCatalog("us");
+    vi.setSystemTime(Date.now() + 11 * 60 * 1000); // older than 10 minutes
+    rows.push(row("b", "shopdress", { score: 2 }));
+    const stale = await getCatalog("us");
+    expect(stale).toBe(first); // the old copy, straight away
+    await refreshCatalog("us"); // let the background build finish
+    expect(db.productAssignment.findMany).toHaveBeenCalledTimes(2); // only one rebuild ran
+    const fresh = await getCatalog("us");
+    expect(fresh.products.map((p) => p.id)).toEqual(["b", "a"]);
+    vi.useRealTimers();
+  });
+
+  it("runs only one build per market when many shoppers arrive together", async () => {
+    rows.push(row("a", "shopdress"));
+    const all = await Promise.all([getCatalog("ca"), getCatalog("ca"), getCatalog("ca")]);
+    expect(db.productAssignment.findMany).toHaveBeenCalledTimes(1);
+    expect(all[0]).toBe(all[2]);
+  });
+
+  it("keeps the old copy when a background rebuild fails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    rows.push(row("a", "shopdress"));
+    const first = await getCatalog("us");
+    vi.setSystemTime(Date.now() + 11 * 60 * 1000);
+    db.productAssignment.findMany.mockRejectedValueOnce(new Error("db down"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await getCatalog("us")).toBe(first);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it("warms every market", async () => {
+    await warmCatalogs();
+    const markets = db.productAssignment.findMany.mock.calls.map(
+      (c) => (c[0] as { where: { website: { market: string } } }).where.website.market,
+    );
+    expect(markets.sort()).toEqual(["CA", "DE", "UK", "US"]);
   });
 });
