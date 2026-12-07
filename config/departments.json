@@ -5,7 +5,7 @@
     {
       "slug": "fashion",
       "name": "Fashion: Women, Men & Kids",
-      "sites": ["shopdress", "womenstyle", "curated4her", "neededmen", "eu-fashion"],
+      "sites": ["shopdress", "womenstyle", "curated4her", "neededmen", "eu-fashion", "uk-fashion"],
       "categories": ["Women's Clothing", "Men's Clothing", "Bags & Shoes", "Toys, Kids & Babies"],
       "marketKeywords": {
         "DE": [
@@ -25,7 +25,7 @@
     {
       "slug": "hair-beauty",
       "name": "Hair & Beauty",
-      "sites": ["hairstyle", "glowsculpt", "eu-beauty"],
+      "sites": ["hairstyle", "glowsculpt", "eu-beauty", "uk-beauty"],
       "categories": ["Health, Beauty & Hair"],
       "marketKeywords": {
         "DE": [
@@ -46,13 +46,13 @@
     {
       "slug": "jewelry-eyewear",
       "name": "Jewelry, Watches & Eyewear",
-      "sites": ["jewllery", "lensloop"],
+      "sites": ["jewllery", "lensloop", "uk-jewelry"],
       "categories": ["Jewelry & Watches"]
     },
     {
       "slug": "health",
       "name": "Health, Medical & Wellness",
-      "sites": ["medicalsupplie", "homewellnessdeals", "eu-health"],
+      "sites": ["medicalsupplie", "homewellnessdeals", "eu-health", "uk-health"],
       "categories": [],
       "marketKeywords": {
         "DE": ["massage gun", "massager", "blood pressure", "posture corrector"]
@@ -61,13 +61,13 @@
     {
       "slug": "home",
       "name": "Home, Kitchen & Furniture",
-      "sites": ["buybeststore", "desimarkets"],
+      "sites": ["buybeststore", "desimarkets", "uk-home"],
       "categories": ["Home, Garden & Furniture", "Home Improvement"]
     },
     {
       "slug": "bed-bath",
       "name": "Bed & Bath",
-      "sites": ["bedbathbuy", "eu-bedbath"],
+      "sites": ["bedbathbuy", "eu-bedbath", "uk-bedbath"],
       "categories": [],
       "marketKeywords": {
         "DE": ["duvet", "bed sheet", "bath towel", "shower curtain", "bath mat"]
@@ -76,13 +76,13 @@
     {
       "slug": "flowers-decor",
       "name": "Flowers, Roses & Decor",
-      "sites": ["flowerofheaven", "eu-decor"],
+      "sites": ["flowerofheaven", "eu-decor", "uk-decor"],
       "categories": []
     },
     {
       "slug": "outdoor",
       "name": "Outdoor, Camping & Sports",
-      "sites": ["outdoorsports", "outdoorhaulers", "eu-outdoor"],
+      "sites": ["outdoorsports", "outdoorhaulers", "eu-outdoor", "uk-outdoor"],
       "categories": ["Sports & Outdoors"],
       "marketKeywords": {
         "DE": [
@@ -105,7 +105,7 @@
     {
       "slug": "auto",
       "name": "Auto & Car Accessories",
-      "sites": ["drivezone", "eu-auto"],
+      "sites": ["drivezone", "eu-auto", "uk-auto"],
       "categories": [],
       "marketKeywords": {
         "DE": ["dash cam", "car vacuum", "car seat cover", "tire inflator", "jump starter"]
@@ -123,7 +123,7 @@
     {
       "slug": "pets",
       "name": "Pets",
-      "sites": ["petscoolstuff", "eu-pets"],
+      "sites": ["petscoolstuff", "eu-pets", "uk-pets"],
       "categories": ["Pet Supplies"],
       "marketKeywords": {
         "DE": ["dog", "puppy", "cat toy", "cat litter", "cat tree", "pet"]
@@ -132,7 +132,7 @@
     {
       "slug": "safety",
       "name": "Safety & Security",
-      "sites": ["firearmsafety", "eu-safety"],
+      "sites": ["firearmsafety", "eu-safety", "uk-safety"],
       "categories": [],
       "marketKeywords": {
         "DE": ["security camera", "smart lock", "smoke detector", "safe box"]
@@ -164,7 +164,7 @@
     {
       "slug": "costumes-party",
       "name": "Costumes, Party & Seasonal",
-      "sites": ["costumescout", "eu-party"],
+      "sites": ["costumescout", "eu-party", "uk-party"],
       "categories": [],
       "marketKeywords": {
         "DE": ["costume", "halloween", "christmas", "balloons", "cosplay"]

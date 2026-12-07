@@ -228,18 +228,30 @@ async function linkSites(map: SiteMap) {
     const uk = market !== "US"; // a European warehouse market (UK or Germany)
     const marketTag = market === "DE" ? "de" : "uk";
     const currency = market === "UK" ? "GBP" : market === "DE" ? "EUR" : "USD";
-    const site = await db.website.upsert({
-      where: { slug: s.slug },
-      update: { market, currency },
-      create: {
-        name: s.name,
-        slug: s.slug,
-        domain: s.domain,
-        category: s.cjCategories[0] ?? "general",
-        market,
-        currency,
-      },
-    });
+    // One bad site-map entry must not stop the linking of every site after it (Dec 2026: the
+    // eu-… sources all used the domain chambelli.com, which is unique, so creating them failed and
+    // every site later in the map went unlinked). Help: docs/CJ-SITE-MAP.md
+    const site = await db.website
+      .upsert({
+        where: { slug: s.slug },
+        update: { market, currency },
+        create: {
+          name: s.name,
+          slug: s.slug,
+          domain: s.domain,
+          category: s.cjCategories[0] ?? "general",
+          market,
+          currency,
+        },
+      })
+      .catch((e: unknown) => {
+        console.error(
+          `${s.slug}: could not create its website record, skipped (domain "${s.domain}" must be unique):`,
+          e instanceof Error ? e.message : e,
+        );
+        return null;
+      });
+    if (!site) continue;
     // Take products whose title has one of this site's titleExclude words off its carousel, so a
     // word added to the site map also clears products linked before (e.g. a skincare fridge on
     // a car site). They show as "removed" on the hub. Help: docs/CJ-SITE-MAP.md
@@ -632,6 +644,37 @@ export async function sync() {
         console.error("Refreshing website carousel stock failed", e);
       }
     }
+    // Canada, UK and Germany chapters run before size charts and Amazon drafts (Dec 2026): CJ gives
+    // a daily allowance of API points, and when these ran last the UK pass failed with
+    // "Insufficient API points" and the Germany pass with HTTP 429, so those shops got no new stock.
+    // Canada chapter: only when CJ_SYNC_CANADA=true.
+    if (process.env.CJ_SYNC_CANADA === "true") await syncCanada(cj);
+    // UK chapter: GB-warehouse stock priced in GBP, only when CJ_SYNC_UK=true. Help: docs/UK.md
+    if (process.env.CJ_SYNC_UK === "true") {
+      const ukMap = await loadSiteMap();
+      await syncUk(cj, ukMap);
+      // Link what the UK pass just found now, not at the next daily run.
+      if (ukMap) {
+        try {
+          await linkSites(ukMap);
+        } catch (e) {
+          console.error("Linking UK products to sites failed", e);
+        }
+      }
+    }
+    // Germany chapter: DE-warehouse stock priced in EUR, only when CJ_SYNC_DE=true. Help: docs/DE.md
+    if (process.env.CJ_SYNC_DE === "true") {
+      const deMap = await loadSiteMap();
+      await syncDe(cj, deMap);
+      // Link what the Germany pass just found now, not at the next daily run.
+      if (deMap) {
+        try {
+          await linkSites(deMap);
+        } catch (e) {
+          console.error("Linking Germany products to sites failed", e);
+        }
+      }
+    }
     // Size charts from CJ for products with several sizes (product pages and Amazon listings).
     // SIZE_CHARTS=false turns it off. Help: docs/VARIANTS.md ("Size charts")
     if (process.env.SIZE_CHARTS !== "false") {
@@ -647,23 +690,6 @@ export async function sync() {
       await draftAddedForAmazon(cj);
     } catch (e) {
       console.error("Drafting Added Products for Amazon failed", e);
-    }
-    // Canada chapter: runs after the main sync, only when CJ_SYNC_CANADA=true.
-    if (process.env.CJ_SYNC_CANADA === "true") await syncCanada(cj);
-    // UK chapter: GB-warehouse stock priced in GBP, only when CJ_SYNC_UK=true. Help: docs/UK.md
-    if (process.env.CJ_SYNC_UK === "true") await syncUk(cj);
-    // Germany chapter: DE-warehouse stock priced in EUR, only when CJ_SYNC_DE=true. Help: docs/DE.md
-    if (process.env.CJ_SYNC_DE === "true") {
-      const deMap = await loadSiteMap();
-      await syncDe(cj, deMap);
-      // Link what the Germany pass just found now, not at the next 6-hourly run.
-      if (deMap) {
-        try {
-          await linkSites(deMap);
-        } catch (e) {
-          console.error("Linking Germany products to sites failed", e);
-        }
-      }
     }
     // Every CJ colour/size as its own variant in each market, last so it sees today's
     // prices and sites. Off unless CJ_SYNC_OPTIONS=true: it overlaps the US sizes/colours import

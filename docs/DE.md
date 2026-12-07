@@ -62,7 +62,7 @@ Germany websites only cover jewellery and home goods, so the site map also has o
 department (`eu-fashion`, `eu-beauty`, `eu-health`, `eu-bedbath`, `eu-decor`, `eu-outdoor`, `eu-auto`,
 `eu-travel`, `eu-pets`, `eu-safety`, `eu-electronics`, `eu-party`). Each searches CJ's German
 warehouse for its own `terms`, keeps titles that match its `titleMatch` words and links up to 50
-products. They have no website of their own (domain `chambelli.com`); `config/departments.json`
+products. They have no website of their own; each source's domain is its chambelli.com department page (e.g. `chambelli.com/eu/d/pets`), because every site needs its own domain (Dec 2026: the shared domain `chambelli.com` stopped them from being created); `config/departments.json`
 lists each under its department.
 
 - Junk is kept out with `titleExclude` (words like manufacturer, wholesale, factory, DIY parts).
