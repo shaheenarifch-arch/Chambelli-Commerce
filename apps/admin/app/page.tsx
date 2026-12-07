@@ -29,8 +29,31 @@ type Overview = {
   products: Record<string, number>;
   activeWebsites: number;
   events: Record<string, number>;
-  lastSync: { status: string; processed: number; failures: number; startedAt: string } | null;
+  lastSync: {
+    type?: string;
+    status: string;
+    processed: number;
+    failures: number;
+    startedAt: string;
+    details?: { message?: string; errors?: Array<{ message?: string }> } | null;
+  } | null;
 };
+
+/** Plain names for sync job types (the last job of any type is shown). */
+const SYNC_NAMES: Record<string, string> = {
+  CJ_PRODUCTS: "Main CJ sync (US)",
+  CJ_PRODUCTS_UK: "UK pass",
+  CJ_PRODUCTS_DE: "Germany pass",
+  CJ_PRODUCTS_CA: "Canada pass",
+  CJ_WAREHOUSE_SURVEY: "Warehouse survey",
+};
+
+/** Why the last sync failed, if it says (e.g. CJ "Insufficient API points"). Help: docs/DEPLOY.md */
+function syncProblem(sync: NonNullable<Overview["lastSync"]>): string | null {
+  const d = sync.details;
+  const msg = d?.message ?? d?.errors?.find((e) => e.message)?.message;
+  return msg ? String(msg).slice(0, 240) : null;
+}
 
 async function get<T>(path: string): Promise<{ data: T | null; error: string | null }> {
   try {
@@ -173,6 +196,12 @@ export default async function Page() {
             <h2>CJ product sync</h2>
             {o?.lastSync ? (
               <div className="rows">
+                {o.lastSync.type ? (
+                  <div className="row">
+                    <span>Job</span>
+                    <span>{SYNC_NAMES[o.lastSync.type] ?? o.lastSync.type.replace(/_/g, " ")}</span>
+                  </div>
+                ) : null}
                 <div className="row">
                   <span>Status</span>
                   <span className={`pill ${o.lastSync.status}`}>
@@ -191,6 +220,11 @@ export default async function Page() {
                   <span>Started</span>
                   <span>{new Date(o.lastSync.startedAt).toLocaleString()}</span>
                 </div>
+                {syncProblem(o.lastSync) ? (
+                  <p className="stat-note" style={{ marginTop: 8 }}>
+                    Problem: {syncProblem(o.lastSync)}
+                  </p>
+                ) : null}
               </div>
             ) : (
               <p className="empty">No sync has run yet.</p>

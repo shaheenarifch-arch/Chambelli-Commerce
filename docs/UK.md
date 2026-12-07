@@ -40,6 +40,21 @@ In `config/cj-site-map.json`, give a site `"market": "UK"`. The next sync then:
 waiting. If you see "set USD_TO_GBP_RATE and UK_SHIPPING_ESTIMATE_GBP", add those to the server env
 first. CJ allows about one request per second, so approve **one site at a time**.
 
+### chambelli.com/uk departments
+
+The two UK websites only cover electronics, fitness and travel, so (Dec 2026) the site map also has one UK
+source per department (`uk-fashion`, `uk-beauty`, `uk-jewelry`, `uk-health`, `uk-home`, `uk-bedbath`,
+`uk-decor`, `uk-outdoor`, `uk-auto`, `uk-pets`, `uk-safety`, `uk-party`), built like the
+[chambelli.com/eu departments](DE.md). After the general UK list, the UK pass searches CJ's UK warehouse
+for each source's `terms` (and the two UK websites' terms), keeps titles that match its `titleMatch`
+words and links up to 50 products each. Junk and US, EU or AU plugs are kept out with `titleExclude`.
+
+- Each source's `domain` is its chambelli.com department page (e.g. `chambelli.com/uk/d/pets`), because
+  every site needs its own domain.
+- New products are drafts: approve each `uk-…` source on the hub's Carousels page, one at a time.
+- The UK and Germany passes now run before size charts and Amazon drafts, so they get CJ's daily API
+  points first (they had been failing with "Insufficient API points").
+
 ## 3. Checkout in GBP (Chambelli's own, not Fashtronix Hub)
 
 UK sites check out through Chambelli's own API (`/v1/cart/items`, `/v1/checkout`), charged in **GBP**
