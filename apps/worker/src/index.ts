@@ -16,6 +16,7 @@ import { syncCanada } from "./canada.js";
 import { syncUk } from "./uk.js";
 import { syncDe } from "./de.js";
 import { syncOptions } from "./options.js";
+import { syncSizeCharts } from "./sizecharts.js";
 import { surveyDue, surveyWarehouses } from "./survey.js";
 import { applySale, runSales } from "@chambelli/pricing";
 import { checkAmazonListings } from "./amazon.js";
