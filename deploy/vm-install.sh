@@ -108,7 +108,7 @@ install -d -m 0755 /etc/caddy/conf.d
 cat > "$SNIP" <<EOF
 $DOMAIN {
 	encode gzip
-	@api path /v1/* /widget.js /product.js /us/* /ca /ca/* /uk /uk/* /de /de/* /mx/* /au/* /health /health/*
+	@api path /v1/* /widget.js /product.js /us/* /ca /ca/* /uk /uk/* /de /de/* /mx/* /au/* /my/* /id/* /health /health/*
 	handle @api {
 		reverse_proxy 127.0.0.1:8098
 	}

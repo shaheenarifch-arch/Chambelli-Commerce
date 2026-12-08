@@ -3,15 +3,15 @@ import { CJConnector, parseCJPrice, titleFitsSite, type CJItem, type SiteMap } f
 import {
   chapterPrice,
   chapterSettings,
-  ending99,
   holdPriceChange,
   type WarehouseChapter,
 } from "@chambelli/pricing";
 import { InventoryService } from "@chambelli/inventory";
 
 /**
- * Mexico and Australia chapter sync (Dec 2026), one country at a time: only CJ products with
- * stock in that country's warehouse. Each one gets a variant in the chapter currency
+ * Mexico, Australia, Malaysia and Indonesia chapter sync (Dec 2026), one country at a time: only
+ * CJ products with stock in the chapter's warehouse (its own country; China for Malaysia and
+ * Indonesia, docs/MY-ID.md). Each one gets a variant in the chapter currency
  * ("<sku>-MX" in MXN, "<sku>-AU" in AUD) priced for a 30% margin with local delivery built in,
  * plus GST/IVA when *_TAX_PERCENT is set. New products stay DRAFT until you approve them.
  * Built the same way as the Germany sync (de.ts). Help: docs/MX-AU.md
@@ -30,7 +30,12 @@ export async function syncChapter(
   const COUNTRY = chapter.country;
   const TAG = chapter.tag;
   const SUFFIX = `-${chapter.market}`;
-  const MAX_PAGES = Number(process.env[`CJ_SYNC_${chapter.market}_MAX_PAGES`] ?? 20);
+  // The general list pass suits a country's own warehouse. CJ's China warehouse (Malaysia,
+  // Indonesia) holds over a million products, so there only the department searches run, unless
+  // CJ_SYNC_MY_MAX_PAGES / CJ_SYNC_ID_MAX_PAGES is set. Help: docs/MY-ID.md
+  const MAX_PAGES = Number(
+    process.env[`CJ_SYNC_${chapter.market}_MAX_PAGES`] ?? (chapter.country === "CN" ? 0 : 20),
+  );
   const settings = chapterSettings(chapter, process.env);
   if (!settings) {
     console.log(
@@ -101,7 +106,7 @@ export async function syncChapter(
       },
       update: { supplierPrice: priceUsd, supplierStock: stock, lastSyncAt: new Date() },
     });
-    const price = ending99(priced.price);
+    const price = chapter.shelfPrice(priced.price);
     const values = {
       cost: priced.cost,
       shippingCost: priced.shipping,
@@ -125,7 +130,7 @@ export async function syncChapter(
         price,
         productId: product.id,
         sku: `${sku}${SUFFIX}`,
-        name: `Ships from ${chapter.name}`,
+        name: `Ships from ${chapter.shipsFrom}`,
       },
       update: {
         ...values,

@@ -36,6 +36,9 @@ export const CATALOG_MARKETS = {
   // Dec 2026 chapters (docs/MX-AU.md): empty until their products are approved.
   mx: { market: "MX", currency: "MXN", productPath: "mx" },
   au: { market: "AU", currency: "AUD", productPath: "au" },
+  // Malaysia and Indonesia, from CJ's China warehouse (docs/MY-ID.md).
+  my: { market: "MY", currency: "MYR", productPath: "my" },
+  id: { market: "ID", currency: "IDR", productPath: "id" },
 } as const;
 export type CatalogMarketKey = keyof typeof CATALOG_MARKETS;
 

@@ -21,6 +21,10 @@ const HELP: Record<string, string> = {
     "Mexico source: set USD_TO_MXN_RATE and MX_SHIPPING_ESTIMATE_MXN on the server first (see docs/MX-AU.md).",
   AU_PRICING_NOT_SET:
     "Australia source: set USD_TO_AUD_RATE and AU_SHIPPING_ESTIMATE_AUD on the server first (see docs/MX-AU.md).",
+  MY_PRICING_NOT_SET:
+    "Malaysia source: set USD_TO_MYR_RATE and MY_SHIPPING_ESTIMATE_MYR on the server first (see docs/MY-ID.md).",
+  ID_PRICING_NOT_SET:
+    "Indonesia source: set USD_TO_IDR_RATE and ID_SHIPPING_ESTIMATE_IDR on the server first (see docs/MY-ID.md).",
   CJ_NOT_CONFIGURED: "CJ is not connected on the server (set CJ_API_KEY in /etc/chambelli/env).",
 };
 
@@ -35,7 +39,7 @@ export async function approve(form: FormData) {
   if (!r.data!.started) back(form, "Approval is already running for this site.", true);
   back(
     form,
-    `Approving ${r.data!.count} products: pricing at 30% margin and checking CJ ${{ UK: "UK", DE: "Germany", MX: "Mexico", AU: "Australia" }[String(form.get("market"))] ?? "US"} warehouse stock (about 1 second each). Refresh to see them go live.`,
+    `Approving ${r.data!.count} products: pricing at 30% margin and checking CJ ${{ UK: "UK", DE: "Germany", MX: "Mexico", AU: "Australia", MY: "China (Malaysia)", ID: "China (Indonesia)" }[String(form.get("market"))] ?? "US"} warehouse stock (about 1 second each). Refresh to see them go live.`,
     true,
   );
 }

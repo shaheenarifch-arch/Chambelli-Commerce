@@ -48,7 +48,14 @@ type Row = {
 const usd = (v: string | number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(v));
 /** Shows a price in its own currency (GBP on UK sites, EUR on Germany, MXN Mexico, AUD Australia). */
-const LOCALE: Record<string, string> = { GBP: "en-GB", EUR: "en-DE", MXN: "es-MX", AUD: "en-AU" };
+const LOCALE: Record<string, string> = {
+  GBP: "en-GB",
+  EUR: "en-DE",
+  MXN: "es-MX",
+  AUD: "en-AU",
+  MYR: "en-MY",
+  IDR: "id-ID",
+};
 const money = (v: string | number, currency: string) =>
   new Intl.NumberFormat(LOCALE[currency] ?? "en-US", {
     style: "currency",
@@ -69,12 +76,18 @@ export default async function CarouselsPage({
   const rows = detail.data?.rows ?? [];
   const uk = selected?.market === "UK";
   const de = selected?.market === "DE";
-  // Mexico/Australia department sources (docs/MX-AU.md) work like Germany sites.
+  // Mexico/Australia/Malaysia/Indonesia department sources (docs/MX-AU.md, docs/MY-ID.md) work
+  // like Germany sites. `from` is the CJ warehouse (China for Malaysia and Indonesia).
   const chapter = (
     {
-      MX: { name: "Mexico", flag: "🇲🇽", cur: "MXN" },
-      AU: { name: "Australia", flag: "🇦🇺", cur: "AUD" },
-    } as Record<string, { name: string; flag: string; cur: string } | undefined>
+      MX: { name: "Mexico", flag: "🇲🇽", cur: "MXN", from: "Mexico", doc: "MX-AU" },
+      AU: { name: "Australia", flag: "🇦🇺", cur: "AUD", from: "Australia", doc: "MX-AU" },
+      MY: { name: "Malaysia", flag: "🇲🇾", cur: "MYR", from: "China", doc: "MY-ID" },
+      ID: { name: "Indonesia", flag: "🇮🇩", cur: "IDR", from: "China", doc: "MY-ID" },
+    } as Record<
+      string,
+      { name: string; flag: string; cur: string; from: string; doc: string } | undefined
+    >
   )[selected?.market ?? ""];
   // UK/Germany/Mexico/Australia products are live only once they have an in-stock local price.
   const isLive = (r: Row) =>
@@ -191,14 +204,14 @@ export default async function CarouselsPage({
                 <p className="help">
                   {chapter.flag} <b>{chapter.name} source</b>: <b>Approve</b> prices each product in{" "}
                   {chapter.cur} at your 30% margin with delivery in {chapter.name} (and tax, if set)
-                  built in, checks CJ&apos;s {chapter.name} warehouse stock, and puts it live on
+                  built in, checks CJ&apos;s {chapter.from} warehouse stock, and puts it live on
                   chambelli.com. Products with no stock there stay waiting. Settings:{" "}
                   <a
-                    href="https://github.com/shaheenarifch-arch/Chambelli-Commerce/blob/main/docs/MX-AU.md"
+                    href={`https://github.com/shaheenarifch-arch/Chambelli-Commerce/blob/main/docs/${chapter.doc}.md`}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Mexico &amp; Australia guide
+                    {chapter.name} guide
                   </a>
                   .
                 </p>

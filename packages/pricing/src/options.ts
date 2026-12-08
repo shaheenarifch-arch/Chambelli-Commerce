@@ -90,7 +90,7 @@ export const OPTION_MARKETS: OptionMarket[] = [
       return p ? { cost: p.cost, shipping: p.shipping, price: p.price } : null;
     },
   },
-  // Mexico (MXN) and Australia (AUD) chapters, Dec 2026 (chapters.ts, docs/MX-AU.md).
+  // Mexico (MXN), Australia (AUD), Malaysia (MYR) and Indonesia (IDR) chapters, Dec 2026 (chapters.ts).
   ...CHAPTER_LIST.map((c): OptionMarket => ({
     code: c.market,
     country: c.country,
@@ -99,7 +99,7 @@ export const OPTION_MARKETS: OptionMarket[] = [
     price(costUsd, env) {
       const s = chapterSettings(c, env);
       const p = s ? chapterPrice(costUsd, s) : null;
-      return p ? { cost: p.cost, shipping: p.shipping, price: ending99(p.price) } : null;
+      return p ? { cost: p.cost, shipping: p.shipping, price: c.shelfPrice(p.price) } : null;
     },
   })),
 ];
