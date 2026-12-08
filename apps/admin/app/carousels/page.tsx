@@ -217,7 +217,7 @@ export default async function CarouselsPage({
                 </p>
               ) : (
                 <p className="help">
-                  <b>Approve</b> prices each product at your 30% margin with US shipping built in,
+                  <b>Approve</b> prices each product at your US share (5% until Mar 8, 2027, then 30%) with US shipping built in,
                   checks CJ&apos;s US warehouse stock, and puts it live. Products CJ has no US stock
                   for stay off. Tick products to approve just those, or approve everything waiting
                   (up to {MAX} at a time).
@@ -419,7 +419,8 @@ export default async function CarouselsPage({
           </li>
           <li>
             Prices include CJ US shipping (<code>SITE_US_SHIPPING_COST</code> on the server) and
-            keep at least a 30% margin.
+            keep at least a 30% margin (US: 5% until Mar 8, 2027, the launch offer, then 30%;
+            docs/US-LAUNCH-PRICES.md).
           </li>
         </ul>
       </section>

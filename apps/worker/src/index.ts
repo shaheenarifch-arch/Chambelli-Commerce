@@ -22,6 +22,7 @@ import { surveyDue, surveyWarehouses } from "./survey.js";
 import {
   applySale,
   runSales,
+  applyUsShare,
   CHAPTER_LIST,
   CHAPTER_CURRENCIES,
   chapterFor,
@@ -789,6 +790,9 @@ async function checkSales() {
     const { applied, restored } = await runSales();
     if (applied || restored)
       console.log(`Sale: ${applied} prices put on sale, ${restored} put back to regular`);
+    // US launch offer (5% share until Mar 8, 2027, then 30%): docs/US-LAUNCH-PRICES.md
+    const us = await applyUsShare();
+    if (us) console.log(`US share: ${us} prices set to the current share`);
   } catch (e) {
     console.error("Sale check failed", e);
   }

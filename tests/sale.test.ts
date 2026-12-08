@@ -1,5 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import { giftGroup, pickGifts, regularPrice, salePrices } from "../packages/pricing/src/sale.js";
+
+// The regular share is 30% after the US 5% launch offer (us.ts); these tests run after it.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-04-01T12:00:00Z"));
+});
+afterAll(() => vi.useRealTimers());
 
 describe("salePrices (Christmas sale, 15% share instead of 30%)", () => {
   it("halves the share: $10 cost + $5 shipping goes from $21.99 to $17.99", () => {

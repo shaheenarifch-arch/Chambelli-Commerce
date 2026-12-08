@@ -71,7 +71,21 @@ export async function applySale(onlyProductIds?: string[]): Promise<number> {
   });
   for (const v of variants) {
     const p = salePrices(Number(v.cost), Number(v.shippingCost), margin);
-    if (!p) continue;
+    if (!p) {
+      // Sale price not lower than the regular one (e.g. during the US 5% launch offer, us.ts):
+      // drop the crossed-out price and sell at the regular price.
+      if (v.compareAtPrice !== null && Number(v.cost) > 0) {
+        await db.productVariant.update({
+          where: { id: v.id },
+          data: {
+            price: new Prisma.Decimal(regularPrice(Number(v.cost), Number(v.shippingCost))),
+            compareAtPrice: null,
+          },
+        });
+        changed++;
+      }
+      continue;
+    }
     const cmp = v.compareAtPrice === null ? null : Number(v.compareAtPrice);
     if (same(p.sale, Number(v.price)) && same(p.regular, cmp)) continue;
     await db.productVariant.update({
