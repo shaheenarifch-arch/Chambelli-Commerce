@@ -60,7 +60,9 @@ export default async function SalePage({
         <p className="sub">
           About 50 gifts at a <b>15% share</b> instead of 30%, with the regular price crossed out,
           on <b>shopdress.us</b> and <b>chambelli.com/us</b>. Amazon prices are not touched. The
-          sale ends by itself at the end of Jan 1, 2027 (Boston time).{" "}
+          sale ends by itself at the end of Jan 1, 2027 (Boston time). While the US 5% launch offer
+          runs (until Mar 8, 2027) every US price is already lower than the 15% sale price, so sale
+          products simply sell at the 5% price.{" "}
           <a href={HELP_URL} target="_blank" rel="noreferrer">
             How the sale works
           </a>

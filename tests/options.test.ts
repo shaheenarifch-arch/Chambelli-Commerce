@@ -9,6 +9,12 @@ import { OPTION_MARKETS, optionLabel } from "../packages/pricing/src/options.js"
 import { ukPrice } from "../packages/pricing/src/uk.js";
 import { ending99 } from "../packages/pricing/src/math.js";
 
+// US prices here use the regular 30% share, i.e. after the US 5% launch offer (pricing/us.ts).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-04-01T12:00:00Z"));
+});
+
 /**
  * Options sync (Dec 2026): every CJ colour/size is its own variant in each market, with its own
  * CJ variant id, price and warehouse stock. Help: docs/VARIANTS.md

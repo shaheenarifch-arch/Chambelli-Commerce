@@ -1,4 +1,5 @@
 import { computePrice, ending99 } from "./math.js";
+import { usMarginPercent } from "./us.js";
 
 /**
  * Store sale (Shaheen, Dec 2026: Christmas sale). Picked products sell at a lower share
@@ -11,7 +12,8 @@ import { computePrice, ending99 } from "./math.js";
  * the price the daily sync would set. Help: docs/CHRISTMAS-SALE.md
  */
 
-/** Regular US site share, the same 30% the carousels and the daily CJ sync use. */
+/** Regular US site share after the launch offer. While the 5% offer runs (us.ts) the regular
+ * price is the 5% one, so a 15% sale price is never lower and the offer price wins. */
 export const REGULAR_MARGIN_PERCENT = 30;
 
 /**
@@ -22,7 +24,7 @@ export function salePrices(
   cost: number,
   shipping: number,
   saleMarginPercent: number,
-  regularMarginPercent = REGULAR_MARGIN_PERCENT,
+  regularMarginPercent = usMarginPercent(),
 ): { regular: number; sale: number } | null {
   if (!(cost > 0)) return null;
   const regular = ending99(computePrice(cost, shipping, 0, regularMarginPercent));
@@ -31,8 +33,8 @@ export function salePrices(
 }
 
 /** Regular price for one option (what the sale puts back when it ends). */
-export const regularPrice = (cost: number, shipping: number) =>
-  ending99(computePrice(cost, shipping, 0, REGULAR_MARGIN_PERCENT));
+export const regularPrice = (cost: number, shipping: number, now: Date = new Date()) =>
+  ending99(computePrice(cost, shipping, 0, usMarginPercent(now)));
 
 // ---------------------------------------------------------------- picking gifts
 
