@@ -1,10 +1,31 @@
 import { apiGet } from "../../lib/api";
-import { checkNow, markDelivered, markShipped, resend, saveCjOrder, testEmail } from "./actions";
+import {
+  checkNow,
+  markDelivered,
+  markShipped,
+  resend,
+  saveCjOrder,
+  testEmail,
+  zambeelSent,
+} from "./actions";
 
 export const dynamic = "force-dynamic";
 
 const HELP_URL =
   "https://github.com/shaheenarifch-arch/Chambelli-Commerce/blob/main/docs/ORDER-EMAILS.md";
+const ZAMBEEL_HELP_URL =
+  "https://github.com/shaheenarifch-arch/Chambelli-Commerce/blob/main/docs/SA-AE.md#4-send-orders-to-zambeel";
+
+/** Saudi Arabia / UAE orders waiting for the Zambeel order file (docs/SA-AE.md). */
+type ZambeelSummary = {
+  asOf: string;
+  markets: Array<{
+    market: string;
+    name: string;
+    currency: string;
+    orders: Array<{ id: string; orderNumber: string; total: number; cashOnDelivery: boolean }>;
+  }>;
+};
 
 type Order = {
   id: string;
@@ -68,6 +89,7 @@ export default async function OrdersPage({
   const sp = await searchParams;
   const r = await apiGet<Data>("/v1/admin/orders");
   const d = r.data;
+  const zambeel = await apiGet<ZambeelSummary>("/v1/admin/zambeel/summary");
   const orders = d?.orders ?? [];
 
   return (
@@ -139,6 +161,61 @@ export default async function OrdersPage({
                 Check CJ now
               </button>
             </form>
+          </div>
+        </section>
+      ) : null}
+
+      {zambeel.data ? (
+        <section className="card">
+          <h2>Zambeel orders (Saudi Arabia and UAE)</h2>
+          <p className="help">
+            Chambelli can&apos;t send orders to Zambeel by itself. Download the file, upload it in{" "}
+            <a href="https://portal.myzambeel.com/orders" target="_blank" rel="noreferrer">
+              Zambeel → Orders → Bulk upload orders
+            </a>{" "}
+            and press <b>Send To Zambeel</b> there, then press <b>Mark as sent</b> here so the next
+            file leaves them out. Zambeel calls each customer to confirm.{" "}
+            <a href={ZAMBEEL_HELP_URL} target="_blank" rel="noreferrer">
+              Step-by-step
+            </a>
+          </p>
+          <div className="grid3">
+            {zambeel.data.markets.map((m) => (
+              <div key={m.market} className="card step">
+                <h3>
+                  {m.name}: {m.orders.length} waiting
+                </h3>
+                {m.orders.length ? (
+                  <>
+                    {m.orders.map((o) => (
+                      <div key={o.id} className="stat-note">
+                        {o.orderNumber} · {money(o.total, m.currency)} ·{" "}
+                        {o.cashOnDelivery ? "cash on delivery" : "paid by card"}
+                      </div>
+                    ))}
+                    <p>
+                      <a
+                        className="button"
+                        href={`/orders/zambeel?m=${m.market}&before=${encodeURIComponent(zambeel.data!.asOf)}`}
+                      >
+                        Download Zambeel file
+                      </a>
+                    </p>
+                    <form>
+                      <input type="hidden" name="market" value={m.market} />
+                      {m.orders.map((o) => (
+                        <input key={o.id} type="hidden" name="orderId" value={o.id} />
+                      ))}
+                      <button formAction={zambeelSent} className="secondary small">
+                        Mark these {m.orders.length} as sent to Zambeel
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <p className="empty">Nothing to send.</p>
+                )}
+              </div>
+            ))}
           </div>
         </section>
       ) : null}

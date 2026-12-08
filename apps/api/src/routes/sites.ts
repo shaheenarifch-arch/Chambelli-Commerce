@@ -11,6 +11,8 @@ import {
   chapterPrice,
   chapterSettings,
   CHAPTER_CURRENCIES,
+  gulfFor,
+  GULF_CURRENCIES,
   type WarehouseChapter,
 } from "@chambelli/pricing";
 import { requireAdmin } from "../auth.js";
@@ -24,6 +26,8 @@ import { config } from "../config.js";
  * UK sites (market "UK", docs/UK.md) are priced in GBP from CJ's UK warehouse instead, and
  * Germany sites (market "DE", docs/DE.md) in EUR from CJ's German warehouse, and Mexico/Australia
  * department sources (market "MX"/"AU", docs/MX-AU.md) in MXN/AUD from that country's warehouse.
+ * Saudi Arabia and UAE sources (market "SA"/"AE", docs/SA-AE.md) come from Zambeel, already priced
+ * in SAR/AED by the Zambeel sync: approving only switches them on.
  */
 const PLACEMENT = "article-footer";
 const MARGIN_PERCENT = 30;
@@ -47,7 +51,7 @@ export async function siteRoutes(app: FastifyInstance) {
             status: true,
             variants: {
               where: {
-                currency: { in: ["GBP", "EUR", ...CHAPTER_CURRENCIES] },
+                currency: { in: ["GBP", "EUR", ...CHAPTER_CURRENCIES, ...GULF_CURRENCIES] },
                 active: true,
                 quantity: { gt: 0 },
               },
@@ -63,7 +67,7 @@ export async function siteRoutes(app: FastifyInstance) {
       const isLive = (r: (typeof mine)[number]) =>
         r.active &&
         r.product.status === ProductStatus.ACTIVE &&
-        ((s.market !== "UK" && s.market !== "DE" && !chapterFor(s.market)) ||
+        ((s.market !== "UK" && s.market !== "DE" && !chapterFor(s.market) && !gulfFor(s.market)) ||
           r.product.variants.some((v) => v.currency === s.currency));
       return {
         ...s,
@@ -108,8 +112,19 @@ export async function siteRoutes(app: FastifyInstance) {
     const body = z
       .object({ productIds: z.array(z.string().uuid()).max(50).optional() })
       .parse(req.body ?? {});
-    if (!cjReady()) throw new Error("CJ_NOT_CONFIGURED");
     const site = await db.website.findUniqueOrThrow({ where: { slug } });
+    // Saudi Arabia and UAE (Zambeel, docs/SA-AE.md): no CJ involved, prices come from the sync.
+    if (gulfFor(site.market)) {
+      if (approving.has(site.id)) return reply.code(202).send({ started: false, running: true });
+      approving.add(site.id);
+      try {
+        const count = await approveGulf(site, body.productIds);
+        return reply.code(202).send({ started: true, count });
+      } finally {
+        approving.delete(site.id);
+      }
+    }
+    if (!cjReady()) throw new Error("CJ_NOT_CONFIGURED");
     const uk = site.market === "UK";
     const de = site.market === "DE";
     const chapter = chapterFor(site.market);
@@ -243,6 +258,56 @@ export async function siteRoutes(app: FastifyInstance) {
     });
     return { updated: r.count };
   });
+}
+
+/**
+ * Saudi Arabia / UAE approval (Zambeel): the sync already priced every colour/size in SAR/AED, so
+ * approving takes any price waiting for your OK and makes the product ACTIVE when it has stock
+ * in this currency. Products Zambeel has run out of stay waiting. Help: docs/SA-AE.md
+ */
+async function approveGulf(
+  site: { id: string; currency: string },
+  productIds?: string[],
+): Promise<number> {
+  const rows = await db.productAssignment.findMany({
+    where: {
+      websiteId: site.id,
+      placement: PLACEMENT,
+      active: true,
+      product: {
+        OR: [
+          { status: { not: ProductStatus.ACTIVE } },
+          { variants: { none: { currency: site.currency, active: true, quantity: { gt: 0 } } } },
+        ],
+      },
+      ...(productIds ? { productId: { in: productIds } } : {}),
+    },
+    select: { productId: true },
+    take: 50,
+  });
+  let approved = 0;
+  for (const r of rows) {
+    const variants = await db.productVariant.findMany({
+      where: { productId: r.productId, currency: site.currency, active: true },
+    });
+    if (!variants.some((v) => v.quantity > 0)) continue;
+    for (const v of variants.filter((x) => x.pendingPrice !== null))
+      await db.productVariant.update({
+        where: { id: v.id },
+        data: {
+          price: v.pendingPrice!,
+          pendingPrice: null,
+          pendingPriceAt: null,
+          declinedPrice: null,
+        },
+      });
+    await db.product.update({
+      where: { id: r.productId },
+      data: { status: ProductStatus.ACTIVE },
+    });
+    approved++;
+  }
+  return approved;
 }
 
 type ApprovalRow = {

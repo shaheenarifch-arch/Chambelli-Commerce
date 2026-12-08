@@ -16,6 +16,15 @@ export const config = {
   canada: {
     gstHstRegistered: process.env.CA_GST_HST_REGISTERED === "true",
   },
+  /**
+   * Saudi Arabia and UAE (Zambeel, docs/SA-AE.md). Cash on delivery is on by default (most Gulf
+   * shoppers pay that way). Card payments stay off until GULF_CARD_PAYMENTS=true, after Zambeel
+   * confirms how it bills you for orders the customer already paid by card.
+   */
+  gulf: {
+    cashOnDelivery: process.env.GULF_CASH_ON_DELIVERY !== "false",
+    cardPayments: process.env.GULF_CARD_PAYMENTS === "true",
+  },
   /** CJ Dropshipping: Amazon stock checks and CJ orders, and US stock for website products. */
   cj: {
     accessToken: process.env.CJ_ACCESS_TOKEN ?? "",

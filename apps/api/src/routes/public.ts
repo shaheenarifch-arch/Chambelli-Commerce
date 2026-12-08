@@ -25,7 +25,8 @@ let productScript: string | null = null;
 
 /**
  * Storefront markets with a product page: /us/p/{slug}, /ca/p/{slug}, /uk/p/{slug}, /de/p/{slug},
- * /mx/p/{slug}, /au/p/{slug}, /my/p/{slug} and /id/p/{slug} (docs/MX-AU.md, docs/MY-ID.md).
+ * /mx/p/{slug}, /au/p/{slug}, /my/p/{slug} and /id/p/{slug} (docs/MX-AU.md, docs/MY-ID.md),
+ * /sa/p/{slug} and /ae/p/{slug} (docs/SA-AE.md).
  */
 const MARKETS = {
   us: { market: "US", lang: "en-US", store: "Chambelli" },
@@ -36,6 +37,9 @@ const MARKETS = {
   au: { market: "AU", lang: "en-AU", store: "Chambelli Australia" },
   my: { market: "MY", lang: "en-MY", store: "Chambelli Malaysia" },
   id: { market: "ID", lang: "id-ID", store: "Chambelli Indonesia" },
+  // Saudi Arabia and the UAE, from Zambeel: cash on delivery (docs/SA-AE.md).
+  sa: { market: "SA", lang: "en-SA", store: "Chambelli Saudi Arabia" },
+  ae: { market: "AE", lang: "en-AE", store: "Chambelli UAE" },
 } as const;
 type MarketKey = keyof typeof MARKETS;
 
@@ -229,7 +233,9 @@ export async function publicRoutes(app: FastifyInstance) {
   app.get("/v1/products/:slug/related", async (req, reply) => {
     const { slug } = z.object({ slug: z.string().min(1).max(200) }).parse(req.params);
     const q = z
-      .object({ market: z.enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID"]).default("US") })
+      .object({
+        market: z.enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID", "SA", "AE"]).default("US"),
+      })
       .parse(req.query);
     const key = (Object.keys(CATALOG_MARKETS) as CatalogMarketKey[]).find(
       (k) => CATALOG_MARKETS[k].market === q.market,
@@ -275,7 +281,7 @@ export async function publicRoutes(app: FastifyInstance) {
     const q = z
       .object({
         site: z.string().max(100).optional(),
-        market: z.enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID"]).optional(),
+        market: z.enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID", "SA", "AE"]).optional(),
       })
       .parse(req.query);
     const found = await findProductForSale(slug, q.site, q.market);

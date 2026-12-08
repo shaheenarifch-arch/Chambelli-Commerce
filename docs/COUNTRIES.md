@@ -24,10 +24,11 @@ warehouse, so delivery is fast and can be included in the price.
 
 ## Dec 8, 2026: first survey and the chapters built from it
 
-| Country                   | In stock    | Chapter                                                          |
-| ------------------------- | ----------- | ---------------------------------------------------------------- |
-| Mexico                    | 5,317       | chambelli.com/mx, MXN ([MX-AU.md](MX-AU.md))                     |
-| Australia                 | 1,239       | chambelli.com/au, AUD ([MX-AU.md](MX-AU.md))                     |
-| Spain / Poland            | 6,318 / 904 | could join the Europe chapter (/eu)                              |
-| Malaysia, Indonesia       | 1, 0        | chambelli.com/my, /id from CJ China stock ([MY-ID.md](MY-ID.md)) |
-| Brazil, UAE, Saudi Arabia | 4, 3, 1     | chambelli.com pages open as "coming soon"; need another supplier |
+| Country             | In stock    | Chapter                                                                  |
+| ------------------- | ----------- | ------------------------------------------------------------------------ |
+| Mexico              | 5,317       | chambelli.com/mx, MXN ([MX-AU.md](MX-AU.md))                             |
+| Australia           | 1,239       | chambelli.com/au, AUD ([MX-AU.md](MX-AU.md))                             |
+| Spain / Poland      | 6,318 / 904 | could join the Europe chapter (/eu)                                      |
+| Malaysia, Indonesia | 1, 0        | chambelli.com/my, /id from CJ China stock ([MY-ID.md](MY-ID.md))         |
+| UAE, Saudi Arabia   | 3, 1        | chambelli.com/ae (AED) and /sa (SAR) from Zambeel ([SA-AE.md](SA-AE.md)) |
+| Brazil              | 4           | chambelli.com/br open as "coming soon"; needs another supplier           |

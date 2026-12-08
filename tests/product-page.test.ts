@@ -128,7 +128,12 @@ describe("US product page", () => {
 describe("payment mode check", () => {
   it("reports PayPal sandbox and Stripe off", async () => {
     const res = await app.inject("/v1/payments/status");
-    expect(res.json()).toEqual({ paypal: "sandbox", stripe: "off" });
+    // Saudi Arabia / UAE: cash on delivery on, cards off by default (docs/SA-AE.md).
+    expect(res.json()).toEqual({
+      paypal: "sandbox",
+      stripe: "off",
+      gulf: { cashOnDelivery: true, cardPayments: false },
+    });
   });
 });
 

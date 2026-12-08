@@ -20,6 +20,8 @@ enum SupplierType {
   CJ
   OWNED
   FUTURE
+  /// Zambeel (Gulf dropshipper) for chambelli.com/sa and /ae. Help: docs/SA-AE.md
+  ZAMBEEL
 }
 
 enum EventType {
@@ -282,6 +284,8 @@ enum OrderStatus {
 enum PaymentProvider {
   STRIPE
   PAYPAL
+  /// Cash on delivery (Saudi Arabia and UAE): Zambeel's courier collects the money. docs/SA-AE.md
+  COD
 }
 
 enum PaymentStatus {
@@ -297,6 +301,8 @@ enum PaymentStatus {
 enum FulfillmentProvider {
   CJ
   INTERNAL
+  /// Sent to Zambeel in its order file (Saudi Arabia / UAE). Help: docs/SA-AE.md
+  ZAMBEEL
 }
 
 enum PromotionType {
