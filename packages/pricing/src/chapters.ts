@@ -1,20 +1,26 @@
 /**
- * Warehouse chapters added Dec 2026: Mexico (MXN) and Australia (AUD).
- * Each sells CJ products held in that country's own warehouse, priced in its currency with local
- * delivery built in, exactly like the Germany chapter (docs/DE.md). One row per country, so the
- * sync, approval, catalog, product page and checkout all read the same table.
- * Pure (no database), so it is unit tested. Help: docs/MX-AU.md
+ * Warehouse chapters added Dec 2026: Mexico (MXN) and Australia (AUD), each from that country's
+ * own CJ warehouse, and Malaysia (MYR) and Indonesia (IDR), both from CJ's China warehouse because
+ * CJ holds almost no stock in either country. Each is priced in its currency with delivery built
+ * in, like the Germany chapter (docs/DE.md). One row per country, so the sync, approval, catalog,
+ * product page and checkout all read the same table.
+ * Pure (no database), so it is unit tested. Help: docs/MX-AU.md, docs/MY-ID.md
  */
 import { ukPrice } from "./uk.js";
+import { ending99 } from "./math.js";
 
-export type ChapterMarket = "MX" | "AU";
+export type ChapterMarket = "MX" | "AU" | "MY" | "ID";
 
 export interface WarehouseChapter {
   /** Chambelli market code on websites and the variant SKU suffix ("<sku>-MX"). */
   market: ChapterMarket;
-  /** CJ warehouse country. */
-  country: ChapterMarket;
-  currency: "MXN" | "AUD";
+  /** CJ warehouse country the stock comes from ("CN" for Malaysia and Indonesia). */
+  country: string;
+  /** The country that orders are delivered to (checkout accepts only this). */
+  shipTo: ChapterMarket;
+  /** Where it ships from, for the variant name "Ships from …". */
+  shipsFrom: string;
+  currency: "MXN" | "AUD" | "MYR" | "IDR";
   /** Product tag set by the chapter sync ("mx"); site linking only offers tagged products. */
   tag: string;
   /** chambelli.com path and product-page path (/mx/p/{slug}). */
@@ -26,12 +32,20 @@ export interface WarehouseChapter {
   env: string;
   /** Cheapest shelf price worth showing when *_MIN_PRICE_* is not set (cheaper CJ items are mostly bulk parts). */
   defaultMinPrice: number;
+  /** PayPal takes this currency from a non-local account (MYR is in-country only, IDR not offered). */
+  paypal: boolean;
+  /** Usual delivery time in business days, shown on the product page. */
+  deliveryDays: [number, number];
+  /** Rounds a price to how shelf prices look in the country (.99 endings; whole rupiah for IDR). */
+  shelfPrice(price: number): number;
 }
 
 export const WAREHOUSE_CHAPTERS: Record<ChapterMarket, WarehouseChapter> = {
   MX: {
     market: "MX",
     country: "MX",
+    shipTo: "MX",
+    shipsFrom: "Mexico",
     currency: "MXN",
     tag: "mx",
     path: "mx",
@@ -39,10 +53,15 @@ export const WAREHOUSE_CHAPTERS: Record<ChapterMarket, WarehouseChapter> = {
     lang: "es-MX",
     env: "MX",
     defaultMinPrice: 199,
+    paypal: true,
+    deliveryDays: [5, 10],
+    shelfPrice: ending99,
   },
   AU: {
     market: "AU",
     country: "AU",
+    shipTo: "AU",
+    shipsFrom: "Australia",
     currency: "AUD",
     tag: "au",
     path: "au",
@@ -50,14 +69,57 @@ export const WAREHOUSE_CHAPTERS: Record<ChapterMarket, WarehouseChapter> = {
     lang: "en-AU",
     env: "AU",
     defaultMinPrice: 15,
+    paypal: true,
+    deliveryDays: [5, 10],
+    shelfPrice: ending99,
+  },
+  // Malaysia and Indonesia (Dec 2026): CJ's China warehouse, delivery from China built into prices.
+  MY: {
+    market: "MY",
+    country: "CN",
+    shipTo: "MY",
+    shipsFrom: "China",
+    currency: "MYR",
+    tag: "my",
+    path: "my",
+    name: "Malaysia",
+    lang: "en-MY",
+    env: "MY",
+    defaultMinPrice: 29,
+    paypal: false,
+    deliveryDays: [7, 15],
+    shelfPrice: ending99,
+  },
+  ID: {
+    market: "ID",
+    country: "CN",
+    shipTo: "ID",
+    shipsFrom: "China",
+    currency: "IDR",
+    tag: "id",
+    path: "id",
+    name: "Indonesia",
+    lang: "id-ID",
+    env: "ID",
+    defaultMinPrice: 99000,
+    paypal: false,
+    deliveryDays: [7, 15],
+    shelfPrice: rupiahPrice,
   },
 };
+
+/** Indonesian shelf price: rounded up to the next Rp 1,000, ending in 900 (Rp 154.321 → Rp 154.900). */
+export function rupiahPrice(price: number): number {
+  if (!(price > 0)) return price;
+  const up = Math.ceil(price / 1000) * 1000 - 100;
+  return up >= price ? up : up + 1000;
+}
 
 export const CHAPTER_LIST: WarehouseChapter[] = Object.values(WAREHOUSE_CHAPTERS);
 /** Currencies of the chapters, for "has stock in a non-US market" checks. */
 export const CHAPTER_CURRENCIES: string[] = CHAPTER_LIST.map((c) => c.currency);
 
-/** The chapter for a website market ("MX", "AU"), or null for US/UK/DE/CA. */
+/** The chapter for a website market ("MX", "AU", "MY", "ID"), or null for US/UK/DE/CA. */
 export function chapterFor(market: string | null | undefined): WarehouseChapter | null {
   return (WAREHOUSE_CHAPTERS as Record<string, WarehouseChapter | undefined>)[market ?? ""] ?? null;
 }
@@ -65,7 +127,7 @@ export function chapterFor(market: string | null | undefined): WarehouseChapter 
 export interface ChapterSettings {
   /** CJ's USD cost × this = cost in the chapter currency. */
   rate: number;
-  /** Average CJ delivery cost inside the country, built into every price. */
+  /** Average CJ delivery cost to a shopper in the country (from China for MY/ID), built into every price. */
   shipping: number;
   minMarginPercent: number;
   /** GST/IVA added on top; 0 until you are registered (your decision, see docs/MX-AU.md). */
@@ -114,11 +176,11 @@ export function chapterPrice(
 }
 
 /**
- * Postcode check for a chapter's checkout: Mexico código postal is 5 digits, Australian postcode
- * 4 digits. Returns the cleaned postcode, or null when it is not a valid shape.
+ * Postcode check for a chapter's checkout: Mexico, Malaysia and Indonesia use 5 digits,
+ * Australia 4. Returns the cleaned postcode, or null when it is not a valid shape.
  */
 export function normalizeChapterPostcode(c: WarehouseChapter, value: string): string | null {
   const v = String(value ?? "").replace(/\s+/g, "");
-  if (c.market === "MX") return /^\d{5}$/.test(v) && v !== "00000" ? v : null;
-  return /^\d{4}$/.test(v) && v !== "0000" ? v : null;
+  if (c.shipTo === "AU") return /^\d{4}$/.test(v) && v !== "0000" ? v : null;
+  return /^\d{5}$/.test(v) && v !== "00000" ? v : null;
 }

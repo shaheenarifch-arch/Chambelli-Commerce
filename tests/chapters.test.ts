@@ -5,6 +5,7 @@ import {
   chapterPrice,
   chapterSettings,
   normalizeChapterPostcode,
+  rupiahPrice,
 } from "../packages/pricing/src/chapters.js";
 import { OPTION_MARKETS } from "../packages/pricing/src/options.js";
 
@@ -88,5 +89,41 @@ describe("OPTION_MARKETS", () => {
     expect(mx.holdPrices).toBe(true);
     expect(mx.price(10, {})).toBeNull();
     expect(mx.price(10, mxEnv)!.price).toBe(400.99);
+  });
+});
+
+describe("Malaysia and Indonesia (CJ China warehouse)", () => {
+  const MY = WAREHOUSE_CHAPTERS.MY;
+  const ID = WAREHOUSE_CHAPTERS.ID;
+  it("sell from China, ship only to their own country, card only", () => {
+    expect([MY.country, MY.shipTo, MY.currency, MY.paypal]).toEqual(["CN", "MY", "MYR", false]);
+    expect([ID.country, ID.shipTo, ID.currency, ID.paypal]).toEqual(["CN", "ID", "IDR", false]);
+    expect(MY.deliveryDays).toEqual([7, 15]);
+    expect(chapterFor("ID")?.shipsFrom).toBe("China");
+  });
+  it("prices Malaysia in MYR ending .99", () => {
+    // $10 * 4.1 = RM41 + RM25 = RM66 / 0.70 = RM94.29 -> RM94.99
+    const s = chapterSettings(MY, { USD_TO_MYR_RATE: "4.1", MY_SHIPPING_ESTIMATE_MYR: "25" })!;
+    expect(MY.shelfPrice(chapterPrice(10, s)!.price)).toBe(94.99);
+  });
+  it("prices Indonesia in whole rupiah, rounded up to …900", () => {
+    // $10 * 18200 = Rp182,000 + Rp90,000 = Rp272,000 / 0.70 = Rp388,571.43 -> Rp388,900
+    const s = chapterSettings(ID, { USD_TO_IDR_RATE: "18200", ID_SHIPPING_ESTIMATE_IDR: "90000" })!;
+    expect(ID.shelfPrice(chapterPrice(10, s)!.price)).toBe(388900);
+    expect(rupiahPrice(154321)).toBe(154900);
+    expect(rupiahPrice(154950)).toBe(155900);
+    expect(rupiahPrice(154900)).toBe(154900);
+  });
+  it("checks 5-digit postcodes", () => {
+    expect(normalizeChapterPostcode(MY, "50450")).toBe("50450");
+    expect(normalizeChapterPostcode(ID, "10110")).toBe("10110");
+    expect(normalizeChapterPostcode(ID, "1011")).toBeNull();
+  });
+  it("has option-price rows", () => {
+    const id = OPTION_MARKETS.find((m) => m.code === "ID")!;
+    expect(id.country).toBe("CN");
+    expect(
+      id.price(10, { USD_TO_IDR_RATE: "18200", ID_SHIPPING_ESTIMATE_IDR: "90000" })!.price,
+    ).toBe(388900);
   });
 });

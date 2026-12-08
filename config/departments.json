@@ -13,7 +13,9 @@
         "eu-fashion",
         "uk-fashion",
         "mx-fashion",
-        "au-fashion"
+        "au-fashion",
+        "my-fashion",
+        "id-fashion"
       ],
       "categories": ["Women's Clothing", "Men's Clothing", "Bags & Shoes", "Toys, Kids & Babies"],
       "marketKeywords": {
@@ -34,7 +36,16 @@
     {
       "slug": "hair-beauty",
       "name": "Hair & Beauty",
-      "sites": ["hairstyle", "glowsculpt", "eu-beauty", "uk-beauty", "mx-beauty", "au-beauty"],
+      "sites": [
+        "hairstyle",
+        "glowsculpt",
+        "eu-beauty",
+        "uk-beauty",
+        "mx-beauty",
+        "au-beauty",
+        "my-beauty",
+        "id-beauty"
+      ],
       "categories": ["Health, Beauty & Hair"],
       "marketKeywords": {
         "DE": [
@@ -67,7 +78,9 @@
         "eu-health",
         "uk-health",
         "mx-health",
-        "au-health"
+        "au-health",
+        "my-health",
+        "id-health"
       ],
       "categories": [],
       "marketKeywords": {
@@ -83,7 +96,15 @@
     {
       "slug": "bed-bath",
       "name": "Bed & Bath",
-      "sites": ["bedbathbuy", "eu-bedbath", "uk-bedbath", "mx-bedbath", "au-bedbath"],
+      "sites": [
+        "bedbathbuy",
+        "eu-bedbath",
+        "uk-bedbath",
+        "mx-bedbath",
+        "au-bedbath",
+        "my-bedbath",
+        "id-bedbath"
+      ],
       "categories": [],
       "marketKeywords": {
         "DE": ["duvet", "bed sheet", "bath towel", "shower curtain", "bath mat"]
@@ -92,7 +113,15 @@
     {
       "slug": "flowers-decor",
       "name": "Flowers, Roses & Decor",
-      "sites": ["flowerofheaven", "eu-decor", "uk-decor", "mx-decor", "au-decor"],
+      "sites": [
+        "flowerofheaven",
+        "eu-decor",
+        "uk-decor",
+        "mx-decor",
+        "au-decor",
+        "my-decor",
+        "id-decor"
+      ],
       "categories": []
     },
     {
@@ -104,7 +133,9 @@
         "eu-outdoor",
         "uk-outdoor",
         "mx-outdoor",
-        "au-outdoor"
+        "au-outdoor",
+        "my-outdoor",
+        "id-outdoor"
       ],
       "categories": ["Sports & Outdoors"],
       "marketKeywords": {
@@ -128,7 +159,7 @@
     {
       "slug": "auto",
       "name": "Auto & Car Accessories",
-      "sites": ["drivezone", "eu-auto", "uk-auto", "mx-auto", "au-auto"],
+      "sites": ["drivezone", "eu-auto", "uk-auto", "mx-auto", "au-auto", "my-auto", "id-auto"],
       "categories": [],
       "marketKeywords": {
         "DE": ["dash cam", "car vacuum", "car seat cover", "tire inflator", "jump starter"]
@@ -144,7 +175,9 @@
         "ezpassuk",
         "eu-travel",
         "mx-travel",
-        "au-travel"
+        "au-travel",
+        "my-travel",
+        "id-travel"
       ],
       "categories": [],
       "marketKeywords": {
@@ -154,7 +187,7 @@
     {
       "slug": "pets",
       "name": "Pets",
-      "sites": ["petscoolstuff", "eu-pets", "uk-pets", "mx-pets", "au-pets"],
+      "sites": ["petscoolstuff", "eu-pets", "uk-pets", "mx-pets", "au-pets", "my-pets", "id-pets"],
       "categories": ["Pet Supplies"],
       "marketKeywords": {
         "DE": ["dog", "puppy", "cat toy", "cat litter", "cat tree", "pet"]
@@ -163,7 +196,15 @@
     {
       "slug": "safety",
       "name": "Safety & Security",
-      "sites": ["firearmsafety", "eu-safety", "uk-safety", "mx-safety", "au-safety"],
+      "sites": [
+        "firearmsafety",
+        "eu-safety",
+        "uk-safety",
+        "mx-safety",
+        "au-safety",
+        "my-safety",
+        "id-safety"
+      ],
       "categories": [],
       "marketKeywords": {
         "DE": ["security camera", "smart lock", "smoke detector", "safe box"]
@@ -178,7 +219,9 @@
         "realskillset",
         "eu-electronics",
         "mx-electronics",
-        "au-electronics"
+        "au-electronics",
+        "my-electronics",
+        "id-electronics"
       ],
       "categories": ["Consumer Electronics", "Phones & Accessories"],
       "marketKeywords": {
@@ -202,7 +245,15 @@
     {
       "slug": "costumes-party",
       "name": "Costumes, Party & Seasonal",
-      "sites": ["costumescout", "eu-party", "uk-party", "mx-party", "au-party"],
+      "sites": [
+        "costumescout",
+        "eu-party",
+        "uk-party",
+        "mx-party",
+        "au-party",
+        "my-party",
+        "id-party"
+      ],
       "categories": [],
       "marketKeywords": {
         "DE": ["costume", "halloween", "christmas", "balloons", "cosplay"]

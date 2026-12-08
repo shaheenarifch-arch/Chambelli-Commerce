@@ -42,7 +42,16 @@
       return "";
     }
   };
-  const MARKET_PATHS = { US: "us", CA: "ca", UK: "uk", DE: "de", MX: "mx", AU: "au" };
+  const MARKET_PATHS = {
+    US: "us",
+    CA: "ca",
+    UK: "uk",
+    DE: "de",
+    MX: "mx",
+    AU: "au",
+    MY: "my",
+    ID: "id",
+  };
   let marketPath = "us";
   const productUrl = (p) =>
     urlTemplate

@@ -399,14 +399,14 @@ async function approveChapter(
       if (!sp || !priced) continue;
       if (i > 0) await sleep(CJ_DELAY_MS);
       const stock = await cj.warehouseStock(sp.supplierProductId, chapter.country);
-      const price = ending99(priced.price);
+      const price = chapter.shelfPrice(priced.price);
       const sku = `${r.product.sku}-${chapter.market}`;
       await db.productVariant.upsert({
         where: { sku },
         create: {
           productId: r.productId,
           sku,
-          name: `Ships from ${chapter.name}`,
+          name: `Ships from ${chapter.shipsFrom}`,
           cost: priced.cost,
           shippingCost: priced.shipping,
           price,

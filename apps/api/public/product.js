@@ -2,8 +2,9 @@
  * Chambelli product page and checkout-return page.
  *
  * Served with product.html at /{us|ca|uk|de|mx|au}/p/{slug}?site={site-slug} (every carousel card
- * links here) and /{us|ca|uk|de|mx|au}/checkout/return (where PayPal sends the shopper back after
- * paying). Mexico (MX) and Australia (AU): docs/MX-AU.md.
+ * links here) and /{us|ca|uk|de|mx|au|my|id}/checkout/return (where PayPal sends the shopper back
+ * after paying). Mexico (MX) and Australia (AU): docs/MX-AU.md. Malaysia (MY) and Indonesia (ID):
+ * docs/MY-ID.md (card only: PayPal doesn't take MYR or IDR from a non-local account).
  */
 (() => {
   const cfgEl = document.getElementById("chambelli-config");
@@ -54,6 +55,20 @@
       postal: "Postcode",
       postalEg: "2000",
     },
+    MY: {
+      country: "MY",
+      region: "State",
+      regionReq: true,
+      postal: "Postcode (poskod)",
+      postalEg: "50450",
+    },
+    ID: {
+      country: "ID",
+      region: "Province (provinsi)",
+      regionReq: true,
+      postal: "Postal code (kode pos)",
+      postalEg: "10110",
+    },
   }[market] || {
     country: "US",
     region: "State",
@@ -64,9 +79,16 @@
 
   /** Country name, postcode check and the tax row of the order summary, per market. */
   const MARKET_NAME =
-    { US: "the US", CA: "Canada", UK: "the UK", DE: "Germany", MX: "Mexico", AU: "Australia" }[
-      market
-    ] || "the US";
+    {
+      US: "the US",
+      CA: "Canada",
+      UK: "the UK",
+      DE: "Germany",
+      MX: "Mexico",
+      AU: "Australia",
+      MY: "Malaysia",
+      ID: "Indonesia",
+    }[market] || "the US";
   const POSTAL_RE = {
     US: /^\d{5}(-\d{4})?$/,
     CA: /^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$/,
@@ -74,6 +96,8 @@
     DE: /^\d{5}$/,
     MX: /^\d{5}$/,
     AU: /^\d{4}$/,
+    MY: /^\d{5}$/,
+    ID: /^\d{5}$/,
   }[market];
   const TAX_ROW = {
     CA: ["GST/HST", "Added at payment"],
@@ -85,7 +109,11 @@
   /**
    * Expected arrival: 5 to 10 business days from today (the usual time for orders shipped from
    * CJ's local warehouses, the same promise ShopDress makes). Shown as dates, e.g. "Dec 1 to Dec 8".
+   * Malaysia and Indonesia ship from CJ's China warehouse: 7 to 15 business days.
    */
+  const [ETA_MIN, ETA_MAX] = { MY: [7, 15], ID: [7, 15] }[market] || [5, 10];
+  /** PayPal doesn't take MYR (in-country only) or IDR from a non-local account: card only there. */
+  const PAYPAL_OK = !["MY", "ID"].includes(market);
   const etaText = () => {
     const add = (days) => {
       const d = new Date();
@@ -101,9 +129,9 @@
         month: "short",
         day: "numeric",
       });
-      return `${f.format(add(5))} to ${f.format(add(10))}`;
+      return `${f.format(add(ETA_MIN))} to ${f.format(add(ETA_MAX))}`;
     } catch {
-      return "in 5 to 10 business days";
+      return `in ${ETA_MIN} to ${ETA_MAX} business days`;
     }
   };
 
@@ -119,6 +147,7 @@
     INVALID_POSTAL_CODE: `Please check your ${M.postal.toLowerCase()}.`,
     INVALID_PROVINCE: "Please enter a valid Canadian province or territory.",
     SHIPPING_COUNTRY_NOT_SUPPORTED: "Sorry, we can't deliver to that country from this store.",
+    PAYPAL_NOT_AVAILABLE: "PayPal isn't available in this store. Please pay by card.",
     PAYPAL_NOT_CONFIGURED: "Checkout isn't open yet. Please try again soon.",
     STRIPE_NOT_CONFIGURED:
       "Card payments aren't available right now. Please try PayPal or try again soon.",
@@ -329,7 +358,7 @@
 
   function render(data, modes) {
     showMode(modes);
-    const paypalOpen = !!modes && modes.paypal !== "off";
+    const paypalOpen = PAYPAL_OK && !!modes && modes.paypal !== "off";
     const cardOpen = !!modes && modes.stripe !== "off" && !!modes.stripePublishableKey;
     const checkoutOpen = paypalOpen || cardOpen;
     const { site, product, variants } = data;
@@ -420,7 +449,7 @@
           <p id="add-msg" class="msg" aria-live="polite"></p>
           ${
             checkoutOpen
-              ? `<ul class="perks"><li>Delivery included, no fees added at checkout</li><li>Pay with PayPal or any debit/credit card, no account needed</li><li>Tracking number by email once it ships</li></ul>`
+              ? `<ul class="perks"><li>Delivery included, no fees added at checkout</li><li>${PAYPAL_OK ? "Pay with PayPal or any debit/credit card" : "Pay with any debit/credit card"}, no account needed</li><li>Tracking number by email once it ships</li></ul>`
               : `<p class="closed-note"><strong>Online payment isn't open yet</strong>, so you can't be charged. To order this item now, email <a href="mailto:agents@getservices.ai?subject=Order%3A%20${encodeURIComponent(product.title)}">agents@getservices.ai</a> and we will reply with a payment link.</p>`
           }
           ${product.description ? `<div class="desc">${esc(product.description)}</div>` : ""}
@@ -475,7 +504,7 @@
                   </fieldset>
                   <div class="co-actions"><button id="pay" type="submit"${cardOpen || paypalOpen ? "" : " disabled"}>Continue</button></div>
                   <ul class="trust">
-                    <li>Secure checkout: card details go straight to ${cardOpen ? "Stripe or PayPal" : "PayPal"}, never to us.</li>
+                    <li>Secure checkout: card details go straight to ${cardOpen ? (paypalOpen ? "Stripe or PayPal" : "Stripe") : "PayPal"}, never to us.</li>
                     <li>Delivery is included in the price.</li>
                     <li>Questions or returns? See <a href="#help-title">Help &amp; questions</a> below.</li>
                   </ul>

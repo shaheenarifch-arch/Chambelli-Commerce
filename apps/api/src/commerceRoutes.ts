@@ -170,11 +170,14 @@ export async function commerceRoutes(app: FastifyInstance) {
       if (!postcode) throw new Error("INVALID_POSTAL_CODE");
       b.address.postalCode = postcode;
     }
-    // Mexico and Australia chapters (docs/MX-AU.md): ship only within that country, charged in
-    // MXN/AUD. Prices already include delivery and any GST/IVA, so nothing is added here.
+    // Mexico, Australia, Malaysia and Indonesia chapters (docs/MX-AU.md, docs/MY-ID.md): ship only
+    // within that country, charged in its currency. Prices already include delivery and any tax.
+    // PayPal is off where it doesn't take the currency (MYR is in-country only, IDR not offered).
     const chapter = chapterFor(site.market);
     if (chapter) {
-      if (b.address.country !== chapter.country) throw new Error("SHIPPING_COUNTRY_NOT_SUPPORTED");
+      if (b.address.country !== chapter.shipTo) throw new Error("SHIPPING_COUNTRY_NOT_SUPPORTED");
+      if (!chapter.paypal && b.paymentProvider === PaymentProvider.PAYPAL)
+        return reply.code(400).send({ error: "PAYPAL_NOT_AVAILABLE" });
       const postcode = normalizeChapterPostcode(chapter, b.address.postalCode);
       if (!postcode) throw new Error("INVALID_POSTAL_CODE");
       b.address.postalCode = postcode;
