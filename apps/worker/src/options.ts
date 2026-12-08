@@ -264,7 +264,7 @@ async function keepSingle(
         where: { id: { in: optionIds } },
         data: { active: false },
       });
-    const baseIds = bases.filter((v) => /-(US|UK|DE|CA)$/.test(v.sku)).map((v) => v.id);
+    const baseIds = bases.filter((v) => /-(US|UK|DE|CA|MX|AU)$/.test(v.sku)).map((v) => v.id);
     if (baseIds.length)
       await db.productVariant.updateMany({
         where: { id: { in: baseIds } },

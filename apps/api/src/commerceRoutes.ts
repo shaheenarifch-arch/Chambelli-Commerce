@@ -13,6 +13,8 @@ import {
   normalizeUkPostcode,
   normalizeDePostcode,
   provinceCode,
+  chapterFor,
+  normalizeChapterPostcode,
 } from "@chambelli/pricing";
 import { config } from "./config.js";
 
@@ -165,6 +167,15 @@ export async function commerceRoutes(app: FastifyInstance) {
     if (site.market === "DE") {
       if (b.address.country !== "DE") throw new Error("SHIPPING_COUNTRY_NOT_SUPPORTED");
       const postcode = normalizeDePostcode(b.address.postalCode);
+      if (!postcode) throw new Error("INVALID_POSTAL_CODE");
+      b.address.postalCode = postcode;
+    }
+    // Mexico and Australia chapters (docs/MX-AU.md): ship only within that country, charged in
+    // MXN/AUD. Prices already include delivery and any GST/IVA, so nothing is added here.
+    const chapter = chapterFor(site.market);
+    if (chapter) {
+      if (b.address.country !== chapter.country) throw new Error("SHIPPING_COUNTRY_NOT_SUPPORTED");
+      const postcode = normalizeChapterPostcode(chapter, b.address.postalCode);
       if (!postcode) throw new Error("INVALID_POSTAL_CODE");
       b.address.postalCode = postcode;
     }

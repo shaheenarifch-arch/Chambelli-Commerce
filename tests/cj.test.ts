@@ -116,6 +116,8 @@ describe("CJ categories and site map", () => {
       "petscoolstuff.trade",
       "chambelli.com/eu/d/pets", // eu-pets, the chambelli.com/eu Pets source (Germany stock)
       "chambelli.com/uk/d/pets", // uk-pets, the chambelli.com/uk Pets source (UK stock)
+      "chambelli.com/mx/d/pets", // mx-pets, the chambelli.com/mx Pets source (Mexico stock)
+      "chambelli.com/au/d/pets", // au-pets, the chambelli.com/au Pets source (Australia stock)
     ]);
     expect(sitesForCategory(map, "Unknown")).toEqual([]);
   });

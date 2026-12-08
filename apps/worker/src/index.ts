@@ -15,10 +15,17 @@ import {
 import { syncCanada } from "./canada.js";
 import { syncUk } from "./uk.js";
 import { syncDe } from "./de.js";
+import { syncChapter } from "./chapters.js";
 import { syncOptions } from "./options.js";
 import { syncSizeCharts } from "./sizecharts.js";
 import { surveyDue, surveyWarehouses } from "./survey.js";
-import { applySale, runSales } from "@chambelli/pricing";
+import {
+  applySale,
+  runSales,
+  CHAPTER_LIST,
+  CHAPTER_CURRENCIES,
+  chapterFor,
+} from "@chambelli/pricing";
 import { checkAmazonListings } from "./amazon.js";
 import { cjClient, cjReady, renewCjToken } from "./cj.js";
 import { runOrderEmails } from "./shipments.js";
@@ -105,14 +112,14 @@ async function refreshSiteStock(cj: CJConnector) {
     await applySale([p.id]).catch((e) => console.error("Sale price re-apply failed", p.id, e));
     const wasInStock = p.variants.some((v) => v.quantity > 0);
     if (stock > 0 === wasInStock && p.variants.every((v) => v.supplierVariantId)) continue;
-    // Keep the product on UK/Germany carousels if it still has UK (GBP) or German (EUR) stock.
+    // Keep the product on UK/Germany/Mexico/Australia carousels if it still has stock there.
     const otherStock =
       stock > 0
         ? 0
         : await db.productVariant.count({
             where: {
               productId: p.id,
-              currency: { in: ["GBP", "EUR"] },
+              currency: { in: ["GBP", "EUR", ...CHAPTER_CURRENCIES] },
               active: true,
               quantity: { gt: 0 },
             },
@@ -177,6 +184,34 @@ async function refreshSiteStock(cj: CJConnector) {
   }
   if (deVariants.length)
     console.log(`Germany carousel stock: ${deVariants.length} checked, ${deChanged} changed`);
+
+  // Mexico and Australia chapters (docs/MX-AU.md): MXN/AUD variants follow CJ stock in that
+  // country's warehouse, same as Germany.
+  for (const ch of CHAPTER_LIST) {
+    const chVariants = await db.productVariant.findMany({
+      where: {
+        sku: { endsWith: `-${ch.market}` },
+        warehouse: ch.country,
+        currency: ch.currency,
+        product: { hasOptions: false },
+      },
+      include: {
+        product: { include: { supplierProducts: { where: { country: ch.country }, take: 1 } } },
+      },
+    });
+    let chChanged = 0;
+    for (const v of chVariants) {
+      const sp = v.product.supplierProducts[0];
+      if (!sp || v.product.status === ProductStatus.DRAFT) continue;
+      await new Promise((r) => setTimeout(r, 1100));
+      const stock = await cj.warehouseStock(sp.supplierProductId, ch.country).catch(() => null);
+      if (stock === null || stock === v.quantity) continue;
+      await db.productVariant.update({ where: { id: v.id }, data: { quantity: stock } });
+      chChanged++;
+    }
+    if (chVariants.length)
+      console.log(`${ch.name} carousel stock: ${chVariants.length} checked, ${chChanged} changed`);
+  }
 }
 
 /**
@@ -224,11 +259,19 @@ async function routeOnlyOnSite(map: SiteMap) {
 async function linkSites(map: SiteMap) {
   for (const s of map.sites) {
     // UK sites sell CJ UK-warehouse stock in GBP (UK chapter, docs/UK.md), Germany sites CJ
-    // German-warehouse stock in EUR (docs/DE.md); the rest US/USD.
-    const market = s.market === "UK" || s.market === "DE" ? s.market : "US";
-    const uk = market !== "US"; // a European warehouse market (UK or Germany)
-    const marketTag = market === "DE" ? "de" : "uk";
-    const currency = market === "UK" ? "GBP" : market === "DE" ? "EUR" : "USD";
+    // German-warehouse stock in EUR (docs/DE.md), Mexico/Australia sources their own country's
+    // stock in MXN/AUD (docs/MX-AU.md); the rest US/USD.
+    const chapter = chapterFor(s.market);
+    const market = s.market === "UK" || s.market === "DE" || chapter ? s.market! : "US";
+    const uk = market !== "US"; // a warehouse market of its own (UK, Germany, Mexico, Australia)
+    const marketTag = chapter ? chapter.tag : market === "DE" ? "de" : "uk";
+    const currency = chapter
+      ? chapter.currency
+      : market === "UK"
+        ? "GBP"
+        : market === "DE"
+          ? "EUR"
+          : "USD";
     // One bad site-map entry must not stop the linking of every site after it (Dec 2026: the
     // eu-… sources all used the domain chambelli.com, which is unique, so creating them failed and
     // every site later in the map went unlinked). Help: docs/CJ-SITE-MAP.md
@@ -288,7 +331,7 @@ async function linkSites(map: SiteMap) {
       });
       if (pruned.count)
         console.log(`${s.domain}: dropped ${pruned.count} products with no US stock`);
-    } else if (market === "DE") {
+    } else if (market === "DE" || chapter) {
       // Germany sites: drop links to products that are not from the German-warehouse sync
       // (e.g. UK products left over after buybeststore.com moved from UK to Germany). They can
       // never show here, because the carousel only shows prices in the site's own currency (EUR).
@@ -393,7 +436,8 @@ async function syncSiteTerms(
   errors: Array<{ pid: string; message: string }>,
 ) {
   for (const s of map.sites) {
-    if (s.market === "UK" || s.market === "DE" || !s.terms?.length) continue;
+    if (s.market === "UK" || s.market === "DE" || chapterFor(s.market) || !s.terms?.length)
+      continue;
     const site = await db.website.findUnique({ where: { slug: s.slug } });
     const have = site
       ? await db.productAssignment.count({
@@ -673,6 +717,21 @@ export async function sync() {
           await linkSites(deMap);
         } catch (e) {
           console.error("Linking Germany products to sites failed", e);
+        }
+      }
+    }
+    // Mexico and Australia chapters (Dec 2026): each country's warehouse stock priced in MXN/AUD,
+    // only when CJ_SYNC_MX / CJ_SYNC_AU = true. Help: docs/MX-AU.md
+    for (const ch of CHAPTER_LIST) {
+      if (process.env[`CJ_SYNC_${ch.market}`] !== "true") continue;
+      const chMap = await loadSiteMap();
+      await syncChapter(cj, ch, chMap);
+      // Link what the pass just found now, not at the next daily run.
+      if (chMap) {
+        try {
+          await linkSites(chMap);
+        } catch (e) {
+          console.error(`Linking ${ch.name} products to sites failed`, e);
         }
       }
     }

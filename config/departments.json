@@ -5,7 +5,16 @@
     {
       "slug": "fashion",
       "name": "Fashion: Women, Men & Kids",
-      "sites": ["shopdress", "womenstyle", "curated4her", "neededmen", "eu-fashion", "uk-fashion"],
+      "sites": [
+        "shopdress",
+        "womenstyle",
+        "curated4her",
+        "neededmen",
+        "eu-fashion",
+        "uk-fashion",
+        "mx-fashion",
+        "au-fashion"
+      ],
       "categories": ["Women's Clothing", "Men's Clothing", "Bags & Shoes", "Toys, Kids & Babies"],
       "marketKeywords": {
         "DE": [
@@ -25,7 +34,7 @@
     {
       "slug": "hair-beauty",
       "name": "Hair & Beauty",
-      "sites": ["hairstyle", "glowsculpt", "eu-beauty", "uk-beauty"],
+      "sites": ["hairstyle", "glowsculpt", "eu-beauty", "uk-beauty", "mx-beauty", "au-beauty"],
       "categories": ["Health, Beauty & Hair"],
       "marketKeywords": {
         "DE": [
@@ -52,7 +61,14 @@
     {
       "slug": "health",
       "name": "Health, Medical & Wellness",
-      "sites": ["medicalsupplie", "homewellnessdeals", "eu-health", "uk-health"],
+      "sites": [
+        "medicalsupplie",
+        "homewellnessdeals",
+        "eu-health",
+        "uk-health",
+        "mx-health",
+        "au-health"
+      ],
       "categories": [],
       "marketKeywords": {
         "DE": ["massage gun", "massager", "blood pressure", "posture corrector"]
@@ -67,7 +83,7 @@
     {
       "slug": "bed-bath",
       "name": "Bed & Bath",
-      "sites": ["bedbathbuy", "eu-bedbath", "uk-bedbath"],
+      "sites": ["bedbathbuy", "eu-bedbath", "uk-bedbath", "mx-bedbath", "au-bedbath"],
       "categories": [],
       "marketKeywords": {
         "DE": ["duvet", "bed sheet", "bath towel", "shower curtain", "bath mat"]
@@ -76,13 +92,20 @@
     {
       "slug": "flowers-decor",
       "name": "Flowers, Roses & Decor",
-      "sites": ["flowerofheaven", "eu-decor", "uk-decor"],
+      "sites": ["flowerofheaven", "eu-decor", "uk-decor", "mx-decor", "au-decor"],
       "categories": []
     },
     {
       "slug": "outdoor",
       "name": "Outdoor, Camping & Sports",
-      "sites": ["outdoorsports", "outdoorhaulers", "eu-outdoor", "uk-outdoor"],
+      "sites": [
+        "outdoorsports",
+        "outdoorhaulers",
+        "eu-outdoor",
+        "uk-outdoor",
+        "mx-outdoor",
+        "au-outdoor"
+      ],
       "categories": ["Sports & Outdoors"],
       "marketKeywords": {
         "DE": [
@@ -105,7 +128,7 @@
     {
       "slug": "auto",
       "name": "Auto & Car Accessories",
-      "sites": ["drivezone", "eu-auto", "uk-auto"],
+      "sites": ["drivezone", "eu-auto", "uk-auto", "mx-auto", "au-auto"],
       "categories": [],
       "marketKeywords": {
         "DE": ["dash cam", "car vacuum", "car seat cover", "tire inflator", "jump starter"]
@@ -114,7 +137,15 @@
     {
       "slug": "travel",
       "name": "Travel & Luggage",
-      "sites": ["flyhorizons", "luxurytravel", "ticktes", "ezpassuk", "eu-travel"],
+      "sites": [
+        "flyhorizons",
+        "luxurytravel",
+        "ticktes",
+        "ezpassuk",
+        "eu-travel",
+        "mx-travel",
+        "au-travel"
+      ],
       "categories": [],
       "marketKeywords": {
         "DE": ["luggage", "suitcase", "packing cubes", "travel bag"]
@@ -123,7 +154,7 @@
     {
       "slug": "pets",
       "name": "Pets",
-      "sites": ["petscoolstuff", "eu-pets", "uk-pets"],
+      "sites": ["petscoolstuff", "eu-pets", "uk-pets", "mx-pets", "au-pets"],
       "categories": ["Pet Supplies"],
       "marketKeywords": {
         "DE": ["dog", "puppy", "cat toy", "cat litter", "cat tree", "pet"]
@@ -132,7 +163,7 @@
     {
       "slug": "safety",
       "name": "Safety & Security",
-      "sites": ["firearmsafety", "eu-safety", "uk-safety"],
+      "sites": ["firearmsafety", "eu-safety", "uk-safety", "mx-safety", "au-safety"],
       "categories": [],
       "marketKeywords": {
         "DE": ["security camera", "smart lock", "smoke detector", "safe box"]
@@ -141,7 +172,14 @@
     {
       "slug": "electronics-office",
       "name": "Electronics & Office",
-      "sites": ["buybeststoresuk", "businessbuy", "realskillset", "eu-electronics"],
+      "sites": [
+        "buybeststoresuk",
+        "businessbuy",
+        "realskillset",
+        "eu-electronics",
+        "mx-electronics",
+        "au-electronics"
+      ],
       "categories": ["Consumer Electronics", "Phones & Accessories"],
       "marketKeywords": {
         "DE": [
@@ -164,7 +202,7 @@
     {
       "slug": "costumes-party",
       "name": "Costumes, Party & Seasonal",
-      "sites": ["costumescout", "eu-party", "uk-party"],
+      "sites": ["costumescout", "eu-party", "uk-party", "mx-party", "au-party"],
       "categories": [],
       "marketKeywords": {
         "DE": ["costume", "halloween", "christmas", "balloons", "cosplay"]

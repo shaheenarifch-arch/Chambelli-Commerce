@@ -21,3 +21,12 @@ warehouse, so delivery is fast and can be included in the price.
   ([VARIANTS.md](VARIANTS.md)).
 - Tax registration (Australia GST, Gulf VAT, EU VAT, ...) is Shaheen's decision per country;
   each country's plan says whether it can start before registering.
+
+## Dec 8, 2026: first survey and the chapters built from it
+
+| Country                                        | In stock      | Chapter                                                          |
+| ---------------------------------------------- | ------------- | ---------------------------------------------------------------- |
+| Mexico                                         | 5,317         | chambelli.com/mx, MXN ([MX-AU.md](MX-AU.md))                     |
+| Australia                                      | 1,239         | chambelli.com/au, AUD ([MX-AU.md](MX-AU.md))                     |
+| Spain / Poland                                 | 6,318 / 904   | could join the Europe chapter (/eu)                              |
+| Brazil, UAE, Saudi Arabia, Malaysia, Indonesia | 4, 3, 1, 1, 0 | chambelli.com pages open as "coming soon"; need another supplier |

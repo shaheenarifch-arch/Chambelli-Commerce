@@ -23,12 +23,17 @@ let productPage: string | null = null;
 const productScriptPath = new URL("../../public/product.js", import.meta.url);
 let productScript: string | null = null;
 
-/** Storefront markets with a product page: /us/p/{slug}, /ca/p/{slug}, /uk/p/{slug}, /de/p/{slug}. */
+/**
+ * Storefront markets with a product page: /us/p/{slug}, /ca/p/{slug}, /uk/p/{slug}, /de/p/{slug},
+ * /mx/p/{slug} and /au/p/{slug} (Mexico and Australia chapters, docs/MX-AU.md).
+ */
 const MARKETS = {
   us: { market: "US", lang: "en-US", store: "Chambelli" },
   ca: { market: "CA", lang: "en-CA", store: "Chambelli Canada" },
   uk: { market: "UK", lang: "en-GB", store: "Chambelli UK" },
   de: { market: "DE", lang: "en-DE", store: "Chambelli Germany" },
+  mx: { market: "MX", lang: "es-MX", store: "Chambelli México" },
+  au: { market: "AU", lang: "en-AU", store: "Chambelli Australia" },
 } as const;
 type MarketKey = keyof typeof MARKETS;
 
@@ -221,7 +226,9 @@ export async function publicRoutes(app: FastifyInstance) {
    */
   app.get("/v1/products/:slug/related", async (req, reply) => {
     const { slug } = z.object({ slug: z.string().min(1).max(200) }).parse(req.params);
-    const q = z.object({ market: z.enum(["US", "CA", "UK", "DE"]).default("US") }).parse(req.query);
+    const q = z
+      .object({ market: z.enum(["US", "CA", "UK", "DE", "MX", "AU"]).default("US") })
+      .parse(req.query);
     const key = (Object.keys(CATALOG_MARKETS) as CatalogMarketKey[]).find(
       (k) => CATALOG_MARKETS[k].market === q.market,
     )!;
@@ -266,7 +273,7 @@ export async function publicRoutes(app: FastifyInstance) {
     const q = z
       .object({
         site: z.string().max(100).optional(),
-        market: z.enum(["US", "CA", "UK", "DE"]).optional(),
+        market: z.enum(["US", "CA", "UK", "DE", "MX", "AU"]).optional(),
       })
       .parse(req.query);
     const found = await findProductForSale(slug, q.site, q.market);

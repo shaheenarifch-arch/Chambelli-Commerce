@@ -2,7 +2,17 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { db, ProductStatus } from "@chambelli/database";
 import { CJConnector, syncUsVariants } from "@chambelli/cj";
-import { computePrice, ukPrice, dePrice, ending99 } from "@chambelli/pricing";
+import {
+  computePrice,
+  ukPrice,
+  dePrice,
+  ending99,
+  chapterFor,
+  chapterPrice,
+  chapterSettings,
+  CHAPTER_CURRENCIES,
+  type WarehouseChapter,
+} from "@chambelli/pricing";
 import { requireAdmin } from "../auth.js";
 import { cjClient, cjReady } from "../cj.js";
 import { config } from "../config.js";
@@ -12,7 +22,8 @@ import { config } from "../config.js";
  * Approving prices a product at the 30% margin floor with US shipping included, sets its
  * stock from CJ's US warehouse, and makes it ACTIVE so the site's carousel shows it.
  * UK sites (market "UK", docs/UK.md) are priced in GBP from CJ's UK warehouse instead, and
- * Germany sites (market "DE", docs/DE.md) in EUR from CJ's German warehouse.
+ * Germany sites (market "DE", docs/DE.md) in EUR from CJ's German warehouse, and Mexico/Australia
+ * department sources (market "MX"/"AU", docs/MX-AU.md) in MXN/AUD from that country's warehouse.
  */
 const PLACEMENT = "article-footer";
 const MARGIN_PERCENT = 30;
@@ -35,7 +46,11 @@ export async function siteRoutes(app: FastifyInstance) {
           select: {
             status: true,
             variants: {
-              where: { currency: { in: ["GBP", "EUR"] }, active: true, quantity: { gt: 0 } },
+              where: {
+                currency: { in: ["GBP", "EUR", ...CHAPTER_CURRENCIES] },
+                active: true,
+                quantity: { gt: 0 },
+              },
               select: { currency: true, pendingPrice: true },
             },
           },
@@ -48,7 +63,7 @@ export async function siteRoutes(app: FastifyInstance) {
       const isLive = (r: (typeof mine)[number]) =>
         r.active &&
         r.product.status === ProductStatus.ACTIVE &&
-        ((s.market !== "UK" && s.market !== "DE") ||
+        ((s.market !== "UK" && s.market !== "DE" && !chapterFor(s.market)) ||
           r.product.variants.some((v) => v.currency === s.currency));
       return {
         ...s,
@@ -97,8 +112,11 @@ export async function siteRoutes(app: FastifyInstance) {
     const site = await db.website.findUniqueOrThrow({ where: { slug } });
     const uk = site.market === "UK";
     const de = site.market === "DE";
+    const chapter = chapterFor(site.market);
     const shipping = config.sites.usShippingCost;
-    if (!uk && !de && shipping === null) throw new Error("SITE_SHIPPING_COST_NOT_SET");
+    if (!uk && !de && !chapter && shipping === null) throw new Error("SITE_SHIPPING_COST_NOT_SET");
+    if (chapter && !chapterSettings(chapter, process.env))
+      throw new Error(`${chapter.market}_PRICING_NOT_SET`);
     if (uk && (config.uk.usdToGbpRate === null || config.uk.shippingGbp === null))
       throw new Error("UK_PRICING_NOT_SET");
     if (de && (config.de.usdToEurRate === null || config.de.shippingEur === null))
@@ -114,7 +132,7 @@ export async function siteRoutes(app: FastifyInstance) {
         // the carousel page uses for "live", so Approve picks up exactly what it shows as waiting
         // (including drafts that already have a GBP/EUR price).
         product:
-          uk || de
+          uk || de || chapter
             ? {
                 OR: [
                   { status: { not: ProductStatus.ACTIVE } },
@@ -139,6 +157,10 @@ export async function siteRoutes(app: FastifyInstance) {
     }
     if (de) {
       void approveDe(cj, rows, req.log).finally(() => approving.delete(site.id));
+      return reply.code(202).send({ started: true, count: rows.length });
+    }
+    if (chapter) {
+      void approveChapter(cj, chapter, rows, req.log).finally(() => approving.delete(site.id));
       return reply.code(202).send({ started: true, count: rows.length });
     }
     const usShipping = shipping as number; // checked above for US sites
@@ -349,6 +371,71 @@ async function approveDe(
         });
     } catch (e) {
       log.warn({ err: e, productId: r.productId }, "Germany site approval failed for product");
+    }
+  }
+}
+
+/**
+ * Mexico/Australia approval (docs/MX-AU.md): MXN/AUD price from the CJ cost (30% margin + local
+ * delivery + GST/IVA if set), stock from CJ's warehouse in that country. Only that currency's
+ * variant goes live; the product's US status is left alone unless it was still a draft.
+ * Products with no stock in the country stay waiting.
+ */
+async function approveChapter(
+  cj: CJConnector,
+  chapter: WarehouseChapter,
+  rows: ApprovalRow[],
+  log: { warn: (o: object, m: string) => void },
+) {
+  const settings = chapterSettings(chapter, process.env);
+  if (!settings) return;
+  for (const [i, r] of rows.entries()) {
+    try {
+      const sp =
+        r.product.supplierProducts.find((p) => p.country === chapter.country) ??
+        r.product.supplierProducts[0];
+      const costUsd = sp ? Number(sp.supplierPrice) : 0;
+      const priced = chapterPrice(costUsd, settings);
+      if (!sp || !priced) continue;
+      if (i > 0) await sleep(CJ_DELAY_MS);
+      const stock = await cj.warehouseStock(sp.supplierProductId, chapter.country);
+      const price = ending99(priced.price);
+      const sku = `${r.product.sku}-${chapter.market}`;
+      await db.productVariant.upsert({
+        where: { sku },
+        create: {
+          productId: r.productId,
+          sku,
+          name: `Ships from ${chapter.name}`,
+          cost: priced.cost,
+          shippingCost: priced.shipping,
+          price,
+          currency: chapter.currency,
+          warehouse: chapter.country,
+          quantity: stock,
+        },
+        update: {
+          cost: priced.cost,
+          shippingCost: priced.shipping,
+          price,
+          // Approving sets a fresh price, so any held price change is settled.
+          pendingPrice: null,
+          pendingPriceAt: null,
+          declinedPrice: null,
+          quantity: stock,
+          active: !r.product.hasOptions,
+        },
+      });
+      if (stock > 0 && r.product.status !== ProductStatus.ACTIVE)
+        await db.product.update({
+          where: { id: r.productId },
+          data: { status: ProductStatus.ACTIVE },
+        });
+    } catch (e) {
+      log.warn(
+        { err: e, productId: r.productId },
+        `${chapter.name} site approval failed for product`,
+      );
     }
   }
 }

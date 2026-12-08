@@ -5,6 +5,7 @@ export { computePrice, ending99, holdPriceChange } from "./math.js";
 export * from "./canada.js";
 export * from "./uk.js";
 export * from "./de.js";
+export * from "./chapters.js";
 export * from "./options.js";
 export * from "./sale.js";
 export * from "./sale-db.js";
