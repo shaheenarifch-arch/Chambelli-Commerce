@@ -51,10 +51,11 @@ const db = {
     ),
   },
   productVariant: {
-    findMany: vi.fn(async ({ where }: { where: Partial<V> & { productId: { in: string[] } } }) =>
+    findMany: vi.fn(async ({ where }: { where: Partial<V> & { productId?: { in: string[] } } }) =>
       state.variants.filter(
         (v) =>
-          where.productId.in.includes(v.productId) &&
+          (!where.productId || where.productId.in.includes(v.productId)) &&
+          (where.compareAtPrice === undefined || v.compareAtPrice === where.compareAtPrice) &&
           v.currency === where.currency &&
           v.warehouse === where.warehouse &&
           (where.active === undefined || v.active === where.active),
@@ -76,6 +77,11 @@ vi.mock("@chambelli/database", () => ({
 }));
 
 const { applySale, endDueSales, runSales } = await import("../packages/pricing/src/sale-db.js");
+const { applyUsShare } = await import("../packages/pricing/src/us-db.js");
+
+/** The 30% tests run after the US 5% launch offer (ends Mar 8, 2027); launch tests set their own time. */
+const AFTER_LAUNCH = new Date("2027-04-01T12:00:00Z");
+const IN_LAUNCH = new Date("2026-12-10T12:00:00Z");
 
 const variant = (id: string, productId: string, cost: number, extra: Partial<V> = {}): V => ({
   id,
@@ -91,6 +97,8 @@ const variant = (id: string, productId: string, cost: number, extra: Partial<V> 
 });
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(AFTER_LAUNCH);
   state.sales = [
     {
       id: "xmas",
@@ -167,6 +175,40 @@ describe("ending the sale", () => {
   it("does not end a sale early", async () => {
     await applySale();
     expect(await endDueSales()).toBe(0);
+    expect(state.variants[0]!.price).toBe(17.99);
+  });
+});
+
+describe("US 5% launch offer (until Mar 8, 2027)", () => {
+  it("sets every US option to the 5% price, leaving other markets alone", async () => {
+    vi.setSystemTime(IN_LAUNCH);
+    expect(await applyUsShare()).toBe(3);
+    expect(state.variants.slice(0, 3).map((v) => v.price)).toEqual([15.99, 15.99, 15.99]);
+    expect(state.variants[3]!.price).toBe(19.99); // GBP untouched
+    expect(await applyUsShare()).toBe(0); // hourly re-run changes nothing
+  });
+
+  it("goes back to 30% by itself after the offer ends", async () => {
+    vi.setSystemTime(IN_LAUNCH);
+    await applyUsShare();
+    vi.setSystemTime(AFTER_LAUNCH);
+    expect(await applyUsShare()).toBe(3);
+    expect(state.variants[0]!.price).toBe(21.99);
+  });
+
+  it("a sale product sells at the lower 5% price, with no crossed-out price", async () => {
+    await applySale(); // on sale at 15% before the offer
+    expect(state.variants[0]).toMatchObject({ price: 17.99, compareAtPrice: 21.99 });
+    vi.setSystemTime(IN_LAUNCH);
+    expect(await applySale()).toBe(1);
+    expect(state.variants[0]).toMatchObject({ price: 15.99, compareAtPrice: null });
+  });
+
+  it("leaves options on a sale to the sale", async () => {
+    state.variants[0]!.compareAtPrice = 21.99;
+    state.variants[0]!.price = 17.99;
+    vi.setSystemTime(IN_LAUNCH);
+    await applyUsShare();
     expect(state.variants[0]!.price).toBe(17.99);
   });
 });

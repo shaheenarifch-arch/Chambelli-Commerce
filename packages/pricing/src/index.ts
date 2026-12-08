@@ -8,6 +8,8 @@ export * from "./de.js";
 export * from "./chapters.js";
 export * from "./gulf.js";
 export * from "./options.js";
+export * from "./us.js";
+export * from "./us-db.js";
 export * from "./sale.js";
 export * from "./sale-db.js";
 

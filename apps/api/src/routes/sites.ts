@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db, ProductStatus } from "@chambelli/database";
 import { CJConnector, syncUsVariants } from "@chambelli/cj";
 import {
-  computePrice,
+  usPrice,
   ukPrice,
   dePrice,
   ending99,
@@ -21,7 +21,7 @@ import { config } from "../config.js";
 
 /**
  * Website carousels (admin only): see each site's products and approve them in bulk.
- * Approving prices a product at the 30% margin floor with US shipping included, sets its
+ * Approving prices a product at the US share (5% until Mar 8, 2027, then 30%; pricing/us.ts) with US shipping included, sets its
  * stock from CJ's US warehouse, and makes it ACTIVE so the site's carousel shows it.
  * UK sites (market "UK", docs/UK.md) are priced in GBP from CJ's UK warehouse instead, and
  * Germany sites (market "DE", docs/DE.md) in EUR from CJ's German warehouse, and Mexico/Australia
@@ -30,7 +30,6 @@ import { config } from "../config.js";
  * in SAR/AED by the Zambeel sync: approving only switches them on.
  */
 const PLACEMENT = "article-footer";
-const MARGIN_PERCENT = 30;
 const CJ_DELAY_MS = 1100;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -196,7 +195,7 @@ export async function siteRoutes(app: FastifyInstance) {
               fallbackCost: cost,
               shipping: usShipping,
             },
-            (c) => ending99(computePrice(c, usShipping, 0, MARGIN_PERCENT)),
+            (c) => usPrice(c, usShipping),
           );
           await db.product.update({
             where: { id: r.productId },

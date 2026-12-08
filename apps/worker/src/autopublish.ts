@@ -6,14 +6,14 @@ import {
   type SiteMap,
   type SizeChart,
 } from "@chambelli/cj";
-import { computePrice, ending99 } from "@chambelli/pricing";
+import { usPrice } from "@chambelli/pricing";
 import { AmazonService, settingsFromEnv } from "@chambelli/amazon";
 
 /**
  * Your CJ "Added Products" go live straight away, no approval step (Shaheen, Dec 2026):
  *  1. clothing goes on shopdress.us (and so on chambelli.com/us); everything else on
  *     chambelli.com/us only, in the department of its CJ category. No other site gets them;
- *  2. it is priced at the 30% margin with US shipping included, and its stock is set from CJ's
+ *  2. it is priced at the US share (5% until Mar 8, 2027, then 30%) with US shipping included, and its stock is set from CJ's
  *     US warehouse (no US stock = shown as sold out until CJ restocks). Each CJ size/colour
  *     becomes its own option with its own price, photo and stock (syncUsVariants);
  *  3. when CJ's cost changes, the price is redone the same way so the margin holds;
@@ -25,7 +25,6 @@ import { AmazonService, settingsFromEnv } from "@chambelli/amazon";
  */
 
 const PLACEMENT = "article-footer";
-const MARGIN_PERCENT = 30;
 export const ADDED_TAG = "cj-added";
 /** Love and Care price range for automatic approval (USD). Outside it, drafts wait for you. */
 export const AMAZON_MIN_PRICE = 20;
@@ -36,9 +35,9 @@ export const AMAZON_SITES = ["shopdress", "chambelli"];
 const AMAZON_DRAFTS_PER_RUN = Number(process.env.CJ_ADDED_AMAZON_PER_RUN ?? 100);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** US site price: 30% margin on CJ cost + US shipping, ending in .99 (same as Approve). */
-export const usSitePrice = (cost: number, shipping: number) =>
-  ending99(computePrice(cost, shipping, 0, MARGIN_PERCENT));
+/** US site price: the US share (5% until Mar 8, 2027, then 30%; pricing/us.ts) on CJ cost + US
+ * shipping, ending in .99 (same as Approve). */
+export const usSitePrice = (cost: number, shipping: number) => usPrice(cost, shipping);
 
 /** True when the Amazon price fits the automatic-approval range. */
 export const amazonPriceFits = (price: number | null) =>

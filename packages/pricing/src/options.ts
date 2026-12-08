@@ -9,6 +9,7 @@ import { ukPrice } from "./uk.js";
 import { dePrice } from "./de.js";
 import { canadaPrice } from "./canada.js";
 import { CHAPTER_LIST, chapterPrice, chapterSettings } from "./chapters.js";
+import { usPrice } from "./us.js";
 
 export interface OptionMarket {
   /** Chambelli market code, also the variant SKU suffix ("-US"). */
@@ -36,11 +37,12 @@ export const OPTION_MARKETS: OptionMarket[] = [
     country: "US",
     currency: "USD",
     holdPrices: false,
-    // Same as autopublish/Approve: 30% margin on CJ cost + SITE_US_SHIPPING_COST, ending .99.
+    // Same as autopublish/Approve: the US share (5% until Mar 8, 2027, then 30%; us.ts) on CJ
+    // cost + SITE_US_SHIPPING_COST, ending .99.
     price(costUsd, env) {
       const ship = num(env.SITE_US_SHIPPING_COST);
       if (!(costUsd > 0) || !(ship >= 0)) return null;
-      return { cost: costUsd, shipping: ship, price: ending99(computePrice(costUsd, ship, 0, 30)) };
+      return { cost: costUsd, shipping: ship, price: usPrice(costUsd, ship) };
     },
   },
   {

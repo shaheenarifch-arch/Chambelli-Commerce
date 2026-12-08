@@ -150,6 +150,30 @@
   }[market];
   /** PayPal doesn't take MYR (in-country only), IDR, SAR or AED here: not offered there. */
   const PAYPAL_OK = !["MY", "ID", "SA", "AE"].includes(market);
+
+  /**
+   * "Compare on Amazon" (US only, Shaheen Dec 2026): opens amazon.com's search for similar items
+   * with the Associates tag, so shoppers can check prices before buying. No Amazon prices are shown
+   * here (that needs Amazon's product API). Help: docs/US-LAUNCH-PRICES.md
+   */
+  const AMAZON_TAG = "get786-20";
+  const compareHtml = (title) => {
+    if (market !== "US" || !title) return "";
+    const words = String(title)
+      .replace(/[^\p{L}\p{N}\s'&-]/gu, " ")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 8)
+      .join(" ");
+    if (!words) return "";
+    const url = `https://www.amazon.com/s?${new URLSearchParams({ k: words, tag: AMAZON_TAG })}`;
+    return `<aside class="compare" aria-labelledby="cmp-t">
+            <p class="compare-t" id="cmp-t"><strong>Affordability first: compare before you buy</strong></p>
+            <p>Our US prices keep only a 5% profit until March 8, 2027. Check what similar items cost on Amazon, delivery included.</p>
+            <a class="compare-btn" href="${esc(url)}" target="_blank" rel="sponsored noopener nofollow">Compare similar items on Amazon ↗</a>
+            <p class="hint">Opens amazon.com in a new tab. Amazon results are similar items, not always the exact same product. As an Amazon Associate, Chambelli earns from qualifying purchases.</p>
+          </aside>`;
+  };
   const etaText = () => {
     const add = (days) => {
       const d = new Date();
@@ -499,6 +523,7 @@
                 : `<ul class="perks"><li>Delivery included, no fees added at checkout</li><li>${PAYPAL_OK ? "Pay with PayPal or any debit/credit card" : "Pay with any debit/credit card"}, no account needed</li><li>Tracking number by email once it ships</li></ul>`
               : `<p class="closed-note"><strong>Online payment isn't open yet</strong>, so you can't be charged. To order this item now, email <a href="mailto:agents@getservices.ai?subject=Order%3A%20${encodeURIComponent(product.title)}">agents@getservices.ai</a> and we will reply with a payment link.</p>`
           }
+          ${compareHtml(product.title)}
           ${product.description ? `<div class="desc">${esc(product.description)}</div>` : ""}
         </div>
       </article>
