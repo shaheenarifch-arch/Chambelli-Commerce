@@ -49,7 +49,8 @@ describe("surveyWarehouses", () => {
       ["TH", 40],
     ]);
     expect(rows.find((r) => r.code === "US")!.chapter).toBe("chambelli.com/us");
-    expect(rows.find((r) => r.code === "AU")!.chapter).toBeNull();
+    expect(rows.find((r) => r.code === "AU")!.chapter).toBe("chambelli.com/au");
+    expect(rows.find((r) => r.code === "TH")!.chapter).toBeNull();
     expect(rows.at(-1)).toMatchObject({ code: "BR", products: null }); // failed answers last
     expect(jobs[0]).toMatchObject({
       type: "CJ_WAREHOUSE_SURVEY",

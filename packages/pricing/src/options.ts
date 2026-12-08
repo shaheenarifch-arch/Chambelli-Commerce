@@ -8,6 +8,7 @@ import { computePrice, ending99 } from "./math.js";
 import { ukPrice } from "./uk.js";
 import { dePrice } from "./de.js";
 import { canadaPrice } from "./canada.js";
+import { CHAPTER_LIST, chapterPrice, chapterSettings } from "./chapters.js";
 
 export interface OptionMarket {
   /** Chambelli market code, also the variant SKU suffix ("-US"). */
@@ -89,6 +90,18 @@ export const OPTION_MARKETS: OptionMarket[] = [
       return p ? { cost: p.cost, shipping: p.shipping, price: p.price } : null;
     },
   },
+  // Mexico (MXN) and Australia (AUD) chapters, Dec 2026 (chapters.ts, docs/MX-AU.md).
+  ...CHAPTER_LIST.map((c): OptionMarket => ({
+    code: c.market,
+    country: c.country,
+    currency: c.currency,
+    holdPrices: true,
+    price(costUsd, env) {
+      const s = chapterSettings(c, env);
+      const p = s ? chapterPrice(costUsd, s) : null;
+      return p ? { cost: p.cost, shipping: p.shipping, price: ending99(p.price) } : null;
+    },
+  })),
 ];
 
 /** Shopper-facing name of one option: its values joined ("Red / L"). */

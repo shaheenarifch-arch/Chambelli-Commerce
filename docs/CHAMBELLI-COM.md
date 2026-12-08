@@ -10,12 +10,14 @@ warehouse:
 | `/uk`         | UK               | UK (GB)      | GBP      |
 | `/eu`         | DE               | Germany      | EUR      |
 | `/ca`         | CA               | Canada       | CAD      |
+| `/mx`         | MX               | Mexico       | MXN      |
+| `/au`         | AU               | Australia    | AUD      |
 
 Only products you have **approved** (live) on a site's carousel appear. Waiting drafts never do.
 
 ## The catalog feed
 
-`GET /v1/catalog/{us|uk|eu|ca}` returns, for one market:
+`GET /v1/catalog/{us|uk|eu|ca|mx|au}` returns, for one market:
 
 - `departments`: slug, name and how many products each has;
 - `products`: id, slug, title, photo, lowest in-stock price, currency, department, and the

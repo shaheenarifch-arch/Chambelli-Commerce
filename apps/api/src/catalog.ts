@@ -33,6 +33,9 @@ export const CATALOG_MARKETS = {
   uk: { market: "UK", currency: "GBP", productPath: "uk" },
   eu: { market: "DE", currency: "EUR", productPath: "de" },
   ca: { market: "CA", currency: "CAD", productPath: "ca" },
+  // Dec 2026 chapters (docs/MX-AU.md): empty until their products are approved.
+  mx: { market: "MX", currency: "MXN", productPath: "mx" },
+  au: { market: "AU", currency: "AUD", productPath: "au" },
 } as const;
 export type CatalogMarketKey = keyof typeof CATALOG_MARKETS;
 

@@ -47,9 +47,10 @@ type Row = {
 
 const usd = (v: string | number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(v));
-/** Shows a price in its own currency (GBP on UK sites, EUR on Germany sites). */
+/** Shows a price in its own currency (GBP on UK sites, EUR on Germany, MXN Mexico, AUD Australia). */
+const LOCALE: Record<string, string> = { GBP: "en-GB", EUR: "en-DE", MXN: "es-MX", AUD: "en-AU" };
 const money = (v: string | number, currency: string) =>
-  new Intl.NumberFormat(currency === "GBP" ? "en-GB" : currency === "EUR" ? "en-DE" : "en-US", {
+  new Intl.NumberFormat(LOCALE[currency] ?? "en-US", {
     style: "currency",
     currency,
   }).format(Number(v));
@@ -68,11 +69,18 @@ export default async function CarouselsPage({
   const rows = detail.data?.rows ?? [];
   const uk = selected?.market === "UK";
   const de = selected?.market === "DE";
-  // UK/Germany products are live only once they have an in-stock GBP/EUR price.
+  // Mexico/Australia department sources (docs/MX-AU.md) work like Germany sites.
+  const chapter = (
+    {
+      MX: { name: "Mexico", flag: "🇲🇽", cur: "MXN" },
+      AU: { name: "Australia", flag: "🇦🇺", cur: "AUD" },
+    } as Record<string, { name: string; flag: string; cur: string } | undefined>
+  )[selected?.market ?? ""];
+  // UK/Germany/Mexico/Australia products are live only once they have an in-stock local price.
   const isLive = (r: Row) =>
     r.active &&
     r.product.status === "ACTIVE" &&
-    ((!uk && !de) ||
+    ((!uk && !de && !chapter) ||
       r.product.variants.some((v) => v.currency === selected?.currency && v.quantity > 0));
   const waiting = rows.filter((r) => r.active && !isLive(r));
   const live = rows.filter(isLive);
@@ -179,6 +187,21 @@ export default async function CarouselsPage({
                   </a>
                   .
                 </p>
+              ) : chapter ? (
+                <p className="help">
+                  {chapter.flag} <b>{chapter.name} source</b>: <b>Approve</b> prices each product in{" "}
+                  {chapter.cur} at your 30% margin with delivery in {chapter.name} (and tax, if set)
+                  built in, checks CJ&apos;s {chapter.name} warehouse stock, and puts it live on
+                  chambelli.com. Products with no stock there stay waiting. Settings:{" "}
+                  <a
+                    href="https://github.com/shaheenarifch-arch/Chambelli-Commerce/blob/main/docs/MX-AU.md"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Mexico &amp; Australia guide
+                  </a>
+                  .
+                </p>
               ) : (
                 <p className="help">
                   <b>Approve</b> prices each product at your 30% margin with US shipping built in,
@@ -192,7 +215,11 @@ export default async function CarouselsPage({
               </p>
               <form action={approve}>
                 <input type="hidden" name="site" value={selected.slug} />
-                <input type="hidden" name="market" value={uk ? "UK" : de ? "DE" : "US"} />
+                <input
+                  type="hidden"
+                  name="market"
+                  value={uk ? "UK" : de ? "DE" : (selected.market ?? "US")}
+                />
                 <button
                   type="submit"
                   className="approve"
@@ -283,7 +310,11 @@ export default async function CarouselsPage({
               <section className="card" key={kind}>
                 <form>
                   <input type="hidden" name="site" value={selected.slug} />
-                  <input type="hidden" name="market" value={uk ? "UK" : de ? "DE" : "US"} />
+                  <input
+                    type="hidden"
+                    name="market"
+                    value={uk ? "UK" : de ? "DE" : (selected.market ?? "US")}
+                  />
                   <input
                     type="hidden"
                     name="active"

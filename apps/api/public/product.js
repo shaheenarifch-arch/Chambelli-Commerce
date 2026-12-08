@@ -1,8 +1,9 @@
 /*!
  * Chambelli product page and checkout-return page.
  *
- * Served with product.html at /{us|ca|uk|de}/p/{slug}?site={site-slug} (every carousel card links
- * here) and /{us|ca|uk|de}/checkout/return (where PayPal sends the shopper back after paying).
+ * Served with product.html at /{us|ca|uk|de|mx|au}/p/{slug}?site={site-slug} (every carousel card
+ * links here) and /{us|ca|uk|de|mx|au}/checkout/return (where PayPal sends the shopper back after
+ * paying). Mexico (MX) and Australia (AU): docs/MX-AU.md.
  */
 (() => {
   const cfgEl = document.getElementById("chambelli-config");
@@ -39,6 +40,20 @@
       postal: "Postcode (PLZ)",
       postalEg: "10115",
     },
+    MX: {
+      country: "MX",
+      region: "State",
+      regionReq: true,
+      postal: "Postal code (código postal)",
+      postalEg: "06600",
+    },
+    AU: {
+      country: "AU",
+      region: "State or territory",
+      regionReq: true,
+      postal: "Postcode",
+      postalEg: "2000",
+    },
   }[market] || {
     country: "US",
     region: "State",
@@ -49,17 +64,23 @@
 
   /** Country name, postcode check and the tax row of the order summary, per market. */
   const MARKET_NAME =
-    { US: "the US", CA: "Canada", UK: "the UK", DE: "Germany" }[market] || "the US";
+    { US: "the US", CA: "Canada", UK: "the UK", DE: "Germany", MX: "Mexico", AU: "Australia" }[
+      market
+    ] || "the US";
   const POSTAL_RE = {
     US: /^\d{5}(-\d{4})?$/,
     CA: /^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$/,
     UK: /^[A-Za-z]{1,2}\d[A-Za-z\d]?\s*\d[A-Za-z]{2}$/,
     DE: /^\d{5}$/,
+    MX: /^\d{5}$/,
+    AU: /^\d{4}$/,
   }[market];
   const TAX_ROW = {
     CA: ["GST/HST", "Added at payment"],
     UK: ["VAT", "Included"],
     DE: ["VAT", "Included"],
+    MX: ["IVA", "Included"],
+    AU: ["GST", "Included"],
   }[market];
   /**
    * Expected arrival: 5 to 10 business days from today (the usual time for orders shipped from

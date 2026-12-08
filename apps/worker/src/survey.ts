@@ -65,6 +65,8 @@ export const CHAPTERS: Record<string, string> = {
   GB: "chambelli.com/uk",
   DE: "chambelli.com/eu",
   CA: "chambelli.com/ca",
+  MX: "chambelli.com/mx",
+  AU: "chambelli.com/au",
 };
 
 export interface SurveyRow {
