@@ -3,6 +3,7 @@ import { db, ProductStatus } from "@chambelli/database";
 import { carouselMaxPrice } from "@chambelli/feeds";
 import { cleanSupplierNotes } from "@chambelli/cj";
 import { liveSale } from "@chambelli/pricing";
+import { MARKET_LANG, translated, type ProductLang } from "./translations.js";
 
 /**
  * chambelli.com catalog: every live carousel product for one market, sorted into departments.
@@ -58,6 +59,8 @@ export interface CatalogProduct {
   department: string;
   /** The carousel site the product is sold through (passed to the product page as ?site=). */
   site: string;
+  /** Arabic (Saudi Arabia, UAE) or Urdu (Pakistan) name, when it has one (apps/api/src/translations.ts). */
+  titles?: Partial<Record<ProductLang, string>>;
 }
 
 export interface Catalog {
@@ -244,6 +247,8 @@ async function buildCatalog(key: CatalogMarketKey): Promise<Catalog> {
     // Link through a site whose department matches, so the product page shows the right store.
     const dept = map.departments.find((d) => d.slug === regularDepartment);
     const site = sites.find((s) => dept?.sites.includes(s)) ?? sites[0]!;
+    const lang = MARKET_LANG[m.market];
+    const local = lang ? translated(product.translations, lang) : null;
     products.push({
       id: product.id,
       slug: product.slug,
@@ -254,6 +259,7 @@ async function buildCatalog(key: CatalogMarketKey): Promise<Catalog> {
       currency: v.currency,
       department,
       site,
+      ...(lang && local?.title ? { titles: { [lang]: local.title } } : {}),
     });
   }
 
