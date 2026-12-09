@@ -2,7 +2,14 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { db, AmazonListingState, AmazonOrderStatus } from "@chambelli/database";
 import { cjClient, cjReady } from "../cj.js";
-import { AmazonService, isMarketplace, settingsFromEnv, type Marketplace } from "@chambelli/amazon";
+import {
+  AmazonService,
+  SpApiClient,
+  isMarketplace,
+  settingsFromEnv,
+  spapiConfigFromEnv,
+  type Marketplace,
+} from "@chambelli/amazon";
 import { requireAdmin } from "../auth.js";
 import { config } from "../config.js";
 
@@ -17,6 +24,21 @@ const Market = z.object({ marketplace: z.string().refine(isMarketplace, "INVALID
 const Id = z.object({ id: z.string().uuid() });
 
 const settings = (m: Marketplace) => settingsFromEnv(process.env, m);
+
+/** SP-API client from SPAPI_* settings, or null while they are not set. Help: docs/SP-API.md */
+let spapi: SpApiClient | null | undefined;
+function spapiClient() {
+  if (spapi === undefined) {
+    const cfg = spapiConfigFromEnv(process.env);
+    spapi = cfg ? new SpApiClient(cfg) : null;
+  }
+  return spapi;
+}
+function requireSpapi() {
+  const c = spapiClient();
+  if (!c) throw new Error("SPAPI_NOT_CONFIGURED");
+  return c;
+}
 
 export async function amazonRoutes(app: FastifyInstance) {
   app.addHook("preHandler", requireAdmin(config.adminApiKey));
@@ -179,6 +201,46 @@ export async function amazonRoutes(app: FastifyInstance) {
     const order = await db.amazonOrder.findUniqueOrThrow({ where: { id } });
     if (!isMarketplace(order.marketplace)) throw new Error("INVALID_MARKETPLACE");
     return amazon.orderFromCj(cjClient(), settings(order.marketplace), id, force);
+  });
+
+  /** SP-API connection check: which Amazon stores the keys can reach (sandbox or live). */
+  app.get("/v1/admin/amazon/spapi/status", async () => {
+    const c = spapiClient();
+    if (!c) return { configured: false };
+    try {
+      return {
+        configured: true,
+        sandbox: c.sandbox,
+        ok: true,
+        marketplaces: await c.marketplaceParticipations(),
+      };
+    } catch (e) {
+      return {
+        configured: true,
+        sandbox: c.sandbox,
+        ok: false,
+        error: e instanceof Error ? e.message : "unknown",
+      };
+    }
+  });
+
+  /** Pulls the last days of orders from Amazon (live keys only; sandbox has no real orders). */
+  app.post("/v1/admin/amazon/:marketplace/spapi/orders/sync", async (req) => {
+    const { marketplace } = Market.parse(req.params);
+    const { days } = z
+      .object({ days: z.number().int().min(1).max(30).default(7) })
+      .parse(req.body ?? {});
+    const c = requireSpapi();
+    if (c.sandbox) throw new Error("SPAPI_SANDBOX_HAS_NO_REAL_ORDERS");
+    return amazon.syncOrdersFromApi(c, marketplace, days);
+  });
+
+  /** Sends the price/quantity changes from the last CJ check to Amazon (live keys only). */
+  app.post("/v1/admin/amazon/:marketplace/spapi/price-quantity", async (req) => {
+    const { marketplace } = Market.parse(req.params);
+    const c = requireSpapi();
+    if (c.sandbox) throw new Error("SPAPI_SANDBOX_CANNOT_CHANGE_LISTINGS");
+    return amazon.pushPriceQuantity(c, marketplace, settings(marketplace).currency);
   });
 
   app.post("/v1/admin/amazon/orders/:id/status", async (req) => {
