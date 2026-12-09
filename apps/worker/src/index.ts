@@ -29,7 +29,7 @@ import {
   CHAPTER_CURRENCIES,
   chapterFor,
 } from "@chambelli/pricing";
-import { checkAmazonListings } from "./amazon.js";
+import { checkAmazonListings, pushAmazonPrices, syncAmazonOrders } from "./amazon.js";
 import { cjClient, cjReady, renewCjToken } from "./cj.js";
 import { runOrderEmails } from "./shipments.js";
 import {
@@ -863,6 +863,10 @@ cron.schedule(
 cron.schedule("15 3 * * *", () => void renewCjToken());
 // Amazon US/CA/MX: re-check CJ stock and cost for live listings once a day, after the sync.
 cron.schedule("30 4 * * *", () => void checkAmazonListings());
+// SP-API (live keys only): new/cancelled Amazon orders every hour; price/qty push after the
+// CJ check when SPAPI_PUSH_PRICES=true. Help: docs/SP-API.md
+cron.schedule("20 * * * *", () => void syncAmazonOrders());
+cron.schedule("15 5 * * *", () => void pushAmazonPrices());
 // Customer order emails: CJ tracking -> "shipped" / "delivered" emails, every 12 hours
 // (05:45 and 17:45 UTC, i.e. 12:45 am / 12:45 pm Boston). Help: docs/ORDER-EMAILS.md
 cron.schedule("45 5,17 * * *", () => void runOrderEmails());
