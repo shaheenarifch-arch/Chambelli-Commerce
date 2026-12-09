@@ -161,7 +161,12 @@ export default async function CarouselsPage({
     r.product.status === "ACTIVE" &&
     ((!uk && !de && !chapter && !gulf) ||
       r.product.variants.some((v) => v.currency === selected?.currency && v.quantity > 0));
-  const waiting = rows.filter((r) => r.active && !isLive(r));
+  // Not waiting: products known to have no stock (Dec 9, 2026) — every price in this site's
+  // currency has 0 in stock, or (US sites) no US stock. The daily sync brings them back.
+  const noStock = (r: Row) =>
+    (r.product.variants.length > 0 && r.product.variants.every((v) => v.quantity <= 0)) ||
+    (!uk && !de && !chapter && !gulf && r.product.status === "OUT_OF_STOCK");
+  const waiting = rows.filter((r) => r.active && !isLive(r) && !noStock(r));
   const live = rows.filter(isLive);
   const removed = rows.filter((r) => !r.active);
   // Price hold: new CJ prices on live UK/Germany products wait here for your OK.
