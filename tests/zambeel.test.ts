@@ -24,12 +24,14 @@ import mapJson from "../config/zambeel-map.json";
 
 const SA = GULF_CHAPTERS.SA;
 const AE = GULF_CHAPTERS.AE;
+const PK = GULF_CHAPTERS.PK;
 const map = mapJson as unknown as ZambeelMap;
 
 describe("gulfFor", () => {
-  it("knows Saudi Arabia and the UAE and nothing else", () => {
+  it("knows Saudi Arabia, the UAE and Pakistan and nothing else", () => {
     expect(gulfFor("SA")?.currency).toBe("SAR");
     expect(gulfFor("AE")?.currency).toBe("AED");
+    expect(gulfFor("PK")?.currency).toBe("PKR");
     expect(gulfFor("US")).toBeNull();
     expect(gulfFor("MX")).toBeNull();
     expect(gulfFor(undefined)).toBeNull();
@@ -43,6 +45,7 @@ describe("gulf pricing", () => {
       minMarginPercent: 40,
       taxPercent: 0,
       minPrice: 29,
+      codFeePercent: 0,
     });
     expect(gulfSettings(SA, {}).shipping).toBe(26);
   });
@@ -54,7 +57,13 @@ describe("gulf pricing", () => {
       SA_TAX_PERCENT: "15",
       SA_MIN_PRICE_SAR: "",
     });
-    expect(s).toEqual({ shipping: 30, minMarginPercent: 35, taxPercent: 15, minPrice: 29 });
+    expect(s).toEqual({
+      shipping: 30,
+      minMarginPercent: 35,
+      taxPercent: 15,
+      minPrice: 29,
+      codFeePercent: 0,
+    });
     expect(gulfSettings(SA, { SA_MIN_MARGIN_PERCENT: "95", SA_TAX_PERCENT: "-1" })).toMatchObject({
       minMarginPercent: 40,
       taxPercent: 0,
@@ -88,6 +97,87 @@ describe("gulf pricing", () => {
     expect(gulfShelfPrice(59.01)).toBe(69);
     expect(gulfShelfPrice(60)).toBe(69);
     expect(gulfShelfPrice(120)).toBe(129);
+  });
+});
+
+describe("Pakistan (docs/PK.md)", () => {
+  it("defaults to PKR 220 delivery, a 40% margin and Zambeel's 4% COD tax", () => {
+    expect(gulfSettings(PK, {})).toEqual({
+      shipping: 220,
+      minMarginPercent: 40,
+      taxPercent: 0,
+      minPrice: 499,
+      codFeePercent: 4,
+    });
+    expect(
+      gulfSettings(PK, { PK_COD_FEE_PERCENT: "0", PK_SHIPPING_ESTIMATE_PKR: "250" }),
+    ).toMatchObject({ codFeePercent: 0, shipping: 250 });
+    expect(gulfSettings(PK, { PK_COD_FEE_PERCENT: "50" }).codFeePercent).toBe(4);
+  });
+
+  it("prices the PKR 820 lint remover at PKR 1,809 (1,040 ÷ 0.60 ÷ 0.96)", () => {
+    const p = gulfPrice(820, gulfSettings(PK, {}))!;
+    expect(p).toEqual({ cost: 820, shipping: 220, price: 1809, vat: 0 });
+    // What's left after Zambeel's 4% COD tax and the landed cost is still the 40% margin.
+    expect(p.price * 0.96 - (820 + 220)).toBeGreaterThanOrEqual(0.4 * p.price * 0.96 - 1);
+  });
+
+  it("accepts the usual ways of writing a Pakistani mobile and refuses landlines", () => {
+    for (const v of [
+      "0300 1234567",
+      "03001234567",
+      "+92 300 1234567",
+      "00923001234567",
+      "3001234567",
+    ])
+      expect(normalizeGulfPhone(PK, v)).toBe("923001234567");
+    expect(normalizeGulfPhone(PK, "042 35761234")).toBeNull();
+    expect(normalizeGulfPhone(PK, "+971 50 123 4567")).toBeNull();
+  });
+
+  it("takes Zambeel's PAK variants only, named 'Ships from Pakistan' without options", () => {
+    const p = product({
+      variants: [
+        { id: 21, option1: "PAK", sku: "RLR-N-HAE-ZAM-PAK", price: "820.00", available: true },
+        { id: 22, option1: "UAE", sku: "RLR-N-HAE-ZAM", price: "15.00", available: true },
+        { id: 23, option1: "PAK", sku: "RLR-X-ZAM-PAK", price: "820.00", available: false },
+      ],
+    });
+    expect(
+      countryVariants(p, PK)
+        .filter(sellable)
+        .map((v) => v.id),
+    ).toEqual([21]);
+    expect(PK.shipsFrom).toBe("Ships from Pakistan");
+  });
+
+  it("has its own department sources at chambelli.com/pk", () => {
+    const pk = map.sites.filter((s) => s.market === "PK");
+    expect(pk.length).toBeGreaterThanOrEqual(6);
+    expect(pk.every((s) => s.domain.startsWith("chambelli.com/pk/d/"))).toBe(true);
+    expect(zambeelSiteFor("Fashion", "PK", map.sites)?.slug).toBe("pk-fashion");
+  });
+
+  it("writes Pakistan in Zambeel's order file", () => {
+    const f = buildZambeelCsv(PK, [
+      {
+        orderNumber: "CH-2001",
+        name: "Ayesha Khan",
+        line1: "House 12, Street 4, DHA Phase 5",
+        region: "Punjab",
+        city: "Lahore",
+        phone: "923001234567",
+        discount: 0,
+        total: 1809,
+        cashOnDelivery: true,
+        lines: [
+          { title: "Lint Remover", quantity: 1, unitPrice: 1809, zambeelSku: "RLR-N-HAE-ZAM-PAK" },
+        ],
+      },
+    ]);
+    expect(f.csv).toContain(
+      ",Lahore,Pakistan,923001234567,RLR-N-HAE-ZAM-PAK,1,1809.00,0.00,0.00,1809.00,COD,",
+    );
   });
 });
 
@@ -171,6 +261,19 @@ describe("Zambeel product rules", () => {
       /brand/,
     );
   });
+  it("skips products only Zambeel Gold members may sell, unless ZAMBEEL_GOLD=true", () => {
+    const gold = {
+      title: "Kojic Acid Turmeric Mask",
+      product_type: "Health & Beauty",
+      tags: ["PAK", "gold", "private"],
+    };
+    expect(zambeelBlockReason(gold, map)).toBe("Zambeel Gold members only");
+    expect(zambeelBlockReason({ ...gold, tags: ["PAK", "private"] }, map)).toBe(
+      "Zambeel Gold members only",
+    );
+    expect(zambeelBlockReason(gold, map, false, true)).toBeNull();
+  });
+
   it("matches whole words only", () => {
     expect(hasWord("Secure phone holder", "cure")).toBe(false);
     expect(hasWord("Acne cure gel", "cure")).toBe(true);
@@ -189,7 +292,7 @@ describe("Zambeel product rules", () => {
   });
   it("every department source points at a chambelli.com department", () => {
     for (const s of map.sites) {
-      expect(["SA", "AE"]).toContain(s.market);
+      expect(["SA", "AE", "PK"]).toContain(s.market);
       expect(s.domain).toMatch(new RegExp(`^chambelli\\.com/${s.market.toLowerCase()}/d/`));
     }
   });

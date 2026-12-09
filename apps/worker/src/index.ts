@@ -801,9 +801,9 @@ async function checkSales() {
 
 // CJ sync: once a day at 04:00 UTC (11 pm Boston), after the 03:15 token check.
 cron.schedule("0 4 * * *", () => void sync());
-// Zambeel (Saudi Arabia and UAE chapters): once a day at 05:15 UTC, and at start-up, only for
-// ZAMBEEL_SYNC_SA / ZAMBEEL_SYNC_AE = true. Separate from CJ, so it runs even when CJ is down.
-// Help: docs/SA-AE.md
+// Zambeel (Saudi Arabia, UAE and Pakistan chapters): once a day at 05:15 UTC, and at start-up,
+// only for ZAMBEEL_SYNC_SA / ZAMBEEL_SYNC_AE / ZAMBEEL_SYNC_PK = true. Separate from CJ, so it
+// runs even when CJ is down. Help: docs/SA-AE.md, docs/PK.md
 cron.schedule(
   "15 5 * * *",
   () => void syncZambeel().catch((e) => console.error("Zambeel sync failed", e)),

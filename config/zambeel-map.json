@@ -1,5 +1,5 @@
 {
-  "_help": "Zambeel (Saudi Arabia and UAE) department sources for chambelli.com/sa and /ae. Each Zambeel product goes to the first source of its market whose productTypes contains Zambeel's product type (any case, 'contains' match). blockedTypes, blockedWords and blockedBrands keep products off both chapters: health claims, supplements and likely fakes of luxury brands. A product tagged 'China' by Zambeel (ships from China, 7-12 days) is skipped unless ZAMBEEL_ALLOW_CHINA=true. Up to productsPerSite products per source, in Zambeel's own order (top sellers first). Guide: docs/SA-AE.md",
+  "_help": "Zambeel (Saudi Arabia, UAE and Pakistan) department sources for chambelli.com/sa, /ae and /pk. Each Zambeel product goes to the first source of its market whose productTypes contains Zambeel's product type (any case, 'contains' match). blockedTypes, blockedWords and blockedBrands keep products off every Zambeel chapter: health claims, supplements and likely fakes of luxury brands. A product tagged 'China' by Zambeel (ships from China, 7-12 days) is skipped unless ZAMBEEL_ALLOW_CHINA=true; one tagged 'gold' or 'private' (Zambeel Gold members only) unless ZAMBEEL_GOLD=true. Up to productsPerSite products per source, in Zambeel's own order (top sellers first). Guides: docs/SA-AE.md, docs/PK.md",
   "productsPerSite": 50,
   "blockedTypes": ["supplement"],
   "blockedWords": [
@@ -191,6 +191,55 @@
       "name": "Chambelli UAE: Sports & Outdoors",
       "domain": "chambelli.com/ae/d/outdoor",
       "market": "AE",
+      "productTypes": ["sports", "fitness", "outdoor"]
+    },
+    {
+      "slug": "pk-fashion",
+      "name": "Chambelli Pakistan: Fashion",
+      "domain": "chambelli.com/pk/d/fashion",
+      "market": "PK",
+      "productTypes": ["fashion"]
+    },
+    {
+      "slug": "pk-beauty",
+      "name": "Chambelli Pakistan: Hair & Beauty",
+      "domain": "chambelli.com/pk/d/hair-beauty",
+      "market": "PK",
+      "productTypes": ["health & beauty", "beauty"]
+    },
+    {
+      "slug": "pk-home",
+      "name": "Chambelli Pakistan: Home & Kitchen",
+      "domain": "chambelli.com/pk/d/home",
+      "market": "PK",
+      "productTypes": ["home"]
+    },
+    {
+      "slug": "pk-electronics",
+      "name": "Chambelli Pakistan: Mobile, Computer & Wearables",
+      "domain": "chambelli.com/pk/d/electronics-office",
+      "market": "PK",
+      "productTypes": ["mobile", "computer", "wearable"]
+    },
+    {
+      "slug": "pk-toys",
+      "name": "Chambelli Pakistan: Toys, Kids & Baby",
+      "domain": "chambelli.com/pk/d/toys-baby",
+      "market": "PK",
+      "productTypes": ["toys", "games", "babies"]
+    },
+    {
+      "slug": "pk-auto",
+      "name": "Chambelli Pakistan: Car Accessories",
+      "domain": "chambelli.com/pk/d/auto",
+      "market": "PK",
+      "productTypes": ["car"]
+    },
+    {
+      "slug": "pk-outdoor",
+      "name": "Chambelli Pakistan: Sports & Outdoors",
+      "domain": "chambelli.com/pk/d/outdoor",
+      "market": "PK",
       "productTypes": ["sports", "fitness", "outdoor"]
     }
   ]

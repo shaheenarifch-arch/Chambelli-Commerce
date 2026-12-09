@@ -96,6 +96,7 @@ export default async function CarouselsPage({
     {
       SA: { name: "Saudi Arabia", flag: "🇸🇦", cur: "SAR" },
       AE: { name: "UAE", flag: "🇦🇪", cur: "AED" },
+      PK: { name: "Pakistan", flag: "🇵🇰", cur: "PKR" },
     } as Record<string, { name: string; flag: string; cur: string } | undefined>
   )[selected?.market ?? ""];
   // UK/Germany/Mexico/Australia products are live only once they have an in-stock local price.

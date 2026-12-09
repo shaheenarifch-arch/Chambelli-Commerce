@@ -1,7 +1,7 @@
 import { apiFile } from "../../../lib/api";
 
 /** Downloads the Zambeel order file through the dashboard (the admin key stays on the server). */
-const MARKETS = new Set(["SA", "AE"]);
+const MARKETS = new Set(["SA", "AE", "PK"]);
 
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
