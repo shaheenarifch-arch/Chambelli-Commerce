@@ -16,7 +16,7 @@ Add these to `/etc/chambelli/env` on the server, then re-run the install command
 
 | Setting                                                 | What it does                                                   | Starting value  |
 | ------------------------------------------------------- | -------------------------------------------------------------- | --------------- |
-| `CJ_SYNC_MY` / `CJ_SYNC_ID`                             | Turns the pass on (runs after the Mexico and Australia passes) | `true`          |
+| `CJ_SYNC_MY` / `CJ_SYNC_ID`                             | Turns the pass on (runs right after the Mexico and Australia passes) | `true`          |
 | `USD_TO_MYR_RATE` / `USD_TO_IDR_RATE`                   | Converts CJ's USD cost. Update it when the rate moves          | `4.1` / `18200` |
 | `MY_SHIPPING_ESTIMATE_MYR` / `ID_SHIPPING_ESTIMATE_IDR` | Average CJ delivery cost from China to the shopper, in prices  | `25` / `90000`  |
 | `MY_MIN_MARGIN_PERCENT` / `ID_MIN_MARGIN_PERCENT`       | Minimum margin before tax                                      | `30`            |

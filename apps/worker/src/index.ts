@@ -615,6 +615,22 @@ export async function sync() {
     } catch (e) {
       console.error("CJ Added Products sync failed", e);
     }
+    // Mexico and Australia chapters (Dec 2026): each country's warehouse stock priced in MXN/AUD,
+    // only when CJ_SYNC_MX / CJ_SYNC_AU = true. Help: docs/MX-AU.md
+    // They run FIRST (Dec 8, 2026): CJ gives a daily allowance of API points and the big catalogue
+    // pages below used it all up, so these new chapters never got any products.
+    for (const ch of CHAPTER_LIST) {
+      if (process.env[`CJ_SYNC_${ch.market}`] !== "true") continue;
+      try {
+        const chMap = await loadSiteMap();
+        await syncChapter(cj, ch, chMap);
+        // Link what the pass just found now, not at the next daily run.
+        if (chMap) await linkSites(chMap);
+      } catch (e) {
+        console.error(`${ch.name} chapter pass failed`, e);
+      }
+      await new Promise((r) => setTimeout(r, 1100));
+    }
     await new Promise((r) => setTimeout(r, 1100));
     for await (const page of cj.allProducts(PAGE_SIZE, MAX_PAGES)) {
       for (const item of page) {
@@ -722,21 +738,6 @@ export async function sync() {
         }
       }
     }
-    // Mexico and Australia chapters (Dec 2026): each country's warehouse stock priced in MXN/AUD,
-    // only when CJ_SYNC_MX / CJ_SYNC_AU = true. Help: docs/MX-AU.md
-    for (const ch of CHAPTER_LIST) {
-      if (process.env[`CJ_SYNC_${ch.market}`] !== "true") continue;
-      const chMap = await loadSiteMap();
-      await syncChapter(cj, ch, chMap);
-      // Link what the pass just found now, not at the next daily run.
-      if (chMap) {
-        try {
-          await linkSites(chMap);
-        } catch (e) {
-          console.error(`Linking ${ch.name} products to sites failed`, e);
-        }
-      }
-    }
     // Size charts from CJ for products with several sizes (product pages and Amazon listings).
     // SIZE_CHARTS=false turns it off. Help: docs/VARIANTS.md ("Size charts")
     if (process.env.SIZE_CHARTS !== "false") {
@@ -818,7 +819,16 @@ cron.schedule("45 5,17 * * *", () => void runOrderEmails());
 // Store sale: start/end on time and keep sale prices on (every hour at :05).
 cron.schedule("5 * * * *", () => void checkSales());
 void checkSales();
-void sync();
+// Start-up: run the CJ sync only if none has started in the last 20 hours. Every deploy restarts
+// the worker, and a full sync on each restart used up CJ's daily API points (Dec 8, 2026).
+void (async () => {
+  const recent = await db.syncJob.findFirst({
+    where: { type: "CJ_PRODUCTS", startedAt: { gte: new Date(Date.now() - 20 * 3600_000) } },
+    select: { id: true },
+  });
+  if (recent) console.log("CJ sync at start-up skipped: one ran in the last 20 hours");
+  else await sync();
+})().catch((e) => console.error("Start-up CJ sync check failed", e));
 void syncZambeel().catch((e) => console.error("Zambeel sync failed", e));
 
 const shutdown = () => void db.$disconnect().finally(() => process.exit(0));
