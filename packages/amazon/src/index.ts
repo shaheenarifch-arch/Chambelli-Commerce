@@ -19,9 +19,17 @@ import {
   type Marketplace,
 } from "./rules.js";
 import { cjOrderPayload, parseUnshippedOrdersReport, type OrderItem } from "./orders.js";
+import {
+  MARKETPLACE_IDS,
+  itemsFromApi,
+  orderFromApi,
+  statusFromApi,
+  type SpApiClient,
+} from "./spapi.js";
 
 export * from "./rules.js";
 export * from "./orders.js";
+export * from "./spapi.js";
 
 const CJ_DELAY_MS = 1100; // CJ allows one request per second
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -491,6 +499,102 @@ export class AmazonService {
       where: { id },
       data: { status, ...(tracking !== undefined ? { tracking: tracking.trim() || null } : {}) },
     });
+  }
+
+  /**
+   * Pulls recent orders from SP-API. New unshipped orders are added (address from the
+   * Unshipped Orders report fills in later, see orderFromApi); orders Amazon cancelled are
+   * marked CANCELLED unless they were already sent to CJ. Nothing is sent to Amazon.
+   */
+  async syncOrdersFromApi(api: SpApiClient, marketplace: Marketplace, sinceDays = 7) {
+    const createdAfter = new Date(Date.now() - sinceDays * 86_400_000).toISOString();
+    const orders = await api.getOrders({
+      marketplaceIds: [MARKETPLACE_IDS[marketplace]],
+      createdAfter,
+    });
+    let created = 0;
+    let cancelled = 0;
+    for (const o of orders) {
+      const status = statusFromApi(o.OrderStatus);
+      if (!status) continue;
+      const existing = await db.amazonOrder.findUnique({
+        where: { amazonOrderId: o.AmazonOrderId },
+      });
+      if (existing) {
+        if (
+          status === "CANCELLED" &&
+          (existing.status === AmazonOrderStatus.NEW ||
+            existing.status === AmazonOrderStatus.CJ_FAILED)
+        ) {
+          await db.amazonOrder.update({
+            where: { id: existing.id },
+            data: { status: AmazonOrderStatus.CANCELLED },
+          });
+          cancelled++;
+        }
+        continue;
+      }
+      if (status !== "NEW") continue;
+      const items = itemsFromApi(await api.getOrderItems(o.AmazonOrderId));
+      if (!items.length) continue;
+      const data = orderFromApi(o, items, marketplace);
+      await db.amazonOrder.create({
+        data: { ...data, items: data.items as unknown as Prisma.InputJsonValue },
+      });
+      created++;
+    }
+    return { read: orders.length, created, cancelled };
+  }
+
+  /**
+   * Sends the price and quantity changes from the last CJ check straight to Amazon
+   * (the same changes the price-quantity upload file holds). Listings that fail are reported
+   * and left for the next run.
+   */
+  async pushPriceQuantity(
+    api: SpApiClient,
+    marketplace: Marketplace,
+    currency: string,
+    productType = "PRODUCT",
+  ) {
+    const rows = await db.amazonListing.findMany({
+      where: { marketplace, state: AmazonListingState.LIVE },
+    });
+    let sent = 0;
+    const failed: Array<{ sellerSku: string; error: string }> = [];
+    for (const r of rows) {
+      if (isPrintfulSku(r.sellerSku)) continue;
+      const price = n(r.price);
+      const min = n(r.minPrice);
+      const newPrice = min !== null && (price === null || price < min) ? priceEnding99(min) : null;
+      const target = r.cjSku ? r.targetQuantity : 0;
+      const quantity = target !== null && target !== r.quantity ? target : null;
+      if (newPrice === null && quantity === null) continue;
+      try {
+        await api.patchPriceQuantity({
+          sellerSku: r.sellerSku,
+          marketplace,
+          productType,
+          price: newPrice,
+          currency,
+          quantity,
+        });
+        await db.amazonListing.update({
+          where: { id: r.id },
+          data: {
+            ...(newPrice !== null ? { price: newPrice } : {}),
+            ...(quantity !== null ? { quantity } : {}),
+          },
+        });
+        sent++;
+      } catch (e) {
+        failed.push({
+          sellerSku: r.sellerSku,
+          error: (e instanceof Error ? e.message : "unknown").slice(0, 200),
+        });
+      }
+    }
+    return { sent, failed };
   }
 
   /** Counts per marketplace for the dashboard header. */
