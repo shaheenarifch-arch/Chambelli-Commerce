@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { db, ProductStatus } from "@chambelli/database";
-import { CAROUSEL_MAX_PRICE } from "@chambelli/feeds";
+import { carouselMaxPrice } from "@chambelli/feeds";
 import { cleanSupplierNotes } from "@chambelli/cj";
 import { liveSale } from "@chambelli/pricing";
 
@@ -184,7 +184,7 @@ async function buildCatalog(key: CatalogMarketKey): Promise<Catalog> {
     active: true,
     quantity: { gt: 0 },
     currency: m.currency,
-    price: { lte: CAROUSEL_MAX_PRICE },
+    price: { lte: carouselMaxPrice(m.currency) },
   };
   const rows = await db.productAssignment.findMany({
     where: {

@@ -11,6 +11,25 @@ const CACHE_SECONDS = 600;
 const maxPriceEnv = Number(process.env.CAROUSEL_MAX_PRICE);
 export const CAROUSEL_MAX_PRICE = maxPriceEnv > 0 ? maxPriceEnv : 500;
 
+/**
+ * The limit above is about USD 500. In currencies with much smaller units it would hide almost
+ * everything (PKR 500 is under $2, MXN 500 about $28), so for those it is multiplied by roughly
+ * how many units make a dollar (Dec 2026). Override one with CAROUSEL_MAX_PRICE_<CURRENCY>,
+ * e.g. CAROUSEL_MAX_PRICE_PKR=150000. Every other currency keeps CAROUSEL_MAX_PRICE as it is.
+ * Help: docs/CJ-SITE-MAP.md ("Price limit")
+ */
+const SMALL_UNIT_CURRENCIES: Record<string, number> = {
+  PKR: 280,
+  MXN: 18,
+  IDR: 16000,
+  BRL: 5.5,
+};
+export function carouselMaxPrice(currency: string): number {
+  const own = Number(process.env[`CAROUSEL_MAX_PRICE_${currency.toUpperCase()}`]);
+  if (own > 0) return own;
+  return CAROUSEL_MAX_PRICE * (SMALL_UNIT_CURRENCIES[currency.toUpperCase()] ?? 1);
+}
+
 const redis = process.env.REDIS_URL
   ? new Redis(process.env.REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 1 })
   : null;
@@ -86,7 +105,7 @@ export class FeedService {
               active: true,
               quantity: { gt: 0 },
               currency: site.currency,
-              price: { lte: CAROUSEL_MAX_PRICE },
+              price: { lte: carouselMaxPrice(site.currency) },
             },
           },
         },
@@ -99,7 +118,7 @@ export class FeedService {
                 active: true,
                 quantity: { gt: 0 },
                 currency: site.currency,
-                price: { lte: CAROUSEL_MAX_PRICE },
+                price: { lte: carouselMaxPrice(site.currency) },
               },
               orderBy: { price: "asc" },
               take: 1,
