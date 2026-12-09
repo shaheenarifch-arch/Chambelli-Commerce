@@ -3,10 +3,10 @@
 Shaheen, Dec 8, 2026: "for the next three months I would claim only 5 per cent profit to make it work",
 US market only.
 
-| | Share Chambelli keeps | Example: $10 CJ cost + $5 US shipping |
-| --- | --- | --- |
-| **Now until 11:59 pm Mar 8, 2027 (Boston)** | **5%** of the selling price | **$15.99** |
-| From Mar 9, 2027 | 30% (back to normal) | $21.99 |
+|                                             | Share Chambelli keeps       | Example: $10 CJ cost + $5 US shipping |
+| ------------------------------------------- | --------------------------- | ------------------------------------- |
+| **Now until 11:59 pm Mar 8, 2027 (Boston)** | **5%** of the selling price | **$15.99**                            |
+| From Mar 9, 2027                            | 30% (back to normal)        | $21.99                                |
 
 - **Only US prices change** (USD, CJ US warehouse): **chambelli.com/us** and **shopdress.us**, which share the
   same US prices. UK, Europe, Canada, the other chapters and Amazon (Love and Care) are not touched.

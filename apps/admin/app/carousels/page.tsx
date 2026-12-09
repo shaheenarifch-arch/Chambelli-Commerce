@@ -55,6 +55,8 @@ const LOCALE: Record<string, string> = {
   AUD: "en-AU",
   MYR: "en-MY",
   IDR: "id-ID",
+  SAR: "en-SA",
+  AED: "en-AE",
 };
 const money = (v: string | number, currency: string) =>
   new Intl.NumberFormat(LOCALE[currency] ?? "en-US", {
@@ -89,11 +91,18 @@ export default async function CarouselsPage({
       { name: string; flag: string; cur: string; from: string; doc: string } | undefined
     >
   )[selected?.market ?? ""];
+  // Saudi Arabia and UAE sources come from Zambeel, already priced by its sync (docs/SA-AE.md).
+  const gulf = (
+    {
+      SA: { name: "Saudi Arabia", flag: "🇸🇦", cur: "SAR" },
+      AE: { name: "UAE", flag: "🇦🇪", cur: "AED" },
+    } as Record<string, { name: string; flag: string; cur: string } | undefined>
+  )[selected?.market ?? ""];
   // UK/Germany/Mexico/Australia products are live only once they have an in-stock local price.
   const isLive = (r: Row) =>
     r.active &&
     r.product.status === "ACTIVE" &&
-    ((!uk && !de && !chapter) ||
+    ((!uk && !de && !chapter && !gulf) ||
       r.product.variants.some((v) => v.currency === selected?.currency && v.quantity > 0));
   const waiting = rows.filter((r) => r.active && !isLive(r));
   const live = rows.filter(isLive);
@@ -200,6 +209,22 @@ export default async function CarouselsPage({
                   </a>
                   .
                 </p>
+              ) : gulf ? (
+                <p className="help">
+                  {gulf.flag} <b>{gulf.name} source (Zambeel)</b>: products and prices come from
+                  Zambeel&apos;s daily sync, already in {gulf.cur} with Zambeel&apos;s delivery and
+                  your margin built in. <b>Approve</b> puts them live on chambelli.com; ones Zambeel
+                  has run out of stay waiting. Approving a product here also makes it live in the
+                  other Gulf country if it is listed there. Settings and the Zambeel order file:{" "}
+                  <a
+                    href="https://github.com/shaheenarifch-arch/Chambelli-Commerce/blob/main/docs/SA-AE.md"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Saudi Arabia and UAE guide
+                  </a>
+                  .
+                </p>
               ) : chapter ? (
                 <p className="help">
                   {chapter.flag} <b>{chapter.name} source</b>: <b>Approve</b> prices each product in{" "}
@@ -217,10 +242,10 @@ export default async function CarouselsPage({
                 </p>
               ) : (
                 <p className="help">
-                  <b>Approve</b> prices each product at your US share (5% until Mar 8, 2027, then 30%) with US shipping built in,
-                  checks CJ&apos;s US warehouse stock, and puts it live. Products CJ has no US stock
-                  for stay off. Tick products to approve just those, or approve everything waiting
-                  (up to {MAX} at a time).
+                  <b>Approve</b> prices each product at your US share (5% until Mar 8, 2027, then
+                  30%) with US shipping built in, checks CJ&apos;s US warehouse stock, and puts it
+                  live. Products CJ has no US stock for stay off. Tick products to approve just
+                  those, or approve everything waiting (up to {MAX} at a time).
                 </p>
               )}
               <p className="help">

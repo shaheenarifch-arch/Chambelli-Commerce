@@ -16,6 +16,7 @@ import { syncCanada } from "./canada.js";
 import { syncUk } from "./uk.js";
 import { syncDe } from "./de.js";
 import { syncChapter } from "./chapters.js";
+import { syncZambeel } from "./zambeel.js";
 import { syncOptions } from "./options.js";
 import { syncSizeCharts } from "./sizecharts.js";
 import { surveyDue, surveyWarehouses } from "./survey.js";
@@ -800,6 +801,13 @@ async function checkSales() {
 
 // CJ sync: once a day at 04:00 UTC (11 pm Boston), after the 03:15 token check.
 cron.schedule("0 4 * * *", () => void sync());
+// Zambeel (Saudi Arabia and UAE chapters): once a day at 05:15 UTC, and at start-up, only for
+// ZAMBEEL_SYNC_SA / ZAMBEEL_SYNC_AE = true. Separate from CJ, so it runs even when CJ is down.
+// Help: docs/SA-AE.md
+cron.schedule(
+  "15 5 * * *",
+  () => void syncZambeel().catch((e) => console.error("Zambeel sync failed", e)),
+);
 // CJ access token: checked daily and renewed a day before it expires (needs CJ_API_KEY).
 cron.schedule("15 3 * * *", () => void renewCjToken());
 // Amazon US/CA/MX: re-check CJ stock and cost for live listings once a day, after the sync.
@@ -811,6 +819,7 @@ cron.schedule("45 5,17 * * *", () => void runOrderEmails());
 cron.schedule("5 * * * *", () => void checkSales());
 void checkSales();
 void sync();
+void syncZambeel().catch((e) => console.error("Zambeel sync failed", e));
 
 const shutdown = () => void db.$disconnect().finally(() => process.exit(0));
 process.on("SIGTERM", shutdown);

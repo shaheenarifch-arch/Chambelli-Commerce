@@ -21,7 +21,10 @@ export async function applyUsShare(now: Date = new Date()): Promise<number> {
     if (!(cost > 0)) continue;
     const price = usPrice(cost, Number(v.shippingCost), now);
     if (Math.abs(price - Number(v.price)) < 0.005) continue;
-    await db.productVariant.update({ where: { id: v.id }, data: { price: new Prisma.Decimal(price) } });
+    await db.productVariant.update({
+      where: { id: v.id },
+      data: { price: new Prisma.Decimal(price) },
+    });
     changed++;
   }
   return changed;

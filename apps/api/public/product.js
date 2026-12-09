@@ -4,7 +4,8 @@
  * Served with product.html at /{us|ca|uk|de|mx|au}/p/{slug}?site={site-slug} (every carousel card
  * links here) and /{us|ca|uk|de|mx|au|my|id}/checkout/return (where PayPal sends the shopper back
  * after paying). Mexico (MX) and Australia (AU): docs/MX-AU.md. Malaysia (MY) and Indonesia (ID):
- * docs/MY-ID.md (card only: PayPal doesn't take MYR or IDR from a non-local account).
+ * docs/MY-ID.md (card only: PayPal doesn't take MYR or IDR from a non-local account). Saudi Arabia
+ * (SA) and the UAE (AE): docs/SA-AE.md (Zambeel; cash on delivery, mobile number required).
  */
 (() => {
   const cfgEl = document.getElementById("chambelli-config");
@@ -69,6 +70,24 @@
       postal: "Postal code (kode pos)",
       postalEg: "10110",
     },
+    // Gulf: Saudi postal codes are optional here and the UAE has none (the field is hidden).
+    SA: {
+      country: "SA",
+      region: "District (optional)",
+      regionReq: false,
+      postal: "Postal code (optional)",
+      postalEg: "12271",
+      postalOptional: true,
+    },
+    AE: {
+      country: "AE",
+      region: "Emirate",
+      regionReq: true,
+      postal: "Postal code",
+      postalEg: "",
+      postalOptional: true,
+      noPostal: true,
+    },
   }[market] || {
     country: "US",
     region: "State",
@@ -88,6 +107,8 @@
       AU: "Australia",
       MY: "Malaysia",
       ID: "Indonesia",
+      SA: "Saudi Arabia",
+      AE: "the UAE",
     }[market] || "the US";
   const POSTAL_RE = {
     US: /^\d{5}(-\d{4})?$/,
@@ -98,6 +119,7 @@
     AU: /^\d{4}$/,
     MY: /^\d{5}$/,
     ID: /^\d{5}$/,
+    SA: /^\d{5}$/,
   }[market];
   const TAX_ROW = {
     CA: ["GST/HST", "Added at payment"],
@@ -105,15 +127,29 @@
     DE: ["VAT", "Included"],
     MX: ["IVA", "Included"],
     AU: ["GST", "Included"],
+    SA: ["VAT", "Included"],
+    AE: ["VAT", "Included"],
   }[market];
   /**
    * Expected arrival: 5 to 10 business days from today (the usual time for orders shipped from
    * CJ's local warehouses, the same promise ShopDress makes). Shown as dates, e.g. "Dec 1 to Dec 8".
    * Malaysia and Indonesia ship from CJ's China warehouse: 7 to 15 business days.
    */
-  const [ETA_MIN, ETA_MAX] = { MY: [7, 15], ID: [7, 15] }[market] || [5, 10];
-  /** PayPal doesn't take MYR (in-country only) or IDR from a non-local account: card only there. */
-  const PAYPAL_OK = !["MY", "ID"].includes(market);
+  const [ETA_MIN, ETA_MAX] = { MY: [7, 15], ID: [7, 15], SA: [1, 3], AE: [1, 3] }[market] || [
+    5, 10,
+  ];
+  /**
+   * Saudi Arabia and the UAE (Zambeel, docs/SA-AE.md): cash on delivery, a mobile number is
+   * required (the courier calls to confirm), and cards only when the hub switches them on.
+   */
+  const GULF = ["SA", "AE"].includes(market);
+  /** Example mobile number per Gulf market, shown under the field. */
+  const PHONE_EG = {
+    SA: "05x xxx xxxx or +966 5x xxx xxxx",
+    AE: "05x xxx xxxx or +971 5x xxx xxxx",
+  }[market];
+  /** PayPal doesn't take MYR (in-country only), IDR, SAR or AED here: not offered there. */
+  const PAYPAL_OK = !["MY", "ID", "SA", "AE"].includes(market);
 
   /**
    * "Compare on Amazon" (US only, Shaheen Dec 2026): opens amazon.com's search for similar items
@@ -172,6 +208,9 @@
     INVALID_PROVINCE: "Please enter a valid Canadian province or territory.",
     SHIPPING_COUNTRY_NOT_SUPPORTED: "Sorry, we can't deliver to that country from this store.",
     PAYPAL_NOT_AVAILABLE: "PayPal isn't available in this store. Please pay by card.",
+    PAYMENT_METHOD_NOT_AVAILABLE:
+      "That way to pay isn't available in this store. Please choose another one.",
+    INVALID_PHONE: `Please enter a mobile number in ${market === "SA" ? "Saudi Arabia" : "the UAE"}, for example ${PHONE_EG || "050 123 4567"}.`,
     PAYPAL_NOT_CONFIGURED: "Checkout isn't open yet. Please try again soon.",
     STRIPE_NOT_CONFIGURED:
       "Card payments aren't available right now. Please try PayPal or try again soon.",
@@ -383,8 +422,14 @@
   function render(data, modes) {
     showMode(modes);
     const paypalOpen = PAYPAL_OK && !!modes && modes.paypal !== "off";
-    const cardOpen = !!modes && modes.stripe !== "off" && !!modes.stripePublishableKey;
-    const checkoutOpen = paypalOpen || cardOpen;
+    const cardOpen =
+      !!modes &&
+      modes.stripe !== "off" &&
+      !!modes.stripePublishableKey &&
+      (!GULF || !!modes.gulf?.cardPayments);
+    // Cash on delivery: Saudi Arabia and the UAE only (docs/SA-AE.md).
+    const codOpen = GULF && !!modes?.gulf?.cashOnDelivery;
+    const checkoutOpen = paypalOpen || cardOpen || codOpen;
     const { site, product, variants } = data;
     const buyable = variants.filter((v) => v.inStock);
     let state = store.get(cartKey(site.id)) || {};
@@ -473,7 +518,9 @@
           <p id="add-msg" class="msg" aria-live="polite"></p>
           ${
             checkoutOpen
-              ? `<ul class="perks"><li>Delivery included, no fees added at checkout</li><li>${PAYPAL_OK ? "Pay with PayPal or any debit/credit card" : "Pay with any debit/credit card"}, no account needed</li><li>Tracking number by email once it ships</li></ul>`
+              ? GULF
+                ? `<ul class="perks"><li>Delivery in ${ETA_MIN} to ${ETA_MAX} days, included in the price</li><li>${codOpen ? "Pay cash on delivery" : "Pay by card"}${codOpen && cardOpen ? " or by card" : ""}, no account needed</li><li>We call you to confirm before it ships</li></ul>`
+                : `<ul class="perks"><li>Delivery included, no fees added at checkout</li><li>${PAYPAL_OK ? "Pay with PayPal or any debit/credit card" : "Pay with any debit/credit card"}, no account needed</li><li>Tracking number by email once it ships</li></ul>`
               : `<p class="closed-note"><strong>Online payment isn't open yet</strong>, so you can't be charged. To order this item now, email <a href="mailto:agents@getservices.ai?subject=Order%3A%20${encodeURIComponent(product.title)}">agents@getservices.ai</a> and we will reply with a payment link.</p>`
           }
           ${compareHtml(product.title)}
@@ -507,9 +554,14 @@
                       <p class="hint" id="line2-hint">Apartment, suite or unit (optional).</p></div>
                     <div><label for="city">City *</label><input id="city" autocomplete="address-level2" required maxlength="100"></div>
                     <div><label for="region">${esc(M.region)}${M.regionReq ? " *" : ""}</label><input id="region" autocomplete="address-level1" maxlength="100"${M.regionReq ? " required" : ""}></div>
-                    <div><label for="postal">${esc(M.postal)} *</label><input id="postal" autocomplete="postal-code" required maxlength="20" placeholder="${esc(M.postalEg)}"></div>
-                    <div><label for="phone">Phone</label><input id="phone" type="tel" autocomplete="tel" maxlength="40" aria-describedby="phone-hint">
-                      <p class="hint" id="phone-hint">Optional, only used by the courier if there's a delivery problem.</p></div>
+                    <div${M.noPostal ? " hidden" : ""}><label for="postal">${esc(M.postal)}${M.postalOptional ? "" : " *"}</label><input id="postal" autocomplete="postal-code"${M.postalOptional ? "" : " required"} maxlength="20" placeholder="${esc(M.postalEg)}"></div>
+                    ${
+                      GULF
+                        ? `<div><label for="phone">Mobile number *</label><input id="phone" type="tel" autocomplete="tel" required maxlength="40" inputmode="tel" aria-describedby="phone-hint">
+                      <p class="hint" id="phone-hint">Our courier calls this number to confirm your order and the delivery time. For example ${esc(PHONE_EG)}.</p></div>`
+                        : `<div><label for="phone">Phone</label><input id="phone" type="tel" autocomplete="tel" maxlength="40" aria-describedby="phone-hint">
+                      <p class="hint" id="phone-hint">Optional, only used by the courier if there's a delivery problem.</p></div>`
+                    }
                   </div>
                   <p class="hint">We deliver within ${esc(MARKET_NAME)} only.</p>
                   <div class="co-actions"><button id="to-pay" type="button">Continue to payment</button></div>
@@ -522,14 +574,24 @@
                 <div id="fields-pay" hidden>
                   <fieldset class="pay-choice">
                     <legend class="hint">Choose how to pay.</legend>
-                    <label class="pay-tile${cardOpen ? "" : " off"}"><input type="radio" name="pay" value="STRIPE"${cardOpen ? " checked" : " disabled"}>
+                    ${
+                      GULF
+                        ? `<label class="pay-tile${codOpen ? "" : " off"}"><input type="radio" name="pay" value="COD"${codOpen ? " checked" : " disabled"}>
+                      <span>Cash on delivery<small>Nothing to pay now. Pay the courier when your order arrives; we call you first to confirm.</small></span></label>`
+                        : ""
+                    }
+                    <label class="pay-tile${cardOpen ? "" : " off"}"><input type="radio" name="pay" value="STRIPE"${cardOpen && !codOpen ? " checked" : cardOpen ? "" : " disabled"}>
                       <span>${modes?.stripe === "sandbox" ? "Card (test mode)" : "Card"}<small>${cardOpen ? "Visa, Mastercard, Amex. Apple Pay and Google Pay show up when your device offers them." : "Card payments aren't available right now."}</small></span></label>
                     <label class="pay-tile${paypalOpen ? "" : " off"}"><input type="radio" name="pay" value="PAYPAL"${!cardOpen && paypalOpen ? " checked" : ""}${paypalOpen ? "" : " disabled"}>
                       <span>${modes?.paypal === "sandbox" ? "PayPal (test mode)" : "PayPal"}<small>Pay with your PayPal account, or as a guest with a card on PayPal's page.</small></span></label>
                   </fieldset>
-                  <div class="co-actions"><button id="pay" type="submit"${cardOpen || paypalOpen ? "" : " disabled"}>Continue</button></div>
+                  <div class="co-actions"><button id="pay" type="submit"${cardOpen || paypalOpen || codOpen ? "" : " disabled"}>Continue</button></div>
                   <ul class="trust">
-                    <li>Secure checkout: card details go straight to ${cardOpen ? (paypalOpen ? "Stripe or PayPal" : "Stripe") : "PayPal"}, never to us.</li>
+                    ${
+                      codOpen && !cardOpen
+                        ? "<li>Nothing is charged online: you pay in cash when the order arrives.</li>"
+                        : `<li>Secure checkout: card details go straight to ${cardOpen ? (paypalOpen ? "Stripe or PayPal" : "Stripe") : "PayPal"}, never to us.</li>`
+                    }
                     <li>Delivery is included in the price.</li>
                     <li>Questions or returns? See <a href="#help-title">Help &amp; questions</a> below.</li>
                   </ul>
@@ -875,9 +937,15 @@
       $("checkout").hidden = false;
       setStep(1);
       $("checkout").scrollIntoView({ behavior: "smooth", block: "start" });
-      const first = ["email", "name", "line1", "city", "region", "postal"].find(
-        (id) => !$(id).value,
-      );
+      const first = [
+        "email",
+        "name",
+        "line1",
+        "city",
+        "region",
+        "postal",
+        ...(GULF ? ["phone"] : []),
+      ].find((id) => !$(id).value && !(id === "postal" && M.noPostal));
       $(first || "pay").focus({ preventScroll: true });
     };
     $("go").addEventListener("click", openCheckout);
@@ -913,7 +981,13 @@
       city: "City",
       region: M.region.replace(" (optional)", ""),
       postal: M.postal,
+      // Gulf (docs/SA-AE.md): the courier calls this number to confirm, so it is required.
+      ...(GULF ? { phone: "Mobile number" } : {}),
     };
+    /** Saudi / UAE mobile: 05x xxx xxxx, 5x xxx xxxx, +9665…/+9715… or 009665…/009715…. */
+    const GULF_MOBILE_RE = { SA: /^(\+?966|00966|0)?5\d{8}$/, AE: /^(\+?971|00971|0)?5\d{8}$/ }[
+      market
+    ];
     function checkDelivery() {
       const problems = [];
       for (const id of Object.keys(FIELD_NAMES)) {
@@ -924,7 +998,14 @@
         else if (id === "email" && v && !el.checkValidity())
           err = "Enter an email like name@example.com.";
         else if (id === "postal" && v && POSTAL_RE && !POSTAL_RE.test(v))
-          err = `Check your ${M.postal.toLowerCase()}, for example ${M.postalEg}.`;
+          err = `Check your ${M.postal.replace(" (optional)", "").toLowerCase()}, for example ${M.postalEg}.`;
+        else if (
+          id === "phone" &&
+          v &&
+          GULF_MOBILE_RE &&
+          !GULF_MOBILE_RE.test(v.replace(/[\s\-().]/g, ""))
+        )
+          err = `Enter a mobile number like ${PHONE_EG}.`;
         fieldError(el, err);
         if (err) problems.push({ id, err });
       }
@@ -965,7 +1046,7 @@
       ev.preventDefault();
       $(a.getAttribute("href").slice(1))?.focus();
     });
-    ["email", "name", "line1", "city", "region", "postal"].forEach((id) =>
+    ["email", "name", "line1", "city", "region", "postal", "phone"].forEach((id) =>
       $(id).addEventListener("input", () => fieldError($(id), "")),
     );
 
@@ -985,17 +1066,18 @@
     });
 
     function provider() {
-      return document.querySelector('input[name="pay"]:checked')?.value === "STRIPE"
-        ? "STRIPE"
-        : "PAYPAL";
+      const v = document.querySelector('input[name="pay"]:checked')?.value;
+      return v === "STRIPE" || v === "COD" ? v : "PAYPAL";
     }
     function payLabel() {
       const total = money(lastSummary?.subtotal || 0, site.currency);
       const est = market === "CA" ? " + tax" : "";
       $("pay").textContent =
-        provider() === "STRIPE"
-          ? `Continue to card payment · ${total}${est}`
-          : `Continue to PayPal · ${total}${est}`;
+        provider() === "COD"
+          ? `Place order · pay ${total} on delivery`
+          : provider() === "STRIPE"
+            ? `Continue to card payment · ${total}${est}`
+            : `Continue to PayPal · ${total}${est}`;
     }
     document
       .querySelectorAll('input[name="pay"]')
@@ -1027,7 +1109,12 @@
       const payBtn = $("pay");
       payBtn.disabled = true;
       msg.className = "msg";
-      msg.textContent = chosen === "STRIPE" ? "Preparing the card form…" : "Taking you to PayPal…";
+      msg.textContent =
+        chosen === "COD"
+          ? "Placing your order…"
+          : chosen === "STRIPE"
+            ? "Preparing the card form…"
+            : "Taking you to PayPal…";
       try {
         const { body } = await call("/v1/checkout", {
           method: "POST",
@@ -1056,6 +1143,18 @@
           siteId: site.id,
           orderNumber: body.orderNumber,
         });
+        // Cash on delivery (Saudi Arabia / UAE): the order is placed, nothing to pay online.
+        if (body.cashOnDelivery) {
+          store.del(cartKey(site.id));
+          store.del(BAG);
+          app.innerHTML = `<div class="panel"><h2>Thank you, your order is placed!</h2>
+            <p class="msg good">Order <strong>${esc(body.orderNumber)}</strong> is confirmed. Please have <strong>${esc(money(body.total, body.currency))}</strong> ready to pay when it arrives.</p>
+            <p>Our courier will call <strong>${esc(val("phone") || "")}</strong> to confirm the order and the delivery time, usually within a day. Delivery takes ${ETA_MIN} to ${ETA_MAX} days. Your receipt is on its way to ${esc(val("email") || "your email")}.</p>
+            <p>Questions? Email <a href="mailto:agents@getservices.ai?subject=Order%20${encodeURIComponent(body.orderNumber || "")}">agents@getservices.ai</a>.</p>
+            <p><a href="${esc(location.pathname + location.search)}">Back to ${esc(product.title)}</a></p></div>`;
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
         // The order now exists: lock the summary and show the real total (with tax in Canada).
         locked = true;
         renderSummary(lastSummary, body);

@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  US_LAUNCH_ENDS,
-  usMarginPercent,
-  usPrice,
-} from "../packages/pricing/src/us.js";
+import { US_LAUNCH_ENDS, usMarginPercent, usPrice } from "../packages/pricing/src/us.js";
 import { OPTION_MARKETS } from "../packages/pricing/src/options.js";
 import { salePrices } from "../packages/pricing/src/sale.js";
 
@@ -28,7 +24,11 @@ describe("US launch offer: 5% share until Mar 8, 2027, then 30%", () => {
   });
 
   it("the US option price follows the offer; UK does not", () => {
-    const env = { SITE_US_SHIPPING_COST: "5", UK_SHIPPING_ESTIMATE_GBP: "4", USD_TO_GBP_RATE: "0.8" };
+    const env = {
+      SITE_US_SHIPPING_COST: "5",
+      UK_SHIPPING_ESTIMATE_GBP: "4",
+      USD_TO_GBP_RATE: "0.8",
+    };
     const us = OPTION_MARKETS.find((m) => m.code === "US")!;
     expect(us.price(10, env)!.price).toBe(usPrice(10, 5));
     const uk = OPTION_MARKETS.find((m) => m.code === "UK")!;

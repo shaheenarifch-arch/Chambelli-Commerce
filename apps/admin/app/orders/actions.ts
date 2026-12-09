@@ -99,3 +99,16 @@ export async function testEmail(form: FormData) {
     );
   back(`3 test emails sent to ${str(form, "to")}. Check the inbox (and spam folder).`, true);
 }
+
+/** After uploading the Zambeel order file: marks the listed orders as sent (docs/SA-AE.md). */
+export async function zambeelSent(form: FormData) {
+  const market = str(form, "market");
+  const orderIds = form.getAll("orderId").map(String).filter(Boolean);
+  if (!orderIds.length) back("No orders to mark.", false);
+  const r = await apiPost<{ updated: number }>(`/v1/admin/zambeel/${market}/sent`, { orderIds });
+  if (r.error) back(HELP[r.error] ?? r.error, false);
+  back(
+    `${r.data!.updated} orders marked as sent to Zambeel. When Zambeel ships one, use “Shipped” below to email the customer.`,
+    true,
+  );
+}

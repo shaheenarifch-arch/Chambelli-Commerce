@@ -114,6 +114,20 @@ export class OrderService {
    * is flagged VALIDATION_REQUIRED for a person to resolve rather than oversold.
    */
   async finalizePayment(orderId: string): Promise<FinalizeResult> {
+    return this.confirm(orderId, OrderStatus.PAID);
+  }
+
+  /**
+   * Cash on delivery (Saudi Arabia and UAE, docs/SA-AE.md): no money has moved yet, but the order
+   * is placed. Takes stock and counts the promo use exactly like a paid order, and moves the order
+   * to READY_FOR_FULFILLMENT (not PAID) so the hub never treats it as paid. Zambeel's courier
+   * collects the money on delivery.
+   */
+  async confirmCashOnDelivery(orderId: string): Promise<FinalizeResult> {
+    return this.confirm(orderId, OrderStatus.READY_FOR_FULFILLMENT);
+  }
+
+  private async confirm(orderId: string, to: OrderStatus): Promise<FinalizeResult> {
     return db
       .$transaction(async (tx) => {
         const order = await tx.order.findUniqueOrThrow({
@@ -127,7 +141,7 @@ export class OrderService {
         // and promo uses are never counted twice. A later throw undoes this too.
         const claimed = await tx.order.updateMany({
           where: { id: orderId, status: OrderStatus.PENDING_PAYMENT },
-          data: { status: OrderStatus.PAID },
+          data: { status: to },
         });
         if (claimed.count !== 1) return { status: "ALREADY_FINALIZED", orderId } as const;
 

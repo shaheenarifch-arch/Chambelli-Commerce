@@ -39,6 +39,9 @@ export const CATALOG_MARKETS = {
   // Malaysia and Indonesia, from CJ's China warehouse (docs/MY-ID.md).
   my: { market: "MY", currency: "MYR", productPath: "my" },
   id: { market: "ID", currency: "IDR", productPath: "id" },
+  // Saudi Arabia and the UAE, from Zambeel (docs/SA-AE.md).
+  sa: { market: "SA", currency: "SAR", productPath: "sa" },
+  ae: { market: "AE", currency: "AED", productPath: "ae" },
 } as const;
 export type CatalogMarketKey = keyof typeof CATALOG_MARKETS;
 

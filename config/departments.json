@@ -15,7 +15,9 @@
         "mx-fashion",
         "au-fashion",
         "my-fashion",
-        "id-fashion"
+        "id-fashion",
+        "sa-fashion",
+        "ae-fashion"
       ],
       "categories": ["Women's Clothing", "Men's Clothing", "Bags & Shoes", "Toys, Kids & Babies"],
       "marketKeywords": {
@@ -44,7 +46,9 @@
         "mx-beauty",
         "au-beauty",
         "my-beauty",
-        "id-beauty"
+        "id-beauty",
+        "sa-beauty",
+        "ae-beauty"
       ],
       "categories": ["Health, Beauty & Hair"],
       "marketKeywords": {
@@ -90,7 +94,7 @@
     {
       "slug": "home",
       "name": "Home, Kitchen & Furniture",
-      "sites": ["buybeststore", "desimarkets", "uk-home"],
+      "sites": ["buybeststore", "desimarkets", "uk-home", "sa-home", "ae-home"],
       "categories": ["Home, Garden & Furniture", "Home Improvement"]
     },
     {
@@ -135,7 +139,9 @@
         "mx-outdoor",
         "au-outdoor",
         "my-outdoor",
-        "id-outdoor"
+        "id-outdoor",
+        "sa-outdoor",
+        "ae-outdoor"
       ],
       "categories": ["Sports & Outdoors"],
       "marketKeywords": {
@@ -159,7 +165,17 @@
     {
       "slug": "auto",
       "name": "Auto & Car Accessories",
-      "sites": ["drivezone", "eu-auto", "uk-auto", "mx-auto", "au-auto", "my-auto", "id-auto"],
+      "sites": [
+        "drivezone",
+        "eu-auto",
+        "uk-auto",
+        "mx-auto",
+        "au-auto",
+        "my-auto",
+        "id-auto",
+        "sa-auto",
+        "ae-auto"
+      ],
       "categories": [],
       "marketKeywords": {
         "DE": ["dash cam", "car vacuum", "car seat cover", "tire inflator", "jump starter"]
@@ -221,7 +237,9 @@
         "mx-electronics",
         "au-electronics",
         "my-electronics",
-        "id-electronics"
+        "id-electronics",
+        "sa-electronics",
+        "ae-electronics"
       ],
       "categories": ["Consumer Electronics", "Phones & Accessories"],
       "marketKeywords": {
@@ -241,6 +259,12 @@
           "smart watch"
         ]
       }
+    },
+    {
+      "slug": "toys-baby",
+      "name": "Toys, Kids & Baby",
+      "sites": ["sa-toys", "ae-toys"],
+      "categories": []
     },
     {
       "slug": "costumes-party",

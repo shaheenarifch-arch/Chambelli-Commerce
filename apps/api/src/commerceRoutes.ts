@@ -15,6 +15,8 @@ import {
   provinceCode,
   chapterFor,
   normalizeChapterPostcode,
+  gulfFor,
+  normalizeGulfPhone,
 } from "@chambelli/pricing";
 import { config } from "./config.js";
 
@@ -38,7 +40,8 @@ const Checkout = z.object({
     line2: z.string().max(200).optional(),
     city: z.string().min(1).max(100),
     region: z.string().max(100).optional(),
-    postalCode: z.string().min(1).max(20),
+    // Checked per market below: the UAE has no postcodes, so it may be empty there.
+    postalCode: z.string().max(20).default(""),
     country: z.string().length(2).toUpperCase(),
     phone: z.string().max(40).optional(),
   }),
@@ -125,7 +128,8 @@ export async function commerceRoutes(app: FastifyInstance) {
   /** Public: lets the storefront show a test-mode notice, or hide checkout when payments are off. */
   app.get("/v1/payments/status", async (_req, reply) => {
     reply.header("Cache-Control", "no-store");
-    const modes = paymentModes();
+    // Saudi Arabia / UAE checkout: which of cash on delivery and card it offers (docs/SA-AE.md).
+    const modes = { ...paymentModes(), gulf: config.gulf };
     // The storefront's card form needs Stripe's public key; it is safe to share.
     const pk = config.stripe.publishableKey;
     return modes.stripe !== "off" && pk ? { ...modes, stripePublishableKey: pk } : modes;
@@ -133,6 +137,7 @@ export async function commerceRoutes(app: FastifyInstance) {
 
   app.post("/v1/checkout", strict, async (req, reply) => {
     const b = Checkout.parse(req.body);
+    const cod = b.paymentProvider === PaymentProvider.COD;
     if (b.paymentProvider === PaymentProvider.STRIPE && !config.stripe.secretKey)
       return reply.code(503).send({ error: "STRIPE_NOT_CONFIGURED" });
     const paypal = paypalClient();
@@ -182,6 +187,26 @@ export async function commerceRoutes(app: FastifyInstance) {
       if (!postcode) throw new Error("INVALID_POSTAL_CODE");
       b.address.postalCode = postcode;
     }
+    // Saudi Arabia and UAE (Zambeel, docs/SA-AE.md): delivery inside that country only, charged
+    // in SAR/AED with delivery already in the price. Cash on delivery, and cards only once
+    // GULF_CARD_PAYMENTS=true. A mobile number is required: Zambeel calls to confirm every order.
+    const gulf = gulfFor(site.market);
+    if (gulf) {
+      if (b.address.country !== gulf.shipTo) throw new Error("SHIPPING_COUNTRY_NOT_SUPPORTED");
+      if (
+        b.paymentProvider === PaymentProvider.PAYPAL ||
+        (b.paymentProvider === PaymentProvider.STRIPE && !config.gulf.cardPayments) ||
+        (cod && !config.gulf.cashOnDelivery)
+      )
+        return reply.code(400).send({ error: "PAYMENT_METHOD_NOT_AVAILABLE" });
+      const phone = normalizeGulfPhone(gulf, b.address.phone ?? "");
+      if (!phone) throw new Error("INVALID_PHONE");
+      b.address.phone = phone;
+      b.address.postalCode = b.address.postalCode.trim();
+    } else {
+      if (cod) return reply.code(400).send({ error: "PAYMENT_METHOD_NOT_AVAILABLE" });
+      if (!b.address.postalCode.trim()) throw new Error("INVALID_POSTAL_CODE");
+    }
 
     const summary = await carts.summary(b.cartId);
     let discount = 0;
@@ -213,6 +238,34 @@ export async function commerceRoutes(app: FastifyInstance) {
       taxRatePercent,
     });
     if (order.status !== OrderStatus.PENDING_PAYMENT) throw new Error("ORDER_ALREADY_PAID");
+
+    if (cod) {
+      // Nothing to charge now: record the cash-on-delivery payment as open, place the order
+      // (takes the stock) and send the confirmation email. Zambeel's courier collects the money.
+      await db.payment.upsert({
+        where: { idempotencyKey: `cod-${b.idempotencyKey}` },
+        create: {
+          orderId: order.id,
+          provider: PaymentProvider.COD,
+          status: "PENDING",
+          amount: order.total,
+          currency: order.currency,
+          idempotencyKey: `cod-${b.idempotencyKey}`,
+        },
+        update: {},
+      });
+      const placed = await orders.confirmCashOnDelivery(order.id);
+      if (placed.status === "VALIDATION_REQUIRED")
+        return reply.code(409).send({ error: "INVENTORY_CHANGED", orderId: order.id });
+      void notifyOrder(order.id, "confirmation");
+      return {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        total: Number(order.total),
+        currency: order.currency,
+        cashOnDelivery: true,
+      };
+    }
 
     const payment =
       b.paymentProvider === PaymentProvider.STRIPE

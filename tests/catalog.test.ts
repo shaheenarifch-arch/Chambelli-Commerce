@@ -25,17 +25,21 @@ const {
 
 const deptMap = JSON.parse(readFileSync("config/departments.json", "utf8"));
 const siteMap = JSON.parse(readFileSync("config/cj-site-map.json", "utf8"));
+// Saudi Arabia / UAE department sources come from Zambeel (docs/SA-AE.md).
+const zambeelMap = JSON.parse(readFileSync("config/zambeel-map.json", "utf8"));
 
 describe("config/departments.json", () => {
-  it("has 15 departments with unique slugs and a valid fallback", () => {
+  it("has 16 departments with unique slugs and a valid fallback", () => {
     const slugs = deptMap.departments.map((d: { slug: string }) => d.slug);
-    expect(slugs).toHaveLength(15);
-    expect(new Set(slugs).size).toBe(15);
+    expect(slugs).toHaveLength(16);
+    expect(new Set(slugs).size).toBe(16);
     expect(slugs).toContain(deptMap.fallback);
   });
 
   it("lists only real carousel sites, each in at most one department", () => {
-    const known = new Set(siteMap.sites.map((s: { slug: string }) => s.slug));
+    const known = new Set(
+      [...siteMap.sites, ...zambeelMap.sites].map((s: { slug: string }) => s.slug),
+    );
     const seen = new Set<string>();
     for (const d of deptMap.departments)
       for (const s of d.sites) {
@@ -159,7 +163,7 @@ describe("getCatalog", () => {
     expect(cat.products.find((p) => p.id === "c")!.title).not.toMatch(/temu/i);
     expect(cat.departments.find((d) => d.slug === "health")!.count).toBe(1);
     expect(cat.departments.find((d) => d.slug === "fashion")!.count).toBe(0);
-    expect(cat.departments).toHaveLength(15);
+    expect(cat.departments).toHaveLength(16);
   });
 
   it("puts sale products in a Christmas Sale department, listed first, while a sale runs", async () => {
@@ -206,7 +210,7 @@ describe("getCatalog", () => {
 
   it("loads the department map from config", async () => {
     const m = await loadDepartmentMap();
-    expect(m.departments.length).toBe(15);
+    expect(m.departments.length).toBe(16);
   });
 });
 
@@ -260,6 +264,6 @@ describe("catalog cache: no shopper waits for a rebuild", () => {
     const markets = db.productAssignment.findMany.mock.calls.map(
       (c) => (c[0] as { where: { website: { market: string } } }).where.website.market,
     );
-    expect(markets.sort()).toEqual(["AU", "CA", "DE", "ID", "MX", "MY", "UK", "US"]);
+    expect(markets.sort()).toEqual(["AE", "AU", "CA", "DE", "ID", "MX", "MY", "SA", "UK", "US"]);
   });
 });
