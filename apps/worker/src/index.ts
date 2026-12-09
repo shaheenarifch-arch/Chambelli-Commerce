@@ -572,7 +572,62 @@ async function syncAddedProducts(
   return saved;
 }
 
-export async function sync() {
+/**
+ * One CJ job at a time: CJ allows about one request per second, so the main sync and the
+ * country-chapter run wait for each other instead of overlapping (Dec 9, 2026).
+ */
+let cjQueue: Promise<unknown> = Promise.resolve();
+function cjTurn<T>(fn: () => Promise<T>): Promise<T> {
+  const next = cjQueue.then(fn, fn);
+  cjQueue = next.catch(() => undefined);
+  return next;
+}
+
+export function sync() {
+  return cjTurn(syncMain);
+}
+
+/** Job types of the country-chapter run (syncChapters). */
+const CHAPTER_JOB_TYPES = ["CJ_PRODUCTS_CA", ...CHAPTER_LIST.map((c) => `CJ_PRODUCTS_${c.market}`)];
+
+/**
+ * Country chapters (Canada, Mexico, Australia, Malaysia, Indonesia), in their own daily run.
+ * Until Dec 9, 2026 they ran inside the main sync, which used up CJ's daily API points first
+ * ("Insufficient API points"), so these shops never got products. Each chapter only runs when
+ * its CJ_SYNC_* setting is true. New products arrive as drafts for approval. Help: docs/MX-AU.md
+ */
+export function syncChapters() {
+  return cjTurn(async () => {
+    if (!cjReady()) {
+      console.log("Chapter sync skipped: CJ credentials not configured");
+      return;
+    }
+    const cj = cjClient();
+    if (process.env.CJ_SYNC_CANADA === "true") {
+      try {
+        await syncCanada(cj);
+      } catch (e) {
+        console.error("Canada chapter pass failed", e);
+      }
+      await new Promise((r) => setTimeout(r, 1100));
+    }
+    for (const ch of CHAPTER_LIST) {
+      if (process.env[`CJ_SYNC_${ch.market}`] !== "true") continue;
+      try {
+        const chMap = await loadSiteMap();
+        await syncChapter(cj, ch, chMap);
+        // Link what the pass just found now, not at the next daily run.
+        if (chMap) await linkSites(chMap);
+      } catch (e) {
+        console.error(`${ch.name} chapter pass failed`, e);
+      }
+      await new Promise((r) => setTimeout(r, 1100));
+    }
+    await checkSales();
+  });
+}
+
+async function syncMain() {
   if (!cjReady()) {
     console.log("CJ sync skipped: credentials not configured");
     return;
@@ -615,22 +670,8 @@ export async function sync() {
     } catch (e) {
       console.error("CJ Added Products sync failed", e);
     }
-    // Mexico and Australia chapters (Dec 2026): each country's warehouse stock priced in MXN/AUD,
-    // only when CJ_SYNC_MX / CJ_SYNC_AU = true. Help: docs/MX-AU.md
-    // They run FIRST (Dec 8, 2026): CJ gives a daily allowance of API points and the big catalogue
-    // pages below used it all up, so these new chapters never got any products.
-    for (const ch of CHAPTER_LIST) {
-      if (process.env[`CJ_SYNC_${ch.market}`] !== "true") continue;
-      try {
-        const chMap = await loadSiteMap();
-        await syncChapter(cj, ch, chMap);
-        // Link what the pass just found now, not at the next daily run.
-        if (chMap) await linkSites(chMap);
-      } catch (e) {
-        console.error(`${ch.name} chapter pass failed`, e);
-      }
-      await new Promise((r) => setTimeout(r, 1100));
-    }
+    // Country chapters (Canada, Mexico, Australia, Malaysia, Indonesia) have their own daily run,
+    // syncChapters() below, so this pass never uses up their CJ API points (Dec 9, 2026).
     await new Promise((r) => setTimeout(r, 1100));
     for await (const page of cj.allProducts(PAGE_SIZE, MAX_PAGES)) {
       for (const item of page) {
@@ -707,11 +748,10 @@ export async function sync() {
         console.error("Refreshing website carousel stock failed", e);
       }
     }
-    // Canada, UK and Germany chapters run before size charts and Amazon drafts (Dec 2026): CJ gives
+    // UK and Germany chapters run before size charts and Amazon drafts (Dec 2026): CJ gives
     // a daily allowance of API points, and when these ran last the UK pass failed with
     // "Insufficient API points" and the Germany pass with HTTP 429, so those shops got no new stock.
-    // Canada chapter: only when CJ_SYNC_CANADA=true.
-    if (process.env.CJ_SYNC_CANADA === "true") await syncCanada(cj);
+    // (Canada moved to syncChapters(), Dec 9, 2026.)
     // UK chapter: GB-warehouse stock priced in GBP, only when CJ_SYNC_UK=true. Help: docs/UK.md
     if (process.env.CJ_SYNC_UK === "true") {
       const ukMap = await loadSiteMap();
@@ -802,6 +842,8 @@ async function checkSales() {
 
 // CJ sync: once a day at 04:00 UTC (11 pm Boston), after the 03:15 token check.
 cron.schedule("0 4 * * *", () => void sync());
+// Country chapters: once a day at 02:00 UTC, before the main sync, so they get CJ API points first.
+cron.schedule("0 2 * * *", () => void syncChapters());
 // Zambeel (Saudi Arabia, UAE and Pakistan chapters): once a day at 05:15 UTC, and at start-up,
 // only for ZAMBEEL_SYNC_SA / ZAMBEEL_SYNC_AE / ZAMBEEL_SYNC_PK = true. Separate from CJ, so it
 // runs even when CJ is down. Help: docs/SA-AE.md, docs/PK.md
@@ -819,9 +861,37 @@ cron.schedule("45 5,17 * * *", () => void runOrderEmails());
 // Store sale: start/end on time and keep sale prices on (every hour at :05).
 cron.schedule("5 * * * *", () => void checkSales());
 void checkSales();
+// Start-up: a job still marked RUNNING was cut off by the restart (only this worker runs jobs), so
+// mark it failed; otherwise it looks like a run in progress for ever (Dec 9, 2026).
+const startupCleanup = db.syncJob
+  .updateMany({
+    where: { status: "RUNNING" },
+    data: {
+      status: "FAILED",
+      details: { message: "Stopped by a worker restart" },
+      completedAt: new Date(),
+    },
+  })
+  .then((r) => r.count && console.log(`Start-up: ${r.count} interrupted sync job(s) marked failed`))
+  .catch((e) => console.error("Start-up job cleanup failed", e));
+// Start-up: run the country chapters if none of them finished in the last 20 hours.
+void (async () => {
+  await startupCleanup;
+  const done = await db.syncJob.findFirst({
+    where: {
+      type: { in: CHAPTER_JOB_TYPES },
+      status: { in: ["COMPLETED", "COMPLETED_WITH_ERRORS"] },
+      startedAt: { gte: new Date(Date.now() - 20 * 3600_000) },
+    },
+    select: { id: true },
+  });
+  if (done) console.log("Chapter sync at start-up skipped: one finished in the last 20 hours");
+  else await syncChapters();
+})().catch((e) => console.error("Start-up chapter sync check failed", e));
 // Start-up: run the CJ sync only if none has started in the last 20 hours. Every deploy restarts
 // the worker, and a full sync on each restart used up CJ's daily API points (Dec 8, 2026).
 void (async () => {
+  await startupCleanup;
   const recent = await db.syncJob.findFirst({
     where: { type: "CJ_PRODUCTS", startedAt: { gte: new Date(Date.now() - 20 * 3600_000) } },
     select: { id: true },
@@ -829,7 +899,7 @@ void (async () => {
   if (recent) console.log("CJ sync at start-up skipped: one ran in the last 20 hours");
   else await sync();
 })().catch((e) => console.error("Start-up CJ sync check failed", e));
-void syncZambeel().catch((e) => console.error("Zambeel sync failed", e));
+void startupCleanup.then(() => syncZambeel()).catch((e) => console.error("Zambeel sync failed", e));
 
 const shutdown = () => void db.$disconnect().finally(() => process.exit(0));
 process.on("SIGTERM", shutdown);
