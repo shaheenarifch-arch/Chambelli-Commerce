@@ -17,6 +17,7 @@ import { syncUk } from "./uk.js";
 import { syncDe } from "./de.js";
 import { syncChapter } from "./chapters.js";
 import { syncZambeel } from "./zambeel.js";
+import { translateProducts } from "./translate.js";
 import { syncOptions } from "./options.js";
 import { syncSizeCharts } from "./sizecharts.js";
 import { surveyDue, surveyWarehouses } from "./survey.js";
@@ -847,9 +848,16 @@ cron.schedule("0 2 * * *", () => void syncChapters());
 // Zambeel (Saudi Arabia, UAE and Pakistan chapters): once a day at 05:15 UTC, and at start-up,
 // only for ZAMBEEL_SYNC_SA / ZAMBEEL_SYNC_AE / ZAMBEEL_SYNC_PK = true. Separate from CJ, so it
 // runs even when CJ is down. Help: docs/SA-AE.md, docs/PK.md
+// Then Arabic/Urdu names and descriptions for new or changed Saudi, UAE and Pakistan products
+// (off until ANTHROPIC_API_KEY is set; capped per day). Help: docs/ARABIC-URDU.md
+const translateAfter = () =>
+  void translateProducts().catch((e) => console.error("Translations failed", e));
 cron.schedule(
   "15 5 * * *",
-  () => void syncZambeel().catch((e) => console.error("Zambeel sync failed", e)),
+  () =>
+    void syncZambeel()
+      .catch((e) => console.error("Zambeel sync failed", e))
+      .finally(translateAfter),
 );
 // CJ access token: checked daily and renewed a day before it expires (needs CJ_API_KEY).
 cron.schedule("15 3 * * *", () => void renewCjToken());
@@ -903,7 +911,10 @@ void (async () => {
   if (recent) console.log("CJ sync at start-up skipped: one ran in the last 20 hours");
   else await sync();
 })().catch((e) => console.error("Start-up CJ sync check failed", e));
-void startupCleanup.then(() => syncZambeel()).catch((e) => console.error("Zambeel sync failed", e));
+void startupCleanup
+  .then(() => syncZambeel())
+  .catch((e) => console.error("Zambeel sync failed", e))
+  .finally(translateAfter);
 
 const shutdown = () => void db.$disconnect().finally(() => process.exit(0));
 process.on("SIGTERM", shutdown);

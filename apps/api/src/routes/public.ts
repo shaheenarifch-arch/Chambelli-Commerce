@@ -8,6 +8,7 @@ import { AnalyticsService } from "@chambelli/analytics";
 import { config } from "../config.js";
 import { CATALOG_MARKETS, getCatalog, type CatalogMarketKey } from "../catalog.js";
 import { relatedProducts } from "../related.js";
+import { translated } from "../translations.js";
 import { liveSale } from "@chambelli/pricing";
 
 const widgetPath = new URL("../../public/widget.js", import.meta.url);
@@ -239,6 +240,8 @@ export async function publicRoutes(app: FastifyInstance) {
         market: z
           .enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID", "SA", "AE", "PK"])
           .default("US"),
+        // Arabic (SA, AE) or Urdu (PK) names when the shopper reads the page in that language.
+        lang: z.enum(["en", "ar", "ur"]).optional(),
       })
       .parse(req.query);
     const key = (Object.keys(CATALOG_MARKETS) as CatalogMarketKey[]).find(
@@ -266,7 +269,9 @@ export async function publicRoutes(app: FastifyInstance) {
         .filter((p) => variantOf.has(p.id))
         .map((p) => ({
           slug: p.slug,
-          title: p.title,
+          title: (q.lang === "ar" || q.lang === "ur" ? p.titles?.[q.lang] : undefined) ?? p.title,
+          // English name, so the page can show the Arabic/Urdu name in the order summary too.
+          titleEn: p.title,
           imageUrl: p.imageUrl,
           price: p.price,
           currency: p.currency,
@@ -288,11 +293,15 @@ export async function publicRoutes(app: FastifyInstance) {
         market: z
           .enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID", "SA", "AE", "PK"])
           .optional(),
+        // Arabic (SA, AE) or Urdu (PK): that name and description when the product has them.
+        lang: z.enum(["en", "ar", "ur"]).optional(),
       })
       .parse(req.query);
     const found = await findProductForSale(slug, q.site, q.market);
     if (!found) return reply.code(404).send({ error: "PRODUCT_NOT_FOUND" });
     const { product, site, variants } = found;
+    const local = translated(product.translations, q.lang);
+    const titleEn = cleanSupplierNotes(product.title);
     reply.header("Cache-Control", "public, max-age=60");
     return {
       site: {
@@ -306,8 +315,11 @@ export async function publicRoutes(app: FastifyInstance) {
       product: {
         id: product.id,
         slug: product.slug,
-        title: cleanSupplierNotes(product.title),
-        description: product.description,
+        title: local?.title ?? titleEn,
+        // English name (the order summary shows cart lines by it) and the language actually used.
+        titleEn,
+        lang: local ? q.lang : "en",
+        description: local?.description ?? product.description,
         imageUrl: product.imageUrl,
         category: product.category,
         // CJ size chart ({ base, params, rows }) for the "Size chart" table; null when CJ has none.
