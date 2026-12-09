@@ -16,7 +16,7 @@ Add these to `/etc/chambelli/env` on the server, then recreate the worker:
 
 | Setting                    | What it does                                                                                                                                           | Example |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
-| `CJ_SYNC_DE`               | Turns the Germany pass on (runs after the main daily CJ sync and the UK pass)                                                                       | `true`  |
+| `CJ_SYNC_DE`               | Turns the Germany pass on (runs after the main daily CJ sync and the UK pass)                                                                          | `true`  |
 | `USD_TO_EUR_RATE`          | Converts CJ's USD cost to EUR. Update it when the rate moves                                                                                           | `0.92`  |
 | `DE_SHIPPING_ESTIMATE_EUR` | Average CJ delivery cost inside Germany, built into every price                                                                                        | `4.00`  |
 | `DE_MIN_MARGIN_PERCENT`    | Minimum margin before VAT                                                                                                                              | `30`    |
