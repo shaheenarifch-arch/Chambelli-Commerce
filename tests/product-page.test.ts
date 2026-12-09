@@ -125,6 +125,18 @@ describe("US product page", () => {
   });
 });
 
+describe("Pakistan product page (Zambeel, docs/PK.md)", () => {
+  it("has its own route at /pk/p/{slug}, as Chambelli Pakistan in en-PK", async () => {
+    // This test product isn't sold in Pakistan, so the route answers with its "not found" page.
+    const res = await app.inject("/pk/p/linen-dress");
+    expect(res.statusCode).toBe(404);
+    expect(res.body).toContain('data-market="PK"');
+    expect(res.body).toContain('lang="en-PK"');
+    expect(res.body).toContain("Chambelli Pakistan");
+    expect((await app.inject("/pk/checkout/return?token=X")).statusCode).toBe(200);
+  });
+});
+
 describe("payment mode check", () => {
   it("reports PayPal sandbox and Stripe off", async () => {
     const res = await app.inject("/v1/payments/status");
