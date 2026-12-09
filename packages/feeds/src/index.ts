@@ -11,6 +11,21 @@ const CACHE_SECONDS = 600;
 const maxPriceEnv = Number(process.env.CAROUSEL_MAX_PRICE);
 export const CAROUSEL_MAX_PRICE = maxPriceEnv > 0 ? maxPriceEnv : 500;
 
+/**
+ * The cap above is meant in US dollars. Other currencies scale it by their USD rate
+ * (USD_TO_{CUR}_RATE, the same settings the syncs use), so a PKR 1,809 product is not
+ * dropped by a cap of "500". Zambeel currencies have no sync rate, so they use a fixed rate
+ * here (SAR/AED are pegged; PKR override with USD_TO_PKR_RATE). Unknown currency: the plain cap.
+ */
+const FIXED_USD_RATES: Record<string, number> = { SAR: 3.75, AED: 3.6725, PKR: 280 };
+export function carouselMaxPrice(currency: string): number {
+  const cur = String(currency || "USD").toUpperCase();
+  if (cur === "USD") return CAROUSEL_MAX_PRICE;
+  const env = Number(process.env[`USD_TO_${cur}_RATE`]);
+  const rate = env > 0 ? env : FIXED_USD_RATES[cur];
+  return rate ? Math.ceil(CAROUSEL_MAX_PRICE * rate) : CAROUSEL_MAX_PRICE;
+}
+
 const redis = process.env.REDIS_URL
   ? new Redis(process.env.REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 1 })
   : null;
@@ -86,7 +101,7 @@ export class FeedService {
               active: true,
               quantity: { gt: 0 },
               currency: site.currency,
-              price: { lte: CAROUSEL_MAX_PRICE },
+              price: { lte: carouselMaxPrice(site.currency) },
             },
           },
         },
@@ -99,7 +114,7 @@ export class FeedService {
                 active: true,
                 quantity: { gt: 0 },
                 currency: site.currency,
-                price: { lte: CAROUSEL_MAX_PRICE },
+                price: { lte: carouselMaxPrice(site.currency) },
               },
               orderBy: { price: "asc" },
               take: 1,
