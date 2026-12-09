@@ -32,6 +32,12 @@ import { config } from "../config.js";
 const PLACEMENT = "article-footer";
 
 /**
+ * Markets whose products are already priced in the local currency by their own sync, so Approve
+ * only switches them on: Saudi Arabia/UAE/Pakistan (Zambeel) and Canada (CJ Canada warehouses,
+ * canada.ts; Dec 9, 2026). Help: docs/SA-AE.md, docs/CHAMBELLI-COM.md
+ */
+const prePriced = (market: string | null | undefined) => market === "CA" || !!gulfFor(market);
+/**
  * True when a product is known to have no stock for this site (Dec 9, 2026): every price in the
  * site's currency has 0 in stock, or (US sites) CJ's US warehouse is out. Such products are not
  * shown or counted as waiting for approval. A product with no price yet in the site's currency
@@ -43,7 +49,8 @@ function noStock(
 ) {
   const local = p.variants.filter((v) => v.currency === s.currency);
   if (local.length && local.every((v) => v.quantity <= 0)) return true;
-  const us = s.market !== "UK" && s.market !== "DE" && !chapterFor(s.market) && !gulfFor(s.market);
+  const us =
+    s.market !== "UK" && s.market !== "DE" && !chapterFor(s.market) && !prePriced(s.market);
   return us && p.status === ProductStatus.OUT_OF_STOCK;
 }
 const CJ_DELAY_MS = 1100;
@@ -66,7 +73,9 @@ export async function siteRoutes(app: FastifyInstance) {
             status: true,
             variants: {
               where: {
-                currency: { in: ["USD", "GBP", "EUR", ...CHAPTER_CURRENCIES, ...GULF_CURRENCIES] },
+                currency: {
+                  in: ["USD", "GBP", "EUR", "CAD", ...CHAPTER_CURRENCIES, ...GULF_CURRENCIES],
+                },
               },
               select: { currency: true, pendingPrice: true, active: true, quantity: true },
             },
@@ -80,7 +89,10 @@ export async function siteRoutes(app: FastifyInstance) {
       const isLive = (r: (typeof mine)[number]) =>
         r.active &&
         r.product.status === ProductStatus.ACTIVE &&
-        ((s.market !== "UK" && s.market !== "DE" && !chapterFor(s.market) && !gulfFor(s.market)) ||
+        ((s.market !== "UK" &&
+          s.market !== "DE" &&
+          !chapterFor(s.market) &&
+          !prePriced(s.market)) ||
           r.product.variants.some((v) => v.currency === s.currency && v.active && v.quantity > 0));
       return {
         ...s,
@@ -130,8 +142,9 @@ export async function siteRoutes(app: FastifyInstance) {
       .object({ productIds: z.array(z.string().uuid()).max(50).optional() })
       .parse(req.body ?? {});
     const site = await db.website.findUniqueOrThrow({ where: { slug } });
-    // Saudi Arabia and UAE (Zambeel, docs/SA-AE.md): no CJ involved, prices come from the sync.
-    if (gulfFor(site.market)) {
+    // Saudi Arabia/UAE/Pakistan (Zambeel, docs/SA-AE.md) and Canada (CJ Canada warehouses, priced
+    // in CAD by the Canada sync): no CJ lookup needed, prices come from the sync.
+    if (prePriced(site.market)) {
       if (approving.has(site.id)) return reply.code(202).send({ started: false, running: true });
       approving.add(site.id);
       try {

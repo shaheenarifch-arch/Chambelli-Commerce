@@ -155,17 +155,20 @@ export default async function CarouselsPage({
       PK: { name: "Pakistan", flag: "🇵🇰", cur: "PKR" },
     } as Record<string, { name: string; flag: string; cur: string } | undefined>
   )[selected?.market ?? ""];
+  // Canada departments (chambelli.com/ca, Dec 9, 2026): the Canada sync already prices products in
+  // CAD from CJ's Canadian warehouses, so Approve only switches them on, like the Gulf sources.
+  const canada = selected?.market === "CA";
   // UK/Germany/Mexico/Australia products are live only once they have an in-stock local price.
   const isLive = (r: Row) =>
     r.active &&
     r.product.status === "ACTIVE" &&
-    ((!uk && !de && !chapter && !gulf) ||
+    ((!uk && !de && !chapter && !gulf && !canada) ||
       r.product.variants.some((v) => v.currency === selected?.currency && v.quantity > 0));
   // Not waiting: products known to have no stock (Dec 9, 2026) — every price in this site's
   // currency has 0 in stock, or (US sites) no US stock. The daily sync brings them back.
   const noStock = (r: Row) =>
     (r.product.variants.length > 0 && r.product.variants.every((v) => v.quantity <= 0)) ||
-    (!uk && !de && !chapter && !gulf && r.product.status === "OUT_OF_STOCK");
+    (!uk && !de && !chapter && !gulf && !canada && r.product.status === "OUT_OF_STOCK");
   const waiting = rows.filter((r) => r.active && !isLive(r) && !noStock(r));
   const live = rows.filter(isLive);
   const removed = rows.filter((r) => !r.active);
@@ -402,6 +405,22 @@ export default async function CarouselsPage({
                         rel="noreferrer"
                       >
                         Germany guide
+                      </a>
+                      .
+                    </p>
+                  ) : canada ? (
+                    <p className="help">
+                      🇨🇦 <b>Canada source</b>: products come from CJ&apos;s Canadian warehouses,
+                      already priced in CAD by the daily Canada sync at your 30% margin with
+                      delivery in Canada built in. <b>Approve</b> puts the ones in stock live on
+                      chambelli.com/ca. Settings (USD_TO_CAD_RATE, CA_SHIPPING_ESTIMATE_CAD,
+                      CJ_SYNC_CANADA):{" "}
+                      <a
+                        href="https://github.com/shaheenarifch-arch/Chambelli-Commerce/blob/main/docs/CHAMBELLI-COM.md"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        chambelli.com guide
                       </a>
                       .
                     </p>
