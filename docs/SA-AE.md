@@ -5,6 +5,8 @@ with products from [Zambeel](https://www.myzambeel.com), a Gulf dropshipper. CJ 
 country (survey of Dec 8, 2026: UAE 3, Saudi Arabia 1), while Zambeel has about 18,500 UAE and 11,500 Saudi
 products, delivers in **1 to 3 days** and takes **cash on delivery**.
 
+Pakistan (chambelli.com/pk, PKR) runs the same way from Zambeel's Pakistan catalog: [PK.md](PK.md).
+
 How it differs from the CJ chapters ([MX-AU.md](MX-AU.md), [MY-ID.md](MY-ID.md)):
 
 |                     | CJ chapters                         | Saudi Arabia / UAE                                               |

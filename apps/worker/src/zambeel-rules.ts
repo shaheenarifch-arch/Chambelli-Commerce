@@ -1,5 +1,5 @@
 /**
- * Zambeel catalog rules for the Saudi Arabia and UAE chapters, kept free of database and network
+ * Zambeel catalog rules for the Saudi Arabia, UAE and Pakistan chapters, kept free of database and network
  * access so they are unit tested: which Zambeel products Chambelli takes, which department source
  * each one goes to, and how a Zambeel variant becomes a Chambelli variant. Help: docs/SA-AE.md
  */
@@ -21,7 +21,7 @@ export interface ZambeelProduct {
 export interface ZambeelVariant {
   id: number;
   title?: string;
-  /** Country Zambeel sells it in: "UAE", "KSA", "QTR", ... (its first option). */
+  /** Country Zambeel sells it in: "UAE", "KSA", "PAK", "QTR", ... (its first option). */
   option1: string | null;
   option2?: string | null;
   option3?: string | null;
@@ -65,17 +65,21 @@ export function hasWord(text: string, word: string): boolean {
 }
 
 /**
- * Why a Zambeel product is kept off the Gulf chapters, or null when it may be sold: ships from
- * China, a blocked type (supplements), a health claim or other blocked word, or a luxury brand
- * Zambeel's price makes a likely fake (a AED 60 "Patek Philippe").
+ * Why a Zambeel product is kept off the Zambeel chapters, or null when it may be sold: ships from
+ * China, only for Zambeel Gold members (tagged "gold"/"private"; its order would be refused on
+ * the free plan), a blocked type (supplements), a health claim or other blocked word, or a luxury
+ * brand Zambeel's price makes a likely fake (a AED 60 "Patek Philippe").
  */
 export function zambeelBlockReason(
   p: Pick<ZambeelProduct, "title" | "product_type" | "tags">,
   map: Pick<ZambeelMap, "blockedTypes" | "blockedWords" | "blockedBrands">,
   allowChina = false,
+  allowGold = false,
 ): string | null {
-  if (!allowChina && (p.tags ?? []).some((t) => t.trim().toLowerCase() === "china"))
-    return "ships from China";
+  const tags = (p.tags ?? []).map((t) => t.trim().toLowerCase());
+  if (!allowChina && tags.includes("china")) return "ships from China";
+  if (!allowGold && (tags.includes("gold") || tags.includes("private")))
+    return "Zambeel Gold members only";
   const type = (p.product_type ?? "").toLowerCase();
   if (map.blockedTypes.some((t) => type.includes(t.toLowerCase())))
     return `type "${p.product_type}"`;

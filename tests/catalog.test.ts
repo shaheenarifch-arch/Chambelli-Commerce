@@ -264,6 +264,18 @@ describe("catalog cache: no shopper waits for a rebuild", () => {
     const markets = db.productAssignment.findMany.mock.calls.map(
       (c) => (c[0] as { where: { website: { market: string } } }).where.website.market,
     );
-    expect(markets.sort()).toEqual(["AE", "AU", "CA", "DE", "ID", "MX", "MY", "SA", "UK", "US"]);
+    expect(markets.sort()).toEqual([
+      "AE",
+      "AU",
+      "CA",
+      "DE",
+      "ID",
+      "MX",
+      "MY",
+      "PK",
+      "SA",
+      "UK",
+      "US",
+    ]);
   });
 });

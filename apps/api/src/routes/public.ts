@@ -40,6 +40,8 @@ const MARKETS = {
   // Saudi Arabia and the UAE, from Zambeel: cash on delivery (docs/SA-AE.md).
   sa: { market: "SA", lang: "en-SA", store: "Chambelli Saudi Arabia" },
   ae: { market: "AE", lang: "en-AE", store: "Chambelli UAE" },
+  // Pakistan, from Zambeel: cash on delivery (docs/PK.md).
+  pk: { market: "PK", lang: "en-PK", store: "Chambelli Pakistan" },
 } as const;
 type MarketKey = keyof typeof MARKETS;
 
@@ -234,7 +236,9 @@ export async function publicRoutes(app: FastifyInstance) {
     const { slug } = z.object({ slug: z.string().min(1).max(200) }).parse(req.params);
     const q = z
       .object({
-        market: z.enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID", "SA", "AE"]).default("US"),
+        market: z
+          .enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID", "SA", "AE", "PK"])
+          .default("US"),
       })
       .parse(req.query);
     const key = (Object.keys(CATALOG_MARKETS) as CatalogMarketKey[]).find(
@@ -281,7 +285,9 @@ export async function publicRoutes(app: FastifyInstance) {
     const q = z
       .object({
         site: z.string().max(100).optional(),
-        market: z.enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID", "SA", "AE"]).optional(),
+        market: z
+          .enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID", "SA", "AE", "PK"])
+          .optional(),
       })
       .parse(req.query);
     const found = await findProductForSale(slug, q.site, q.market);

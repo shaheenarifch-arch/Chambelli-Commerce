@@ -146,6 +146,39 @@ describe("Chambelli UAE checkout (Zambeel)", () => {
   });
 });
 
+describe("Chambelli Pakistan checkout (Zambeel, docs/PK.md)", () => {
+  const pkSite = { ...aeSite, slug: "pk-home", market: "PK", currency: "PKR" };
+  const pk = (address: Record<string, string | undefined>, pay: "COD" | "STRIPE" = "COD") => {
+    db.website.findUnique.mockResolvedValueOnce(pkSite as never);
+    return checkout({ city: "Lahore", region: "Punjab", ...address }, pay);
+  };
+
+  it("only delivers inside Pakistan, to a Pakistani mobile", async () => {
+    expect((await pk({ country: "AE", phone: "03001234567" })).json().error).toBe(
+      "SHIPPING_COUNTRY_NOT_SUPPORTED",
+    );
+    expect((await pk({ country: "PK", phone: "042 35761234" })).json().error).toBe("INVALID_PHONE");
+  });
+
+  it("refuses cards until GULF_CARD_PAYMENTS=true", async () => {
+    const card = await pk({ country: "PK", phone: "03001234567" }, "STRIPE");
+    expect(card.json().error).toBe("PAYMENT_METHOD_NOT_AVAILABLE");
+    expect(createFromCart).not.toHaveBeenCalled();
+  });
+
+  it("places a cash-on-delivery order with the number Zambeel's file needs", async () => {
+    const res = await pk({ country: "PK", phone: "0300 1234567" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().cashOnDelivery).toBe(true);
+    expect(db.address.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ country: "PK", phone: "923001234567", postalCode: "" }),
+      }),
+    );
+    expect(confirmCashOnDelivery).toHaveBeenCalledWith(order.id);
+  });
+});
+
 describe("cash on delivery elsewhere", () => {
   it("is refused outside the Gulf, and other markets still need a postcode", async () => {
     db.website.findUnique.mockResolvedValueOnce({ ...aeSite, market: "US", currency: "USD" });

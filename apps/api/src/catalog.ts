@@ -42,6 +42,8 @@ export const CATALOG_MARKETS = {
   // Saudi Arabia and the UAE, from Zambeel (docs/SA-AE.md).
   sa: { market: "SA", currency: "SAR", productPath: "sa" },
   ae: { market: "AE", currency: "AED", productPath: "ae" },
+  // Pakistan, from Zambeel (docs/PK.md).
+  pk: { market: "PK", currency: "PKR", productPath: "pk" },
 } as const;
 export type CatalogMarketKey = keyof typeof CATALOG_MARKETS;
 

@@ -6,6 +6,7 @@
  * after paying). Mexico (MX) and Australia (AU): docs/MX-AU.md. Malaysia (MY) and Indonesia (ID):
  * docs/MY-ID.md (card only: PayPal doesn't take MYR or IDR from a non-local account). Saudi Arabia
  * (SA) and the UAE (AE): docs/SA-AE.md (Zambeel; cash on delivery, mobile number required).
+ * Pakistan (PK): docs/PK.md (Zambeel, same as the Gulf; Urdu lines beside the key English ones).
  */
 (() => {
   const cfgEl = document.getElementById("chambelli-config");
@@ -88,6 +89,15 @@
       postalOptional: true,
       noPostal: true,
     },
+    // Pakistan (docs/PK.md): province required, postal code optional (couriers go by city).
+    PK: {
+      country: "PK",
+      region: "Province",
+      regionReq: true,
+      postal: "Postal code (optional)",
+      postalEg: "54000",
+      postalOptional: true,
+    },
   }[market] || {
     country: "US",
     region: "State",
@@ -109,6 +119,7 @@
       ID: "Indonesia",
       SA: "Saudi Arabia",
       AE: "the UAE",
+      PK: "Pakistan",
     }[market] || "the US";
   const POSTAL_RE = {
     US: /^\d{5}(-\d{4})?$/,
@@ -120,6 +131,7 @@
     MY: /^\d{5}$/,
     ID: /^\d{5}$/,
     SA: /^\d{5}$/,
+    PK: /^\d{5}$/,
   }[market];
   const TAX_ROW = {
     CA: ["GST/HST", "Added at payment"],
@@ -135,21 +147,26 @@
    * CJ's local warehouses, the same promise ShopDress makes). Shown as dates, e.g. "Dec 1 to Dec 8".
    * Malaysia and Indonesia ship from CJ's China warehouse: 7 to 15 business days.
    */
-  const [ETA_MIN, ETA_MAX] = { MY: [7, 15], ID: [7, 15], SA: [1, 3], AE: [1, 3] }[market] || [
-    5, 10,
-  ];
+  const [ETA_MIN, ETA_MAX] = { MY: [7, 15], ID: [7, 15], SA: [1, 3], AE: [1, 3], PK: [2, 4] }[
+    market
+  ] || [5, 10];
   /**
-   * Saudi Arabia and the UAE (Zambeel, docs/SA-AE.md): cash on delivery, a mobile number is
-   * required (the courier calls to confirm), and cards only when the hub switches them on.
+   * Saudi Arabia, the UAE and Pakistan (Zambeel, docs/SA-AE.md, docs/PK.md): cash on delivery, a
+   * mobile number is required (the courier calls to confirm), and cards only when the hub switches
+   * them on. ("GULF" predates Pakistan: it means a Zambeel chapter.)
    */
-  const GULF = ["SA", "AE"].includes(market);
-  /** Example mobile number per Gulf market, shown under the field. */
+  const GULF = ["SA", "AE", "PK"].includes(market);
+  /** Pakistan: a short Urdu line beside the key English ones (checkout, cash on delivery). */
+  const PK = market === "PK";
+  const ur = (text) => (PK ? `<span class="ur" lang="ur" dir="rtl">${text}</span>` : "");
+  /** Example mobile number per Zambeel market, shown under the field. */
   const PHONE_EG = {
     SA: "05x xxx xxxx or +966 5x xxx xxxx",
     AE: "05x xxx xxxx or +971 5x xxx xxxx",
+    PK: "03xx xxxxxxx or +92 3xx xxxxxxx",
   }[market];
-  /** PayPal doesn't take MYR (in-country only), IDR, SAR or AED here: not offered there. */
-  const PAYPAL_OK = !["MY", "ID", "SA", "AE"].includes(market);
+  /** PayPal doesn't take MYR (in-country only), IDR, SAR, AED or PKR here: not offered there. */
+  const PAYPAL_OK = !["MY", "ID", "SA", "AE", "PK"].includes(market);
 
   /**
    * "Compare on Amazon" (US only, Shaheen Dec 2026): opens amazon.com's search for similar items
@@ -210,7 +227,7 @@
     PAYPAL_NOT_AVAILABLE: "PayPal isn't available in this store. Please pay by card.",
     PAYMENT_METHOD_NOT_AVAILABLE:
       "That way to pay isn't available in this store. Please choose another one.",
-    INVALID_PHONE: `Please enter a mobile number in ${market === "SA" ? "Saudi Arabia" : "the UAE"}, for example ${PHONE_EG || "050 123 4567"}.`,
+    INVALID_PHONE: `Please enter a mobile number in ${{ SA: "Saudi Arabia", PK: "Pakistan" }[market] || "the UAE"}, for example ${PHONE_EG || "050 123 4567"}.`,
     PAYPAL_NOT_CONFIGURED: "Checkout isn't open yet. Please try again soon.",
     STRIPE_NOT_CONFIGURED:
       "Card payments aren't available right now. Please try PayPal or try again soon.",
@@ -427,7 +444,7 @@
       modes.stripe !== "off" &&
       !!modes.stripePublishableKey &&
       (!GULF || !!modes.gulf?.cardPayments);
-    // Cash on delivery: Saudi Arabia and the UAE only (docs/SA-AE.md).
+    // Cash on delivery: Saudi Arabia, the UAE and Pakistan only (docs/SA-AE.md, docs/PK.md).
     const codOpen = GULF && !!modes?.gulf?.cashOnDelivery;
     const checkoutOpen = paypalOpen || cardOpen || codOpen;
     const { site, product, variants } = data;
@@ -519,7 +536,7 @@
           ${
             checkoutOpen
               ? GULF
-                ? `<ul class="perks"><li>Delivery in ${ETA_MIN} to ${ETA_MAX} days, included in the price</li><li>${codOpen ? "Pay cash on delivery" : "Pay by card"}${codOpen && cardOpen ? " or by card" : ""}, no account needed</li><li>We call you to confirm before it ships</li></ul>`
+                ? `<ul class="perks"><li>Delivery in ${ETA_MIN} to ${ETA_MAX} days, included in the price ${ur("ڈیلیوری قیمت میں شامل ہے")}</li><li>${codOpen ? "Pay cash on delivery" : "Pay by card"}${codOpen && cardOpen ? " or by card" : ""}, no account needed ${codOpen ? ur("ڈیلیوری پر نقد ادائیگی") : ""}</li><li>We call you to confirm before it ships ${ur("ہم آرڈر کی تصدیق کے لیے آپ کو کال کریں گے")}</li></ul>`
                 : `<ul class="perks"><li>Delivery included, no fees added at checkout</li><li>${PAYPAL_OK ? "Pay with PayPal or any debit/credit card" : "Pay with any debit/credit card"}, no account needed</li><li>Tracking number by email once it ships</li></ul>`
               : `<p class="closed-note"><strong>Online payment isn't open yet</strong>, so you can't be charged. To order this item now, email <a href="mailto:agents@getservices.ai?subject=Order%3A%20${encodeURIComponent(product.title)}">agents@getservices.ai</a> and we will reply with a payment link.</p>`
           }
@@ -558,7 +575,7 @@
                     ${
                       GULF
                         ? `<div><label for="phone">Mobile number *</label><input id="phone" type="tel" autocomplete="tel" required maxlength="40" inputmode="tel" aria-describedby="phone-hint">
-                      <p class="hint" id="phone-hint">Our courier calls this number to confirm your order and the delivery time. For example ${esc(PHONE_EG)}.</p></div>`
+                      <p class="hint" id="phone-hint">Our courier calls this number to confirm your order and the delivery time. For example ${esc(PHONE_EG)}. ${ur("موبائل نمبر ضروری ہے")}</p></div>`
                         : `<div><label for="phone">Phone</label><input id="phone" type="tel" autocomplete="tel" maxlength="40" aria-describedby="phone-hint">
                       <p class="hint" id="phone-hint">Optional, only used by the courier if there's a delivery problem.</p></div>`
                     }
@@ -577,7 +594,7 @@
                     ${
                       GULF
                         ? `<label class="pay-tile${codOpen ? "" : " off"}"><input type="radio" name="pay" value="COD"${codOpen ? " checked" : " disabled"}>
-                      <span>Cash on delivery<small>Nothing to pay now. Pay the courier when your order arrives; we call you first to confirm.</small></span></label>`
+                      <span>Cash on delivery ${ur("ڈیلیوری پر نقد ادائیگی")}<small>Nothing to pay now. Pay the courier when your order arrives; we call you first to confirm.</small></span></label>`
                         : ""
                     }
                     <label class="pay-tile${cardOpen ? "" : " off"}"><input type="radio" name="pay" value="STRIPE"${cardOpen && !codOpen ? " checked" : cardOpen ? "" : " disabled"}>
@@ -984,10 +1001,13 @@
       // Gulf (docs/SA-AE.md): the courier calls this number to confirm, so it is required.
       ...(GULF ? { phone: "Mobile number" } : {}),
     };
-    /** Saudi / UAE mobile: 05x xxx xxxx, 5x xxx xxxx, +9665…/+9715… or 009665…/009715…. */
-    const GULF_MOBILE_RE = { SA: /^(\+?966|00966|0)?5\d{8}$/, AE: /^(\+?971|00971|0)?5\d{8}$/ }[
-      market
-    ];
+    /** Saudi / UAE mobile: 05x xxx xxxx, 5x xxx xxxx, +9665…/+9715… or 009665…/009715….
+     *  Pakistan mobile: 03xx xxxxxxx, 3xx xxxxxxx, +923… or 00923…. */
+    const GULF_MOBILE_RE = {
+      SA: /^(\+?966|00966|0)?5\d{8}$/,
+      AE: /^(\+?971|00971|0)?5\d{8}$/,
+      PK: /^(\+?92|0092|0)?3\d{9}$/,
+    }[market];
     function checkDelivery() {
       const problems = [];
       for (const id of Object.keys(FIELD_NAMES)) {
@@ -1143,11 +1163,11 @@
           siteId: site.id,
           orderNumber: body.orderNumber,
         });
-        // Cash on delivery (Saudi Arabia / UAE): the order is placed, nothing to pay online.
+        // Cash on delivery (Saudi Arabia / UAE / Pakistan): the order is placed, nothing to pay online.
         if (body.cashOnDelivery) {
           store.del(cartKey(site.id));
           store.del(BAG);
-          app.innerHTML = `<div class="panel"><h2>Thank you, your order is placed!</h2>
+          app.innerHTML = `<div class="panel"><h2>Thank you, your order is placed! ${ur("شکریہ، آپ کا آرڈر موصول ہو گیا")}</h2>
             <p class="msg good">Order <strong>${esc(body.orderNumber)}</strong> is confirmed. Please have <strong>${esc(money(body.total, body.currency))}</strong> ready to pay when it arrives.</p>
             <p>Our courier will call <strong>${esc(val("phone") || "")}</strong> to confirm the order and the delivery time, usually within a day. Delivery takes ${ETA_MIN} to ${ETA_MAX} days. Your receipt is on its way to ${esc(val("email") || "your email")}.</p>
             <p>Questions? Email <a href="mailto:agents@getservices.ai?subject=Order%20${encodeURIComponent(body.orderNumber || "")}">agents@getservices.ai</a>.</p>

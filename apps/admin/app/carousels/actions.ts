@@ -37,8 +37,8 @@ export async function approve(form: FormData) {
   );
   if (r.error) back(form, HELP[r.error] ?? r.error, false);
   if (!r.data!.started) back(form, "Approval is already running for this site.", true);
-  // Saudi Arabia / UAE (Zambeel, docs/SA-AE.md): approval is instant, no CJ stock check.
-  if (["SA", "AE"].includes(String(form.get("market"))))
+  // Saudi Arabia / UAE / Pakistan (Zambeel, docs/SA-AE.md, docs/PK.md): instant, no CJ stock check.
+  if (["SA", "AE", "PK"].includes(String(form.get("market"))))
     back(
       form,
       `${r.data!.count} products are live. chambelli.com shows them within about 30 minutes. Ones Zambeel has run out of stay waiting.`,

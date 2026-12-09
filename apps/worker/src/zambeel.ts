@@ -21,13 +21,13 @@ import {
 } from "./zambeel-rules.js";
 
 /**
- * Saudi Arabia and UAE chapters (Dec 2026), stocked from Zambeel instead of CJ. Once a day it
- * reads Zambeel's public catalog for each switched-on country (ZAMBEEL_SYNC_SA / ZAMBEEL_SYNC_AE),
+ * Saudi Arabia, UAE and Pakistan chapters (Dec 2026), stocked from Zambeel instead of CJ. Once a
+ * day it reads Zambeel's public catalog for each switched-on country (ZAMBEEL_SYNC_SA / _AE / _PK),
  * keeps products stocked for that country that pass the rules in config/zambeel-map.json (no
- * China shipping, health claims or likely fakes), and saves up to 50 per department as drafts,
- * priced in SAR/AED with Zambeel's delivery built in. Approve them on the hub's Carousels page.
+ * China shipping, Gold-only products, health claims or likely fakes), and saves up to 50 per
+ * department as drafts, priced in SAR/AED/PKR with Zambeel's delivery built in. Approve them on the hub's Carousels page.
  * Prices of approved products wait for your OK there when Zambeel's price moves (price hold).
- * Products Zambeel stops stocking drop off chambelli.com by themselves. Help: docs/SA-AE.md
+ * Products Zambeel stops stocking drop off chambelli.com by themselves. Help: docs/SA-AE.md, docs/PK.md
  */
 const MAP_URL = new URL("../../../config/zambeel-map.json", import.meta.url);
 /** Zambeel's catalog store (the shop behind products.myzambeel.com). */
@@ -101,6 +101,8 @@ export async function syncZambeel() {
 export async function syncZambeelChapter(chapter: GulfChapter, map: ZambeelMap) {
   const settings = gulfSettings(chapter, process.env);
   const allowChina = process.env.ZAMBEEL_ALLOW_CHINA === "true";
+  // Products only Zambeel Gold members may sell (tagged "gold"/"private"): skipped on the free plan.
+  const allowGold = process.env.ZAMBEEL_GOLD === "true";
   const maxPages = Math.max(1, Number(process.env.ZAMBEEL_MAX_PAGES ?? 100) || 100);
   const delayMs = Math.max(0, Number(process.env.ZAMBEEL_DELAY_MS ?? 1500) || 0);
   const perSite = map.productsPerSite > 0 ? map.productsPerSite : 50;
@@ -165,7 +167,7 @@ export async function syncZambeelChapter(chapter: GulfChapter, map: ZambeelMap) 
   const errors: Array<{ id: string; message: string }> = [];
 
   const save = async (p: ZambeelProduct) => {
-    const reason = zambeelBlockReason(p, map, allowChina);
+    const reason = zambeelBlockReason(p, map, allowChina, allowGold);
     if (reason) {
       blocked++;
       return;
@@ -262,7 +264,7 @@ export async function syncZambeelChapter(chapter: GulfChapter, map: ZambeelMap) 
         currency: chapter.currency,
         warehouse,
         // "Ships from …" marks a product without colours/sizes (orders then name just the product).
-        name: opts.length ? opts.join(" / ") : "Ships from the Gulf",
+        name: opts.length ? opts.join(" / ") : chapter.shipsFrom,
         options: opts,
         position,
         // Zambeel's SKU for this country and colour/size: the Zambeel order file names it.
