@@ -9,7 +9,7 @@ Add these to `/etc/chambelli/env` on the server, then recreate the worker:
 
 | Setting                    | What it does                                                                                                            | Example |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------- |
-| `CJ_SYNC_UK`               | Turns the UK pass on (runs after the main 6-hourly CJ sync)                                                             | `true`  |
+| `CJ_SYNC_UK`               | Turns the UK pass on (runs after the main daily CJ sync)                                                             | `true`  |
 | `USD_TO_GBP_RATE`          | Converts CJ's USD cost to GBP. Update it when the rate moves                                                            | `0.79`  |
 | `UK_SHIPPING_ESTIMATE_GBP` | Average CJ delivery cost inside the UK, built into every price                                                          | `3.50`  |
 | `UK_MIN_MARGIN_PERCENT`    | Minimum margin before VAT                                                                                               | `30`    |

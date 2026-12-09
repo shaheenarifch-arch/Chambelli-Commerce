@@ -281,8 +281,8 @@ export default async function AmazonPage({
               {hidden}
               <h2>2. Check against CJ</h2>
               <p className="help">
-                Checks each listing&apos;s CJ stock and cost. It runs automatically every 6 hours;
-                use this to check now. About 2 seconds per listing.
+                Checks each listing&apos;s CJ stock and cost. It runs automatically once a day; use
+                this to check now. About 2 seconds per listing.
               </p>
               <button type="submit" disabled={s?.checking}>
                 {s?.checking ? "Check running…" : "Run CJ check now"}

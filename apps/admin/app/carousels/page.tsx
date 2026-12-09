@@ -412,7 +412,7 @@ export default async function CarouselsPage({
                   ) : (
                     <p className="empty">
                       Nothing waiting. The CJ sync links up to {MAX} matching products to each site
-                      every 6 hours.
+                      once a day (11 pm Boston).
                     </p>
                   )}
                 </form>

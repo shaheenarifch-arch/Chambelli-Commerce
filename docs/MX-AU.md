@@ -15,7 +15,7 @@ Add these to `/etc/chambelli/env` on the server, then re-run the install command
 
 | Setting                                                 | What it does                                                   | Starting value |
 | ------------------------------------------------------- | -------------------------------------------------------------- | -------------- |
-| `CJ_SYNC_MX` / `CJ_SYNC_AU`                             | Turns the country's pass on (runs after the Germany pass)      | `true`         |
+| `CJ_SYNC_MX` / `CJ_SYNC_AU`                             | Turns the country's pass on (runs first in the daily sync)       | `true`         |
 | `USD_TO_MXN_RATE` / `USD_TO_AUD_RATE`                   | Converts CJ's USD cost. Update it when the rate moves          | `18` / `1.43`  |
 | `MX_SHIPPING_ESTIMATE_MXN` / `AU_SHIPPING_ESTIMATE_AUD` | Average CJ delivery cost inside the country, built into prices | `100` / `9`    |
 | `MX_MIN_MARGIN_PERCENT` / `AU_MIN_MARGIN_PERCENT`       | Minimum margin before tax                                      | `30`           |
