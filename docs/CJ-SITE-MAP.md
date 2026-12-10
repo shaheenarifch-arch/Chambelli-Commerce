@@ -90,7 +90,9 @@ The UK, Germany and Canada chapters still use one option per product (phase 2).
 - **Price limit.** A carousel never shows a product priced over `CAROUSEL_MAX_PRICE` (default 500,
   in the site's own currency). CJ lists some items at a placeholder cost near $999, which priced
   them over $1,400. To change the limit, set `CAROUSEL_MAX_PRICE` in `/etc/chambelli/env` and update
-  the server ([docs/DEPLOY.md](DEPLOY.md)).
+  the server ([docs/DEPLOY.md](DEPLOY.md)). Currencies with small units get the limit multiplied so it
+  stays near USD 500: PKR ×280, MXN ×18, IDR ×16,000, BRL ×5.5 (PKR 500 alone hid every Pakistan product).
+  Set `CAROUSEL_MAX_PRICE_PKR` (or `_MXN`, ...) to choose one yourself.
 
 ## Running the shortlist
 
