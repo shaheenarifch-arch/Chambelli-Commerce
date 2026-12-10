@@ -17,7 +17,8 @@
         "my-fashion",
         "id-fashion",
         "sa-fashion",
-        "ae-fashion"
+        "ae-fashion",
+        "ca-fashion"
       ],
       "categories": ["Women's Clothing", "Men's Clothing", "Bags & Shoes", "Toys, Kids & Babies"],
       "marketKeywords": {
@@ -48,7 +49,8 @@
         "my-beauty",
         "id-beauty",
         "sa-beauty",
-        "ae-beauty"
+        "ae-beauty",
+        "ca-beauty"
       ],
       "categories": ["Health, Beauty & Hair"],
       "marketKeywords": {
@@ -84,7 +86,8 @@
         "mx-health",
         "au-health",
         "my-health",
-        "id-health"
+        "id-health",
+        "ca-health"
       ],
       "categories": [],
       "marketKeywords": {
@@ -107,7 +110,8 @@
         "mx-bedbath",
         "au-bedbath",
         "my-bedbath",
-        "id-bedbath"
+        "id-bedbath",
+        "ca-bedbath"
       ],
       "categories": [],
       "marketKeywords": {
@@ -124,7 +128,8 @@
         "mx-decor",
         "au-decor",
         "my-decor",
-        "id-decor"
+        "id-decor",
+        "ca-decor"
       ],
       "categories": []
     },
@@ -141,7 +146,8 @@
         "my-outdoor",
         "id-outdoor",
         "sa-outdoor",
-        "ae-outdoor"
+        "ae-outdoor",
+        "ca-outdoor"
       ],
       "categories": ["Sports & Outdoors"],
       "marketKeywords": {
@@ -174,7 +180,8 @@
         "my-auto",
         "id-auto",
         "sa-auto",
-        "ae-auto"
+        "ae-auto",
+        "ca-auto"
       ],
       "categories": [],
       "marketKeywords": {
@@ -193,7 +200,8 @@
         "mx-travel",
         "au-travel",
         "my-travel",
-        "id-travel"
+        "id-travel",
+        "ca-travel"
       ],
       "categories": [],
       "marketKeywords": {
@@ -203,7 +211,16 @@
     {
       "slug": "pets",
       "name": "Pets",
-      "sites": ["petscoolstuff", "eu-pets", "uk-pets", "mx-pets", "au-pets", "my-pets", "id-pets"],
+      "sites": [
+        "petscoolstuff",
+        "eu-pets",
+        "uk-pets",
+        "mx-pets",
+        "au-pets",
+        "my-pets",
+        "id-pets",
+        "ca-pets"
+      ],
       "categories": ["Pet Supplies"],
       "marketKeywords": {
         "DE": ["dog", "puppy", "cat toy", "cat litter", "cat tree", "pet"]
@@ -219,7 +236,8 @@
         "mx-safety",
         "au-safety",
         "my-safety",
-        "id-safety"
+        "id-safety",
+        "ca-safety"
       ],
       "categories": [],
       "marketKeywords": {
@@ -239,7 +257,8 @@
         "my-electronics",
         "id-electronics",
         "sa-electronics",
-        "ae-electronics"
+        "ae-electronics",
+        "ca-electronics"
       ],
       "categories": ["Consumer Electronics", "Phones & Accessories"],
       "marketKeywords": {
@@ -276,7 +295,8 @@
         "mx-party",
         "au-party",
         "my-party",
-        "id-party"
+        "id-party",
+        "ca-party"
       ],
       "categories": [],
       "marketKeywords": {

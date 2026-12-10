@@ -19,6 +19,406 @@
   const params = new URLSearchParams(location.search);
   const siteParam = params.get("site") || "";
 
+  /**
+   * Language (Dec 2026): Saudi Arabia and the UAE read this page in Arabic or English (Arabic first),
+   * Pakistan in English or Urdu. The shopper's choice comes from chambelli.com's language menu
+   * (localStorage "chambelli-lang", same rule as chambelli.com common.js CH.preferredLang). Arabic and
+   * Urdu pages are right-to-left. Every other market stays English. Help: docs/ARABIC-URDU.md
+   */
+  const SHOP_LANGS = { SA: ["ar", "en"], AE: ["ar", "en"], PK: ["en", "ur"] }[market] || ["en"];
+  const LANG = (() => {
+    let chosen = null;
+    try {
+      chosen = localStorage.getItem("chambelli-lang");
+    } catch {
+      /* storage blocked */
+    }
+    return SHOP_LANGS.includes(chosen) ? chosen : SHOP_LANGS[0];
+  })();
+  /** Prices and dates keep Western digits in Arabic and Urdu, as on chambelli.com. */
+  const LOCALE = { ar: "ar-SA-u-nu-latn", ur: "ur-PK-u-nu-latn" }[LANG];
+  const I18N_ON = LANG !== "en";
+  if (LANG !== "en") {
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = "rtl";
+  }
+  /** Arabic and Urdu wording, keyed by the English text; {name} parts are filled in by tr(). */
+  const I18N = {
+    ar: {
+      "Loading…": "جارٍ التحميل…",
+      "Secure checkout": "دفع آمن",
+      "Chambelli Saudi Arabia": "تشامبيلي السعودية",
+      "Chambelli UAE": "تشامبيلي الإمارات",
+      "Chambelli Pakistan": "تشامبيلي باكستان",
+      "Saudi Arabia": "السعودية",
+      "the UAE": "الإمارات",
+      Pakistan: "باكستان",
+      "District (optional)": "الحي (اختياري)",
+      "Postal code (optional)": "الرمز البريدي (اختياري)",
+      Emirate: "الإمارة",
+      "Postal code": "الرمز البريدي",
+      Province: "المقاطعة",
+      VAT: "ضريبة القيمة المضافة",
+      Included: "مشمولة",
+      "{a} to {b}": "من {a} إلى {b}",
+      "in {a} to {b} business days": "خلال {a} إلى {b} أيام عمل",
+      "Something went wrong. Please try again, or email agents@getservices.ai.":
+        "حدث خطأ. حاول مرة أخرى، أو راسلنا على agents@getservices.ai.",
+      "<strong>Test mode:</strong> no real money is charged and no order ships.":
+        "<strong>وضع التجربة:</strong> لا تُدفع أموال حقيقية ولا يُشحن أي طلب.",
+      "<strong>Checkout opens soon.</strong> You can browse and add to your cart, but ordering isn't switched on yet. Questions: {mail}.":
+        "<strong>إتمام الطلب يفتح قريبًا.</strong> يمكنك التصفح والإضافة إلى السلة، لكن الطلب غير مفعّل بعد. أسئلة: {mail}.",
+      "Back to {t}": "العودة إلى {t}",
+      "the product": "المنتج",
+      "Payment cancelled": "تم إلغاء الدفع",
+      "You have not been charged and your cart is saved. You can try checkout again whenever you are ready.":
+        "لم يُخصم منك أي مبلغ وسلتك محفوظة. يمكنك إتمام الطلب مرة أخرى متى شئت.",
+      "Confirming your payment…": "جارٍ تأكيد الدفع…",
+      "Please keep this page open.": "يرجى إبقاء هذه الصفحة مفتوحة.",
+      "Thank you, your order is placed!": "شكرًا لك، تم تقديم طلبك!",
+      "Order {ref} is confirmed. We will email you a tracking number once it ships.":
+        "الطلب {ref} مؤكد. سنرسل لك رقم التتبع بالبريد عند شحنه.",
+      "Payment processing": "الدفع قيد المعالجة",
+      "Your bank is still confirming the payment. We will email you as soon as it clears. Order: {ref}":
+        "لا يزال البنك يؤكد الدفع. سنراسلك فور اكتماله. الطلب: {ref}",
+      "The payment did not go through": "لم تتم عملية الدفع",
+      "You have not been charged. Your cart is saved, so you can try again with another card or PayPal.":
+        "لم يُخصم منك أي مبلغ. سلتك محفوظة، ويمكنك المحاولة ببطاقة أخرى.",
+      "We couldn't confirm the payment": "تعذّر تأكيد الدفع",
+      "If you were charged, email {mail} and we will sort it out.":
+        "إذا خُصم منك مبلغ، راسلنا على {mail} وسنحل الأمر.",
+      "Product not found": "المنتج غير موجود",
+      "This product is no longer available. Browse more finds on the site you came from.":
+        "هذا المنتج لم يعد متوفرًا. تصفح منتجات أخرى في المتجر الذي جئت منه.",
+      "Size chart": "جدول المقاسات",
+      Size: "المقاس",
+      Colour: "اللون",
+      Style: "النوع",
+      Option: "الخيار",
+      "Size / option": "المقاس / الخيار",
+      " (sold out)": " (نفد)",
+      " (not available)": " (غير متوفر)",
+      "Garment measurements from the maker, in inches (cm below). If you are between sizes, choose the larger one. Questions? Email {mail}.":
+        "مقاسات القطعة من الصانع بالبوصة (والسنتيمتر تحتها). إذا كنت بين مقاسين فاختر الأكبر. أسئلة؟ راسلنا على {mail}.",
+      "Price in {c}, delivery included.": "السعر بـ {c}، التوصيل مشمول.",
+      "{w} warehouse. One size / style.": "مستودع {w}. مقاس / نوع واحد.",
+      "Choose your {what}. Sold-out options can't be picked.":
+        "اختر {what}. لا يمكن اختيار الخيارات النافدة.",
+      " and ": " و",
+      "size or option": "المقاس أو الخيار",
+      Quantity: "الكمية",
+      "Up to 20 per item.": "حتى 20 قطعة من كل منتج.",
+      "Buy now": "اشترِ الآن",
+      "Add to cart": "أضف إلى السلة",
+      "Sold out": "نفدت الكمية",
+      Checkout: "إتمام الطلب",
+      "Delivery in {a} to {b} days, included in the price":
+        "التوصيل خلال {a} إلى {b} أيام، مشمول في السعر",
+      "Pay cash on delivery, no account needed": "ادفع نقدًا عند الاستلام، دون حاجة إلى حساب",
+      "Pay cash on delivery or by card, no account needed":
+        "ادفع نقدًا عند الاستلام أو بالبطاقة، دون حاجة إلى حساب",
+      "Pay by card, no account needed": "ادفع بالبطاقة، دون حاجة إلى حساب",
+      "We call you to confirm before it ships": "نتصل بك لتأكيد الطلب قبل شحنه",
+      "<strong>Online ordering isn't open yet</strong>, so you can't be charged. To order this item now, email {mail} and we will help you.":
+        "<strong>الطلب عبر الإنترنت غير متاح بعد</strong>، فلن يُخصم منك شيء. لطلب هذا المنتج الآن راسلنا على {mail} وسنساعدك.",
+      "Three quick steps. Fields marked * are required. Your order summary stays on screen, so you can change it before you pay.":
+        "ثلاث خطوات سريعة. الحقول المعلّمة بـ * مطلوبة. ملخص طلبك يبقى ظاهرًا لتعدّله قبل الدفع.",
+      "Checkout steps": "خطوات إتمام الطلب",
+      Delivery: "التوصيل",
+      Payment: "الدفع",
+      "Place order": "تقديم الطلب",
+      "1. Delivery": "1. التوصيل",
+      "2. Payment": "2. الدفع",
+      "3. Place order": "3. تقديم الطلب",
+      Edit: "تعديل",
+      Email: "البريد الإلكتروني",
+      "Full name": "الاسم الكامل",
+      "Address line 1": "العنوان (السطر 1)",
+      "Address line 2": "العنوان (السطر 2)",
+      City: "المدينة",
+      "Mobile number": "رقم الجوال",
+      "For your receipt and tracking number.": "لإرسال الإيصال ورقم التتبع.",
+      "Apartment, suite or unit (optional).": "الشقة أو المكتب أو الوحدة (اختياري).",
+      "Our courier calls this number to confirm your order and the delivery time. For example {eg}.":
+        "يتصل المندوب بهذا الرقم لتأكيد طلبك وموعد التوصيل. مثال: {eg}.",
+      "We deliver within {m} only.": "نوصّل داخل {m} فقط.",
+      "Continue to payment": "متابعة إلى الدفع",
+      "Choose how to pay.": "اختر طريقة الدفع.",
+      "Cash on delivery": "الدفع عند الاستلام",
+      "Nothing to pay now. Pay the courier when your order arrives; we call you first to confirm.":
+        "لا تدفع شيئًا الآن. ادفع للمندوب عند وصول طلبك؛ نتصل بك أولًا للتأكيد.",
+      Card: "بطاقة",
+      "Card (test mode)": "بطاقة (وضع التجربة)",
+      "Visa, Mastercard, Amex. Apple Pay and Google Pay show up when your device offers them.":
+        "فيزا وماستركارد وأمريكان إكسبريس. يظهر Apple Pay وGoogle Pay إذا كان جهازك يدعمهما.",
+      "Card payments aren't available right now.": "الدفع بالبطاقة غير متاح الآن.",
+      PayPal: "PayPal",
+      "PayPal (test mode)": "PayPal (وضع التجربة)",
+      "Pay with your PayPal account, or as a guest with a card on PayPal's page.":
+        "ادفع بحساب PayPal، أو كضيف ببطاقة في صفحة PayPal.",
+      Continue: "متابعة",
+      "Nothing is charged online: you pay in cash when the order arrives.":
+        "لا يُخصم أي مبلغ عبر الإنترنت: تدفع نقدًا عند وصول الطلب.",
+      "Secure checkout: card details go straight to {p}, never to us.":
+        "دفع آمن: بيانات البطاقة تذهب مباشرة إلى {p}، ولا تصل إلينا أبدًا.",
+      "Delivery is included in the price.": "التوصيل مشمول في السعر.",
+      'Questions or returns? See <a href="#help-title">Help &amp; questions</a> below.':
+        'أسئلة أو إرجاع؟ راجع <a href="#help-title">المساعدة والأسئلة</a> أدناه.',
+      "Enter your card below. Your bank may ask you to confirm the payment.":
+        "أدخل بطاقتك أدناه. قد يطلب منك البنك تأكيد الدفع.",
+      "Order summary": "ملخص الطلب",
+      "Add before you pay": "أضف قبل الدفع",
+      "Last-minute extras from this shop. One tap adds it to this same order.":
+        "إضافات سريعة من هذا المتجر. نقرة واحدة تضيفها إلى الطلب نفسه.",
+      "You may also like": "قد يعجبك أيضًا",
+      "Similar products from the same department. Tap one to see it, or use the arrows to browse.":
+        "منتجات مشابهة من القسم نفسه. اضغط على أي منتج لعرضه، أو استخدم الأسهم للتصفح.",
+      "Previous products": "المنتجات السابقة",
+      "More products": "منتجات أخرى",
+      "Currently unavailable": "غير متوفر حاليًا",
+      Sale: "تخفيض",
+      "In stock and ready to ship.": "متوفر وجاهز للشحن.",
+      "That choice is sold out. Try another size or colour.":
+        "هذا الخيار نفد. جرّب مقاسًا أو لونًا آخر.",
+      "That combination isn't made. Try another size or colour.":
+        "هذا المزيج غير متوفر. جرّب مقاسًا أو لونًا آخر.",
+      "Cart: {n} items · {total}": "السلة: {n} منتج · {total}",
+      "({n} items)": "({n} منتج)",
+      "Qty {n}": "الكمية {n}",
+      "One fewer {t}": "قطعة أقل من {t}",
+      "One more {t}": "قطعة أخرى من {t}",
+      Remove: "إزالة",
+      Subtotal: "المجموع الفرعي",
+      Total: "الإجمالي",
+      "Updating…": "جارٍ التحديث…",
+      'Removed "{t}".': "تمت إزالة «{t}».",
+      Add: "أضف",
+      "Adding…": "جارٍ الإضافة…",
+      "Added ✓": "تمت الإضافة ✓",
+      'Added "{t}" to your order.': "تمت إضافة «{t}» إلى طلبك.",
+      "Added to cart. Press Checkout when you're ready.":
+        "تمت الإضافة إلى السلة. اضغط «إتمام الطلب» عندما تكون جاهزًا.",
+      "Delivery included. Usually arrives {when}.": "التوصيل مشمول. يصل عادةً {when}.",
+      "One moment…": "لحظة من فضلك…",
+      "Enter your {f}.": "أدخل {f}.",
+      "Enter an email like name@example.com.": "أدخل بريدًا إلكترونيًا مثل name@example.com.",
+      "Check your {f}, for example {eg}.": "تحقق من {f}، مثال: {eg}.",
+      "Enter a mobile number like {eg}.": "أدخل رقم جوال مثل {eg}.",
+      "Please fix this to continue:": "يرجى تصحيح هذا للمتابعة:",
+      "Please fix these {n} things to continue:": "يرجى تصحيح هذه الأمور ({n}) للمتابعة:",
+      "Place order · pay {total} on delivery": "قدّم الطلب · ادفع {total} عند الاستلام",
+      "Continue to card payment · {total}": "متابعة إلى الدفع بالبطاقة · {total}",
+      "Your cart is empty. Add the item first.": "سلتك فارغة. أضف المنتج أولًا.",
+      "Placing your order…": "جارٍ تقديم طلبك…",
+      "Preparing the card form…": "جارٍ تجهيز نموذج البطاقة…",
+      "Order {ref} is confirmed. Please have {amt} ready to pay when it arrives.":
+        "الطلب {ref} مؤكد. يرجى تجهيز {amt} للدفع عند وصوله.",
+      "Our courier will call {phone} to confirm the order and the delivery time, usually within a day. Delivery takes {a} to {b} days. Your receipt is on its way to {email}.":
+        "سيتصل المندوب بالرقم {phone} لتأكيد الطلب وموعد التوصيل، عادةً خلال يوم. يستغرق التوصيل {a} إلى {b} أيام. إيصالك في طريقه إلى {email}.",
+      "your email": "بريدك الإلكتروني",
+      "Questions? Email {mail}.": "أسئلة؟ راسلنا على {mail}.",
+      "Card · order {ref}": "بطاقة · الطلب {ref}",
+      "Place order · {amt}": "قدّم الطلب · {amt}",
+      "Processing your payment…": "جارٍ معالجة الدفع…",
+      "The payment did not go through. Please try again.": "لم تتم عملية الدفع. حاول مرة أخرى.",
+      "Help & questions": "المساعدة والأسئلة",
+      "Contact us": "اتصل بنا",
+      Returns: "الإرجاع",
+    },
+    ur: {
+      "Loading…": "لوڈ ہو رہا ہے…",
+      "Secure checkout": "محفوظ چیک آؤٹ",
+      "Chambelli Pakistan": "چمبیلی پاکستان",
+      Pakistan: "پاکستان",
+      "Postal code (optional)": "پوسٹل کوڈ (اختیاری)",
+      Province: "صوبہ",
+      "{a} to {b}": "{a} سے {b}",
+      "in {a} to {b} business days": "{a} سے {b} کاروباری دنوں میں",
+      "Something went wrong. Please try again, or email agents@getservices.ai.":
+        "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں، یا agents@getservices.ai پر ای میل کریں۔",
+      "<strong>Test mode:</strong> no real money is charged and no order ships.":
+        "<strong>ٹیسٹ موڈ:</strong> کوئی اصل رقم نہیں لی جاتی اور کوئی آرڈر نہیں بھیجا جاتا۔",
+      "<strong>Checkout opens soon.</strong> You can browse and add to your cart, but ordering isn't switched on yet. Questions: {mail}.":
+        "<strong>چیک آؤٹ جلد کھلے گا۔</strong> آپ چیزیں دیکھ اور کارٹ میں ڈال سکتے ہیں، لیکن آرڈر ابھی شروع نہیں ہوئے۔ سوالات: {mail}۔",
+      "Back to {t}": "{t} پر واپس جائیں",
+      "the product": "پروڈکٹ",
+      "Payment cancelled": "ادائیگی منسوخ",
+      "You have not been charged and your cart is saved. You can try checkout again whenever you are ready.":
+        "آپ سے کوئی رقم نہیں لی گئی اور آپ کا کارٹ محفوظ ہے۔ جب چاہیں دوبارہ چیک آؤٹ کریں۔",
+      "Confirming your payment…": "ادائیگی کی تصدیق ہو رہی ہے…",
+      "Please keep this page open.": "براہِ کرم یہ صفحہ کھلا رکھیں۔",
+      "Thank you, your order is placed!": "شکریہ، آپ کا آرڈر موصول ہو گیا!",
+      "Order {ref} is confirmed. We will email you a tracking number once it ships.":
+        "آرڈر {ref} کی تصدیق ہو گئی۔ روانگی پر ہم آپ کو ٹریکنگ نمبر ای میل کریں گے۔",
+      "Payment processing": "ادائیگی جاری ہے",
+      "Your bank is still confirming the payment. We will email you as soon as it clears. Order: {ref}":
+        "آپ کا بینک ابھی ادائیگی کی تصدیق کر رہا ہے۔ مکمل ہوتے ہی ہم ای میل کریں گے۔ آرڈر: {ref}",
+      "The payment did not go through": "ادائیگی نہیں ہو سکی",
+      "You have not been charged. Your cart is saved, so you can try again with another card or PayPal.":
+        "آپ سے کوئی رقم نہیں لی گئی۔ آپ کا کارٹ محفوظ ہے، آپ کسی اور کارڈ سے دوبارہ کوشش کر سکتے ہیں۔",
+      "We couldn't confirm the payment": "ہم ادائیگی کی تصدیق نہیں کر سکے",
+      "If you were charged, email {mail} and we will sort it out.":
+        "اگر آپ سے رقم لی گئی ہو تو {mail} پر ای میل کریں، ہم معاملہ حل کر دیں گے۔",
+      "Product not found": "پروڈکٹ نہیں ملی",
+      "This product is no longer available. Browse more finds on the site you came from.":
+        "یہ پروڈکٹ اب دستیاب نہیں۔ جس اسٹور سے آئے تھے وہاں مزید چیزیں دیکھیں۔",
+      "Size chart": "سائز چارٹ",
+      Size: "سائز",
+      Colour: "رنگ",
+      Style: "قسم",
+      Option: "آپشن",
+      "Size / option": "سائز / آپشن",
+      " (sold out)": " (ختم)",
+      " (not available)": " (دستیاب نہیں)",
+      "Garment measurements from the maker, in inches (cm below). If you are between sizes, choose the larger one. Questions? Email {mail}.":
+        "بنانے والے کے دیے گئے کپڑے کے ناپ، انچ میں (نیچے سینٹی میٹر)۔ دو سائز کے درمیان ہوں تو بڑا لیں۔ سوال؟ {mail} پر ای میل کریں۔",
+      "Price in {c}, delivery included.": "قیمت {c} میں، ڈیلیوری شامل۔",
+      "{w} warehouse. One size / style.": "{w} کا گودام۔ ایک سائز / قسم۔",
+      "Choose your {what}. Sold-out options can't be picked.":
+        "اپنا {what} چنیں۔ ختم ہونے والے آپشن نہیں چنے جا سکتے۔",
+      " and ": " اور ",
+      "size or option": "سائز یا آپشن",
+      Quantity: "تعداد",
+      "Up to 20 per item.": "ہر چیز کے زیادہ سے زیادہ 20۔",
+      "Buy now": "ابھی خریدیں",
+      "Add to cart": "کارٹ میں ڈالیں",
+      "Sold out": "ختم ہو گیا",
+      Checkout: "چیک آؤٹ",
+      "Delivery in {a} to {b} days, included in the price":
+        "{a} سے {b} دن میں ڈیلیوری، قیمت میں شامل",
+      "Pay cash on delivery, no account needed": "ڈیلیوری پر نقد ادائیگی، کسی اکاؤنٹ کی ضرورت نہیں",
+      "Pay cash on delivery or by card, no account needed":
+        "ڈیلیوری پر نقد یا کارڈ سے ادائیگی، کسی اکاؤنٹ کی ضرورت نہیں",
+      "Pay by card, no account needed": "کارڈ سے ادائیگی، کسی اکاؤنٹ کی ضرورت نہیں",
+      "We call you to confirm before it ships": "روانگی سے پہلے ہم تصدیق کے لیے آپ کو کال کرتے ہیں",
+      "<strong>Online ordering isn't open yet</strong>, so you can't be charged. To order this item now, email {mail} and we will help you.":
+        "<strong>آن لائن آرڈر ابھی شروع نہیں ہوئے</strong>، اس لیے آپ سے کچھ نہیں لیا جائے گا۔ یہ چیز ابھی منگوانے کے لیے {mail} پر ای میل کریں، ہم مدد کریں گے۔",
+      "Three quick steps. Fields marked * are required. Your order summary stays on screen, so you can change it before you pay.":
+        "تین آسان مراحل۔ * والے خانے ضروری ہیں۔ آپ کے آرڈر کا خلاصہ سامنے رہتا ہے، ادائیگی سے پہلے اسے بدل سکتے ہیں۔",
+      "Checkout steps": "چیک آؤٹ کے مراحل",
+      Delivery: "ڈیلیوری",
+      Payment: "ادائیگی",
+      "Place order": "آرڈر دیں",
+      "1. Delivery": "1۔ ڈیلیوری",
+      "2. Payment": "2۔ ادائیگی",
+      "3. Place order": "3۔ آرڈر دیں",
+      Edit: "تبدیل کریں",
+      Email: "ای میل",
+      "Full name": "پورا نام",
+      "Address line 1": "پتہ (پہلی لائن)",
+      "Address line 2": "پتہ (دوسری لائن)",
+      City: "شہر",
+      "Mobile number": "موبائل نمبر",
+      "For your receipt and tracking number.": "رسید اور ٹریکنگ نمبر کے لیے۔",
+      "Apartment, suite or unit (optional).": "فلیٹ، دفتر یا یونٹ (اختیاری)۔",
+      "Our courier calls this number to confirm your order and the delivery time. For example {eg}.":
+        "ہمارا کوریئر آرڈر اور ڈیلیوری کے وقت کی تصدیق کے لیے اس نمبر پر کال کرتا ہے۔ مثال: {eg}۔",
+      "We deliver within {m} only.": "ہم صرف {m} کے اندر ڈیلیور کرتے ہیں۔",
+      "Continue to payment": "ادائیگی کی طرف بڑھیں",
+      "Choose how to pay.": "ادائیگی کا طریقہ چنیں۔",
+      "Cash on delivery": "ڈیلیوری پر نقد ادائیگی",
+      "Nothing to pay now. Pay the courier when your order arrives; we call you first to confirm.":
+        "ابھی کچھ نہیں دینا۔ آرڈر پہنچنے پر کوریئر کو ادائیگی کریں؛ پہلے ہم تصدیق کے لیے کال کرتے ہیں۔",
+      Card: "کارڈ",
+      "Card (test mode)": "کارڈ (ٹیسٹ موڈ)",
+      "Visa, Mastercard, Amex. Apple Pay and Google Pay show up when your device offers them.":
+        "ویزا، ماسٹر کارڈ، ایمیکس۔ Apple Pay اور Google Pay آپ کے آلے پر دستیاب ہوں تو نظر آتے ہیں۔",
+      "Card payments aren't available right now.": "کارڈ سے ادائیگی ابھی دستیاب نہیں۔",
+      PayPal: "PayPal",
+      "PayPal (test mode)": "PayPal (ٹیسٹ موڈ)",
+      "Pay with your PayPal account, or as a guest with a card on PayPal's page.":
+        "اپنے PayPal اکاؤنٹ سے، یا PayPal کے صفحے پر کارڈ کے ساتھ بطور مہمان ادائیگی کریں۔",
+      Continue: "آگے بڑھیں",
+      "Nothing is charged online: you pay in cash when the order arrives.":
+        "آن لائن کچھ نہیں لیا جاتا: آرڈر پہنچنے پر آپ نقد ادائیگی کرتے ہیں۔",
+      "Secure checkout: card details go straight to {p}, never to us.":
+        "محفوظ چیک آؤٹ: کارڈ کی تفصیل سیدھی {p} کو جاتی ہے، ہمارے پاس کبھی نہیں۔",
+      "Delivery is included in the price.": "ڈیلیوری قیمت میں شامل ہے۔",
+      'Questions or returns? See <a href="#help-title">Help &amp; questions</a> below.':
+        'سوالات یا واپسی؟ نیچے <a href="#help-title">مدد اور سوالات</a> دیکھیں۔',
+      "Enter your card below. Your bank may ask you to confirm the payment.":
+        "نیچے اپنا کارڈ درج کریں۔ آپ کا بینک ادائیگی کی تصدیق مانگ سکتا ہے۔",
+      "Order summary": "آرڈر کا خلاصہ",
+      "Add before you pay": "ادائیگی سے پہلے شامل کریں",
+      "Last-minute extras from this shop. One tap adds it to this same order.":
+        "اسی اسٹور کی آخری لمحے کی چیزیں۔ ایک ٹیپ سے اسی آرڈر میں شامل ہو جاتی ہیں۔",
+      "You may also like": "آپ کو یہ بھی پسند آ سکتا ہے",
+      "Similar products from the same department. Tap one to see it, or use the arrows to browse.":
+        "اسی شعبے کی ملتی جلتی مصنوعات۔ دیکھنے کے لیے ٹیپ کریں، یا تیروں سے آگے پیچھے جائیں۔",
+      "Previous products": "پچھلی مصنوعات",
+      "More products": "مزید مصنوعات",
+      "Currently unavailable": "فی الحال دستیاب نہیں",
+      Sale: "سیل",
+      "In stock and ready to ship.": "اسٹاک میں ہے اور بھیجنے کے لیے تیار۔",
+      "That choice is sold out. Try another size or colour.":
+        "یہ انتخاب ختم ہو گیا۔ کوئی اور سائز یا رنگ آزمائیں۔",
+      "That combination isn't made. Try another size or colour.":
+        "یہ ملاپ دستیاب نہیں۔ کوئی اور سائز یا رنگ آزمائیں۔",
+      "Cart: {n} items · {total}": "کارٹ: {n} چیزیں · {total}",
+      "({n} items)": "({n} چیزیں)",
+      "Qty {n}": "تعداد {n}",
+      "One fewer {t}": "{t} ایک کم",
+      "One more {t}": "{t} ایک اور",
+      Remove: "ہٹائیں",
+      Subtotal: "ذیلی کل",
+      Total: "کل",
+      Included: "شامل",
+      "Updating…": "اپ ڈیٹ ہو رہا ہے…",
+      'Removed "{t}".': "«{t}» ہٹا دیا گیا۔",
+      Add: "شامل کریں",
+      "Adding…": "شامل ہو رہا ہے…",
+      "Added ✓": "شامل ہو گیا ✓",
+      'Added "{t}" to your order.': "«{t}» آپ کے آرڈر میں شامل ہو گیا۔",
+      "Added to cart. Press Checkout when you're ready.":
+        "کارٹ میں ڈال دیا گیا۔ تیار ہوں تو «چیک آؤٹ» دبائیں۔",
+      "Delivery included. Usually arrives {when}.": "ڈیلیوری شامل۔ عموماً {when} پہنچ جاتا ہے۔",
+      "One moment…": "ایک لمحہ…",
+      "Enter your {f}.": "اپنا {f} درج کریں۔",
+      "Enter an email like name@example.com.": "name@example.com جیسا ای میل درج کریں۔",
+      "Check your {f}, for example {eg}.": "اپنا {f} چیک کریں، مثال: {eg}۔",
+      "Enter a mobile number like {eg}.": "{eg} جیسا موبائل نمبر درج کریں۔",
+      "Please fix this to continue:": "آگے بڑھنے کے لیے یہ درست کریں:",
+      "Please fix these {n} things to continue:": "آگے بڑھنے کے لیے یہ {n} چیزیں درست کریں:",
+      "Place order · pay {total} on delivery": "آرڈر دیں · ڈیلیوری پر {total} ادا کریں",
+      "Continue to card payment · {total}": "کارڈ سے ادائیگی کی طرف · {total}",
+      "Your cart is empty. Add the item first.": "آپ کا کارٹ خالی ہے۔ پہلے چیز شامل کریں۔",
+      "Placing your order…": "آپ کا آرڈر دیا جا رہا ہے…",
+      "Preparing the card form…": "کارڈ فارم تیار ہو رہا ہے…",
+      "Order {ref} is confirmed. Please have {amt} ready to pay when it arrives.":
+        "آرڈر {ref} کی تصدیق ہو گئی۔ پہنچنے پر ادائیگی کے لیے {amt} تیار رکھیں۔",
+      "Our courier will call {phone} to confirm the order and the delivery time, usually within a day. Delivery takes {a} to {b} days. Your receipt is on its way to {email}.":
+        "ہمارا کوریئر آرڈر اور ڈیلیوری کے وقت کی تصدیق کے لیے {phone} پر کال کرے گا، عموماً ایک دن میں۔ ڈیلیوری میں {a} سے {b} دن لگتے ہیں۔ آپ کی رسید {email} پر بھیجی جا رہی ہے۔",
+      "your email": "آپ کے ای میل",
+      "Questions? Email {mail}.": "سوالات؟ {mail} پر ای میل کریں۔",
+      "Card · order {ref}": "کارڈ · آرڈر {ref}",
+      "Place order · {amt}": "آرڈر دیں · {amt}",
+      "Processing your payment…": "ادائیگی ہو رہی ہے…",
+      "The payment did not go through. Please try again.": "ادائیگی نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
+      "Help & questions": "مدد اور سوالات",
+      "Contact us": "ہم سے رابطہ",
+      Returns: "واپسی",
+    },
+  };
+  /** English text in the page's language, with {name} parts filled in. English when there's no entry. */
+  const tr = (en, vars) =>
+    String((I18N[LANG] && I18N[LANG][en]) || en).replace(/\{(\w+)\}/g, (m, k) =>
+      vars && vars[k] != null ? vars[k] : m,
+    );
+
+  /** Arabic help, footer and header words (static parts of product.html). */
+  const HELP = {
+    ar: `<h2 id="help-title">المساعدة والأسئلة</h2>
+        <details><summary>كيف أختار المقاس؟</summary><p>اختر المقاس أو الخيار من القائمة فوق السعر. المقاسات حسب جدول البائع، فإذا كنت بين مقاسين ننصحك بالأكبر. غير متأكد؟ راسلنا قبل الشراء وسنتحقق من المقاسات لك.</p></details>
+        <details><summary>كيف يتم الطلب؟</summary><p>أضف المنتج إلى السلة واضغط <strong>إتمام الطلب</strong>. الخطوات ثلاث: <strong>التوصيل</strong> (أين نرسل الطلب)، و<strong>الدفع</strong> (نقدًا عند الاستلام)، و<strong>تقديم الطلب</strong>. يبقى ملخص طلبك ظاهرًا لتغيّر الكميات أو تزيل منتجات قبل التأكيد، ثم نتصل بك لتأكيد الطلب قبل شحنه.</p></details>
+        <details><summary>هل التوصيل مشمول؟ متى يصل؟</summary><p>نعم. السعر المعروض يشمل التوصيل، فلا يُضاف شيء عند الطلب. تصل الطلبات عادةً خلال {a} إلى {b} أيام.</p></details>
+        <details><summary>كيف أُرجع منتجًا؟</summary><p>راسلنا برقم الطلب والسبب وسنرسل لك خطوات الإرجاع: <a href="mailto:agents@getservices.ai?subject=Chambelli%20return">agents@getservices.ai</a>.</p></details>`,
+    ur: `<h2 id="help-title">مدد اور سوالات</h2>
+        <details><summary>میں سائز کیسے چنوں؟</summary><p>قیمت کے اوپر والی فہرست سے سائز یا آپشن چنیں۔ سائز بیچنے والے کے چارٹ کے مطابق ہیں، دو سائز کے درمیان ہوں تو ہم بڑا لینے کا مشورہ دیتے ہیں۔ یقین نہیں؟ خریدنے سے پہلے ای میل کریں، ہم آپ کے لیے ناپ دیکھ لیں گے۔</p></details>
+        <details><summary>آرڈر کیسے ہوتا ہے؟</summary><p>چیز کارٹ میں ڈالیں اور <strong>چیک آؤٹ</strong> دبائیں۔ تین مراحل ہیں: <strong>ڈیلیوری</strong> (کہاں بھیجنا ہے)، <strong>ادائیگی</strong> (ڈیلیوری پر نقد) اور <strong>آرڈر دیں</strong>۔ آرڈر کا خلاصہ سامنے رہتا ہے، تصدیق سے پہلے تعداد بدل یا چیزیں ہٹا سکتے ہیں، پھر روانگی سے پہلے ہم تصدیق کے لیے کال کرتے ہیں۔</p></details>
+        <details><summary>کیا ڈیلیوری شامل ہے؟ کب پہنچے گا؟</summary><p>جی ہاں۔ دکھائی گئی قیمت میں ڈیلیوری شامل ہے، آرڈر پر کچھ اضافی نہیں لگتا۔ آرڈر عموماً {a} سے {b} دن میں پہنچ جاتے ہیں۔</p></details>
+        <details><summary>میں چیز واپس کیسے کروں؟</summary><p>اپنا آرڈر نمبر اور وجہ ای میل کریں، ہم واپسی کی ہدایات بھیج دیں گے: <a href="mailto:agents@getservices.ai?subject=Chambelli%20return">agents@getservices.ai</a>۔</p></details>`,
+  };
+
   /** Address wording and country code per market. */
   const M = {
     US: { country: "US", region: "State", regionReq: true, postal: "ZIP code", postalEg: "02108" },
@@ -106,6 +506,12 @@
     postalEg: "02108",
   };
 
+  // Arabic/Urdu field names; every other market and language keeps the English ones.
+  M.region = tr(M.region);
+  M.postal = tr(M.postal);
+  /** A field name without "(optional)", in any of the page's languages. */
+  const bare = (s) => s.replace(/\s*\((optional|اختياري|اختیاری)\)/, "");
+
   /** Country name, postcode check and the tax row of the order summary, per market. */
   const MARKET_NAME =
     {
@@ -121,6 +527,8 @@
       AE: "the UAE",
       PK: "Pakistan",
     }[market] || "the US";
+  const MARKET_NAME_EN =
+    { SA: "Saudi Arabia", AE: "the UAE", PK: "Pakistan" }[market] || MARKET_NAME;
   const POSTAL_RE = {
     US: /^\d{5}(-\d{4})?$/,
     CA: /^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$/,
@@ -158,7 +566,8 @@
   const GULF = ["SA", "AE", "PK"].includes(market);
   /** Pakistan: a short Urdu line beside the key English ones (checkout, cash on delivery). */
   const PK = market === "PK";
-  const ur = (text) => (PK ? `<span class="ur" lang="ur" dir="rtl">${text}</span>` : "");
+  const ur = (text) =>
+    PK && LANG !== "ur" ? `<span class="ur" lang="ur" dir="rtl">${text}</span>` : "";
   /** Example mobile number per Zambeel market, shown under the field. */
   const PHONE_EG = {
     SA: "05x xxx xxxx or +966 5x xxx xxxx",
@@ -201,14 +610,14 @@
       return d;
     };
     try {
-      const f = new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
+      const f = new Intl.DateTimeFormat(LOCALE || document.documentElement.lang || undefined, {
         weekday: "short",
         month: "short",
         day: "numeric",
       });
-      return `${f.format(add(ETA_MIN))} to ${f.format(add(ETA_MAX))}`;
+      return tr("{a} to {b}", { a: f.format(add(ETA_MIN)), b: f.format(add(ETA_MAX)) });
     } catch {
-      return `in ${ETA_MIN} to ${ETA_MAX} business days`;
+      return tr("in {a} to {b} business days", { a: ETA_MIN, b: ETA_MAX });
     }
   };
 
@@ -240,8 +649,49 @@
       .split("|")
       .map((s) => [s.slice(0, 2), s.slice(3)]);
   const POSTAL_PATTERN = { US: "\\d{5}(-\\d{4})?" }[market] || "";
+  /** The same messages in Arabic and Urdu (only the ones a Saudi, UAE or Pakistan shopper can see). */
+  const ERR_I18N = {
+    ar: {
+      INSUFFICIENT_STOCK:
+        "عذرًا، لا تكفي الكمية المتوفرة من هذا الخيار. جرّب كمية أقل أو مقاسًا آخر.",
+      INVENTORY_CHANGED: "تغيّر المخزون أثناء تسوقك. يرجى إضافة المنتج إلى السلة مرة أخرى.",
+      INVALID_QUANTITY: "يمكنك شراء حتى 20 قطعة من كل منتج.",
+      CART_ITEM_NOT_FOUND: "هذا المنتج لم يعد في سلتك.",
+      CART_NOT_ORDERABLE: "تم إتمام هذه السلة بالفعل. يرجى إضافة المنتج مرة أخرى.",
+      INVALID_POSTAL_CODE: `يرجى التحقق من ${bare(M.postal)}.`,
+      SHIPPING_COUNTRY_NOT_SUPPORTED: "عذرًا، لا يوصّل هذا المتجر إلى ذلك البلد.",
+      PAYMENT_METHOD_NOT_AVAILABLE:
+        "طريقة الدفع هذه غير متاحة في هذا المتجر. يرجى اختيار طريقة أخرى.",
+      INVALID_PHONE: `يرجى إدخال رقم جوال في ${tr(MARKET_NAME_EN)}، مثل ${PHONE_EG || "050 123 4567"}.`,
+      PAYPAL_NOT_CONFIGURED: "إتمام الطلب غير متاح بعد. حاول مرة أخرى قريبًا.",
+      STRIPE_NOT_CONFIGURED: "الدفع بالبطاقة غير متاح الآن. حاول مرة أخرى قريبًا.",
+      IDEMPOTENCY_KEY_REUSED:
+        "يرجى استخدام البريد الإلكتروني نفسه كما في محاولتك الأولى، أو إضافة المنتج إلى السلة مرة أخرى.",
+      PAYMENT_NOT_COMPLETED: "لم يكتمل الدفع. لم يُخصم منك أي مبلغ.",
+    },
+    ur: {
+      INSUFFICIENT_STOCK: "معذرت، اس آپشن کا اسٹاک کافی نہیں۔ کم تعداد یا کوئی اور سائز آزمائیں۔",
+      INVENTORY_CHANGED:
+        "آپ کی خریداری کے دوران اسٹاک بدل گیا۔ براہِ کرم چیز دوبارہ کارٹ میں ڈالیں۔",
+      INVALID_QUANTITY: "آپ ہر چیز کے زیادہ سے زیادہ 20 خرید سکتے ہیں۔",
+      CART_ITEM_NOT_FOUND: "یہ چیز اب آپ کے کارٹ میں نہیں۔",
+      CART_NOT_ORDERABLE: "یہ کارٹ پہلے ہی چیک آؤٹ ہو چکا ہے۔ براہِ کرم چیز دوبارہ ڈالیں۔",
+      INVALID_POSTAL_CODE: `براہِ کرم اپنا ${bare(M.postal)} چیک کریں۔`,
+      SHIPPING_COUNTRY_NOT_SUPPORTED: "معذرت، یہ اسٹور اس ملک میں ڈیلیور نہیں کرتا۔",
+      PAYMENT_METHOD_NOT_AVAILABLE:
+        "ادائیگی کا یہ طریقہ اس اسٹور میں دستیاب نہیں۔ براہِ کرم کوئی اور چنیں۔",
+      INVALID_PHONE: `براہِ کرم ${tr(MARKET_NAME_EN)} کا موبائل نمبر درج کریں، جیسے ${PHONE_EG || "0300 1234567"}۔`,
+      PAYPAL_NOT_CONFIGURED: "چیک آؤٹ ابھی کھلا نہیں۔ براہِ کرم جلد دوبارہ کوشش کریں۔",
+      STRIPE_NOT_CONFIGURED: "کارڈ سے ادائیگی ابھی دستیاب نہیں۔ براہِ کرم جلد دوبارہ کوشش کریں۔",
+      IDEMPOTENCY_KEY_REUSED:
+        "براہِ کرم پہلی کوشش والا ای میل استعمال کریں، یا چیز دوبارہ کارٹ میں ڈالیں۔",
+      PAYMENT_NOT_COMPLETED: "ادائیگی مکمل نہیں ہوئی۔ آپ سے کوئی رقم نہیں لی گئی۔",
+    },
+  };
   const errText = (code) =>
-    ERRORS[code] || "Something went wrong. Please try again, or email agents@getservices.ai.";
+    (I18N_ON && ERR_I18N[LANG]?.[code]) ||
+    ERRORS[code] ||
+    tr("Something went wrong. Please try again, or email agents@getservices.ai.");
 
   const esc = (v) =>
     String(v ?? "").replace(
@@ -258,7 +708,7 @@
   };
   const money = (amount, currency) => {
     try {
-      return new Intl.NumberFormat(document.documentElement.lang || undefined, {
+      return new Intl.NumberFormat(LOCALE || document.documentElement.lang || undefined, {
         style: "currency",
         currency,
       }).format(amount);
@@ -329,22 +779,53 @@
         "<strong>Checkout opens soon.</strong> You can browse and add to your cart, but payments " +
         'are not switched on yet. Questions: <a href="mailto:agents@getservices.ai">agents@getservices.ai</a>.';
     }
+    // Arabic/Urdu: a short version (the English test-mode note links to PayPal and Stripe test help).
+    if (I18N_ON)
+      notice.innerHTML = notice.classList.contains("warn")
+        ? tr(
+            "<strong>Checkout opens soon.</strong> You can browse and add to your cart, but ordering isn't switched on yet. Questions: {mail}.",
+            { mail: '<a href="mailto:agents@getservices.ai">agents@getservices.ai</a>' },
+          )
+        : tr("<strong>Test mode:</strong> no real money is charged and no order ships.");
+  }
+
+  // Static parts of product.html (header, help panel, footer) in Arabic/Urdu.
+  if (I18N_ON) {
+    const secure = document.querySelector(".head-secure");
+    if (secure) secure.textContent = `🔒 ${tr("Secure checkout")}`;
+    // The store name, also inside the link chambelli.com's edge wraps around it.
+    const store = document.querySelector("header.top strong");
+    if (store) {
+      const walk = document.createTreeWalker(store, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode())
+        if (I18N[LANG][n.textContent.trim()]) n.textContent = tr(n.textContent.trim());
+    }
+    if (app && app.textContent.trim() === "Loading…") app.innerHTML = `<p>${tr("Loading…")}</p>`;
+    const help = document.querySelector('section[aria-labelledby="help-title"]');
+    if (help && HELP[LANG])
+      help.innerHTML = HELP[LANG].replace("{a}", ETA_MIN).replace("{b}", ETA_MAX);
+    document.querySelectorAll("footer.site-foot nav a").forEach((a) => {
+      const t = a.textContent.replace(/\s+/g, " ").trim();
+      if (I18N[LANG][t]) a.textContent = tr(t);
+    });
+    const foot = document.querySelector("footer.site-foot > div");
+    if (foot) foot.textContent = foot.textContent.replace(/^[^·]+/, (s) => `${tr(s.trim())} `);
   }
 
   // ---------------------------------------------------------------- checkout return page
   if (/\/checkout\/return\/?$/.test(location.pathname)) {
     const last = store.get(LAST);
     const back = last?.url
-      ? `<p><a href="${esc(last.url)}">Back to ${esc(last.title || "the product")}</a></p>`
+      ? `<p><a href="${esc(last.url)}">${esc(tr("Back to {t}", { t: last.title || tr("the product") }))}</a></p>`
       : "";
     if (params.get("cancelled")) {
-      app.innerHTML = `<div class="panel"><h2>Payment cancelled</h2><p>You have not been charged and your cart is saved. You can try checkout again whenever you are ready.</p>${back}</div>`;
+      app.innerHTML = `<div class="panel"><h2>${tr("Payment cancelled")}</h2><p>${tr("You have not been charged and your cart is saved. You can try checkout again whenever you are ready.")}</p>${back}</div>`;
       return;
     }
     // Card payments: Stripe sends the shopper back with the payment's client secret.
     const piSecret = params.get("payment_intent_client_secret");
     if (params.get("stripe") && piSecret) {
-      app.innerHTML = `<div class="panel"><h2>Confirming your payment…</h2><p>Please keep this page open.</p></div>`;
+      app.innerHTML = `<div class="panel"><h2>${tr("Confirming your payment…")}</h2><p>${tr("Please keep this page open.")}</p></div>`;
       call("/v1/payments/status")
         .then(({ body: modes }) => loadStripe(modes?.stripePublishableKey))
         .then((stripe) => stripe.retrievePaymentIntent(piSecret))
@@ -356,14 +837,14 @@
             store.del(BAG);
             app.innerHTML =
               st === "succeeded"
-                ? `<div class="panel"><h2>Thank you, your order is placed!</h2><p class="msg good">Order <strong>${ref}</strong> is confirmed. We will email you a tracking number once it ships.</p>${back}</div>`
-                : `<div class="panel"><h2>Payment processing</h2><p>Your bank is still confirming the payment. We will email you as soon as it clears. Order: <strong>${ref}</strong></p></div>`;
+                ? `<div class="panel"><h2>${tr("Thank you, your order is placed!")}</h2><p class="msg good">${tr("Order {ref} is confirmed. We will email you a tracking number once it ships.", { ref: `<strong>${ref}</strong>` })}</p>${back}</div>`
+                : `<div class="panel"><h2>${tr("Payment processing")}</h2><p>${tr("Your bank is still confirming the payment. We will email you as soon as it clears. Order: {ref}", { ref: `<strong>${ref}</strong>` })}</p></div>`;
           } else {
-            app.innerHTML = `<div class="panel"><h2>The payment did not go through</h2><p class="msg bad">You have not been charged. Your cart is saved, so you can try again with another card or PayPal.</p>${back}</div>`;
+            app.innerHTML = `<div class="panel"><h2>${tr("The payment did not go through")}</h2><p class="msg bad">${tr("You have not been charged. Your cart is saved, so you can try again with another card or PayPal.")}</p>${back}</div>`;
           }
         })
         .catch(() => {
-          app.innerHTML = `<div class="panel"><h2>We couldn't confirm the payment</h2><p>If you were charged, email <a href="mailto:agents@getservices.ai">agents@getservices.ai</a> and we will sort it out.</p>${back}</div>`;
+          app.innerHTML = `<div class="panel"><h2>${tr("We couldn't confirm the payment")}</h2><p>${tr("If you were charged, email {mail} and we will sort it out.", { mail: '<a href="mailto:agents@getservices.ai">agents@getservices.ai</a>' })}</p>${back}</div>`;
         });
       return;
     }
@@ -372,7 +853,7 @@
       app.innerHTML = `<div class="panel"><h2>No payment found</h2><p>We couldn't find a payment to confirm. If you were charged, email <a href="mailto:agents@getservices.ai">agents@getservices.ai</a> and we will sort it out.</p>${back}</div>`;
       return;
     }
-    app.innerHTML = `<div class="panel"><h2>Confirming your payment…</h2><p>Please keep this page open.</p></div>`;
+    app.innerHTML = `<div class="panel"><h2>${tr("Confirming your payment…")}</h2><p>${tr("Please keep this page open.")}</p></div>`;
     call(`/v1/payments/paypal/${encodeURIComponent(token)}/capture`, { method: "POST" })
       .then(({ status, body }) => {
         if (last?.siteId) store.del(cartKey(last.siteId));
@@ -381,10 +862,10 @@
         app.innerHTML =
           status === 202
             ? `<div class="panel"><h2>Payment processing</h2><p>PayPal is still confirming your payment. We will email you as soon as it clears. Order: <strong>${ref}</strong></p></div>`
-            : `<div class="panel"><h2>Thank you, your order is placed!</h2><p class="msg good">Order <strong>${ref}</strong> is confirmed. We will email you a tracking number once it ships.</p>${back}</div>`;
+            : `<div class="panel"><h2>${tr("Thank you, your order is placed!")}</h2><p class="msg good">${tr("Order {ref} is confirmed. We will email you a tracking number once it ships.", { ref: `<strong>${ref}</strong>` })}</p>${back}</div>`;
       })
       .catch((e) => {
-        app.innerHTML = `<div class="panel"><h2>We couldn't confirm the payment</h2><p class="msg bad">${esc(errText(e.code))}</p>${back}</div>`;
+        app.innerHTML = `<div class="panel"><h2>${tr("We couldn't confirm the payment")}</h2><p class="msg bad">${esc(errText(e.code))}</p>${back}</div>`;
       });
     return;
   }
@@ -397,6 +878,8 @@
   }
   const qs = new URLSearchParams({ market });
   if (siteParam) qs.set("site", siteParam);
+  // Arabic/Urdu name and description when the product has them (English otherwise).
+  if (I18N_ON) qs.set("lang", LANG);
 
   Promise.all([
     call(`/v1/products/${encodeURIComponent(slug)}?${qs}`),
@@ -404,7 +887,7 @@
   ])
     .then(([{ body: data }, { body: modes }]) => render(data, modes))
     .catch(() => {
-      app.innerHTML = `<div class="panel"><h2>Product not found</h2><p>This product is no longer available. Browse more finds on the site you came from.</p></div>`;
+      app.innerHTML = `<div class="panel"><h2>${tr("Product not found")}</h2><p>${tr("This product is no longer available. Browse more finds on the site you came from.")}</p></div>`;
     });
 
   // CJ's size chart as a table, inches first with cm underneath. Empty when CJ has none.
@@ -427,12 +910,21 @@
       )
       .join("");
     return `<details class="size-chart" open>
-        <summary>Size chart</summary>
+        <summary>${tr("Size chart")}</summary>
         <div class="size-chart-scroll"><table>
-          <thead><tr><th scope="col">${esc(chart.base || "Size")}</th>${head}</tr></thead>
+          <thead><tr><th scope="col">${esc(chart.base || tr("Size"))}</th>${head}</tr></thead>
           <tbody>${body}</tbody>
         </table></div>
-        <p class="hint">Garment measurements from the maker, in inches (cm below). Compare with a similar item you own; if you are between sizes, choose the larger one. Questions? Email <a href="mailto:agents@getservices.ai?subject=Size%20question">agents@getservices.ai</a>.</p>
+        <p class="hint">${
+          I18N_ON
+            ? tr(
+                "Garment measurements from the maker, in inches (cm below). If you are between sizes, choose the larger one. Questions? Email {mail}.",
+                {
+                  mail: '<a href="mailto:agents@getservices.ai?subject=Size%20question">agents@getservices.ai</a>',
+                },
+              )
+            : 'Garment measurements from the maker, in inches (cm below). Compare with a similar item you own; if you are between sizes, choose the larger one. Questions? Email <a href="mailto:agents@getservices.ai?subject=Size%20question">agents@getservices.ai</a>.'
+        }</p>
       </details>`;
   }
 
@@ -448,12 +940,21 @@
     const codOpen = GULF && !!modes?.gulf?.cashOnDelivery;
     const checkoutOpen = paypalOpen || cardOpen || codOpen;
     const { site, product, variants } = data;
+    // Arabic/Urdu names by English name: cart lines come from the cart in English (docs/ARABIC-URDU.md).
+    const LOCAL_NAMES = new Map();
+    if (product.titleEn && product.title !== product.titleEn)
+      LOCAL_NAMES.set(product.titleEn, product.title);
+    const nameOf = (t) => LOCAL_NAMES.get(t) || t;
+    // Right-to-left rows scroll the other way.
+    const DIRX = I18N_ON ? -1 : 1;
+    if (I18N_ON)
+      document.title = `${product.title} · ${tr(document.title.split(" · ").pop() || "")}`;
     const buyable = variants.filter((v) => v.inStock);
     let state = store.get(cartKey(site.id)) || {};
     if (!state.sessionId) state = { sessionId: uuid() };
     const save = () => store.set(cartKey(site.id), state);
 
-    const optionLabel = variants.length > 1 ? "Size / option" : "Option";
+    const optionLabel = tr(variants.length > 1 ? "Size / option" : "Option");
     // Colour and Size pickers when every option has the same kind of values ("Red / M").
     const dims = variants[0]?.options?.length || 0;
     const usePickers =
@@ -466,13 +967,15 @@
     const SIZE_RE =
       /^(xxs|xs|s|m|l|xl|xxl|xxxl|[2-6]xl|one size|free size|\d{1,2}(\.\d)?|\d{1,3}\s?(cm|mm|in|inch|ml|l|kg|g)|eu\s?\d+|us\s?\d+|uk\s?\d+)$/i;
     const dimLabel = (d) =>
-      dimValues[d].every((x) => SIZE_RE.test(x.trim()))
-        ? "Size"
-        : d === 0 && dims > 1
-          ? "Colour"
-          : dims === 1
-            ? "Style"
-            : "Option";
+      tr(
+        dimValues[d].every((x) => SIZE_RE.test(x.trim()))
+          ? "Size"
+          : d === 0 && dims > 1
+            ? "Colour"
+            : dims === 1
+              ? "Style"
+              : "Option",
+      );
     const pickers = usePickers
       ? dimValues
           .map(
@@ -498,7 +1001,7 @@
     const options = variants
       .map(
         (v) =>
-          `<option value="${esc(v.id)}"${v.inStock ? "" : " disabled"}>${esc(v.name)}${v.inStock ? "" : " (sold out)"}</option>`,
+          `<option value="${esc(v.id)}"${v.inStock ? "" : " disabled"}>${esc(v.name)}${v.inStock ? "" : tr(" (sold out)")}</option>`,
       )
       .join("");
 
@@ -508,7 +1011,7 @@
         <div>
           <h1>${esc(product.title)}</h1>
           <div id="price" class="price"></div>
-          <p class="hint">Price in ${esc(site.currency)}, delivery included.</p>
+          <p class="hint">${esc(tr("Price in {c}, delivery included.", { c: site.currency }))}</p>
           ${
             sizesPending
               ? `<p class="closed-note" id="sizes-pending"><strong>Sizes and colours are being added</strong> to this item, so it can't be ordered just yet. Please check back in a day, or email <a href="mailto:agents@getservices.ai?subject=Size%20question%3A%20${encodeURIComponent(product.title)}">agents@getservices.ai</a> to order a size.</p>`
@@ -516,29 +1019,31 @@
                 ? `${pickers}
                  <span${usePickers || singleShip ? " hidden" : ""}><label for="variant">${optionLabel}</label>
                  <select id="variant">${options}</select></span>
-                 <p class="hint" id="opt-hint">${singleShip ? `${esc(variants[0].name)} warehouse. One size / style.` : `Choose your ${usePickers ? dimValues.map((_, d) => dimLabel(d).toLowerCase()).join(" and ") : "size or option"}. Sold-out options can't be picked.`}</p>`
+                 <p class="hint" id="opt-hint">${singleShip ? esc(tr("{w} warehouse. One size / style.", { w: variants[0].name })) : esc(tr("Choose your {what}. Sold-out options can't be picked.", { what: usePickers ? dimValues.map((_, d) => dimLabel(d).toLowerCase()).join(tr(" and ")) : tr("size or option") }))}</p>`
                 : ""
           }
           ${sizeChartHtml(product.sizeChart)}
-          <label for="qty">Quantity</label>
+          <label for="qty">${tr("Quantity")}</label>
           <input id="qty" class="qty" type="number" min="1" max="20" value="1" inputmode="numeric">
-          <p class="hint">Up to 20 per item.</p>
+          <p class="hint">${tr("Up to 20 per item.")}</p>
           <div class="row">
             ${
               buyable.length && checkoutOpen && !sizesPending
-                ? `<button id="buy" type="button" class="buy">Buy now</button>`
+                ? `<button id="buy" type="button" class="buy">${tr("Buy now")}</button>`
                 : ""
             }
-            <button id="add" type="button"${buyable.length && checkoutOpen ? ' class="secondary"' : ""}${buyable.length && !sizesPending ? "" : " disabled"}${sizesPending ? " hidden" : ""}>${buyable.length ? "Add to cart" : "Sold out"}</button>
-            <button id="go" type="button" class="secondary" hidden>Checkout</button>
+            <button id="add" type="button"${buyable.length && checkoutOpen ? ' class="secondary"' : ""}${buyable.length && !sizesPending ? "" : " disabled"}${sizesPending ? " hidden" : ""}>${tr(buyable.length ? "Add to cart" : "Sold out")}</button>
+            <button id="go" type="button" class="secondary" hidden>${tr("Checkout")}</button>
           </div>
           <p id="add-msg" class="msg" aria-live="polite"></p>
           ${
             checkoutOpen
               ? GULF
-                ? `<ul class="perks"><li>Delivery in ${ETA_MIN} to ${ETA_MAX} days, included in the price ${ur("ڈیلیوری قیمت میں شامل ہے")}</li><li>${codOpen ? "Pay cash on delivery" : "Pay by card"}${codOpen && cardOpen ? " or by card" : ""}, no account needed ${codOpen ? ur("ڈیلیوری پر نقد ادائیگی") : ""}</li><li>We call you to confirm before it ships ${ur("ہم آرڈر کی تصدیق کے لیے آپ کو کال کریں گے")}</li></ul>`
+                ? `<ul class="perks"><li>${tr("Delivery in {a} to {b} days, included in the price", { a: ETA_MIN, b: ETA_MAX })} ${ur("ڈیلیوری قیمت میں شامل ہے")}</li><li>${tr(codOpen ? (cardOpen ? "Pay cash on delivery or by card, no account needed" : "Pay cash on delivery, no account needed") : "Pay by card, no account needed")} ${codOpen ? ur("ڈیلیوری پر نقد ادائیگی") : ""}</li><li>${tr("We call you to confirm before it ships")} ${ur("ہم آرڈر کی تصدیق کے لیے آپ کو کال کریں گے")}</li></ul>`
                 : `<ul class="perks"><li>Delivery included, no fees added at checkout</li><li>${PAYPAL_OK ? "Pay with PayPal or any debit/credit card" : "Pay with any debit/credit card"}, no account needed</li><li>Tracking number by email once it ships</li></ul>`
-              : `<p class="closed-note"><strong>Online payment isn't open yet</strong>, so you can't be charged. To order this item now, email <a href="mailto:agents@getservices.ai?subject=Order%3A%20${encodeURIComponent(product.title)}">agents@getservices.ai</a> and we will reply with a payment link.</p>`
+              : I18N_ON
+                ? `<p class="closed-note">${tr("<strong>Online ordering isn't open yet</strong>, so you can't be charged. To order this item now, email {mail} and we will help you.", { mail: `<a href="mailto:agents@getservices.ai?subject=Order%3A%20${encodeURIComponent(product.title)}">agents@getservices.ai</a>` })}</p>`
+                : `<p class="closed-note"><strong>Online payment isn't open yet</strong>, so you can't be charged. To order this item now, email <a href="mailto:agents@getservices.ai?subject=Order%3A%20${encodeURIComponent(product.title)}">agents@getservices.ai</a> and we will reply with a payment link.</p>`
           }
           ${compareHtml(product.title)}
           ${product.description ? `<div class="desc">${esc(product.description)}</div>` : ""}
@@ -546,98 +1051,98 @@
       </article>
 
       <section id="checkout" class="checkout" hidden aria-labelledby="co-title">
-        <h2 id="co-title">Checkout</h2>
-        <p class="hint">Three quick steps. Fields marked * are required. Your order summary stays on screen, so you can change it before you pay.</p>
-        <ol class="steps" aria-label="Checkout steps">
-          <li id="st-1" class="on" aria-current="step">Delivery</li>
-          <li id="st-2">Payment</li>
-          <li id="st-3">Place order</li>
+        <h2 id="co-title">${tr("Checkout")}</h2>
+        <p class="hint">${tr("Three quick steps. Fields marked * are required. Your order summary stays on screen, so you can change it before you pay.")}</p>
+        <ol class="steps" aria-label="${tr("Checkout steps")}">
+          <li id="st-1" class="on" aria-current="step">${tr("Delivery")}</li>
+          <li id="st-2">${tr("Payment")}</li>
+          <li id="st-3">${tr("Place order")}</li>
         </ol>
         <div class="co-grid">
           <div class="co-main">
             <div id="err-summary" class="err-summary" role="alert" tabindex="-1" hidden></div>
             <form id="co-form" novalidate>
               <section id="step-delivery" class="step-card current" aria-labelledby="h-delivery">
-                <h3 id="h-delivery">1. Delivery <button type="button" class="edit" id="edit-delivery" hidden>Edit</button></h3>
+                <h3 id="h-delivery">${tr("1. Delivery")} <button type="button" class="edit" id="edit-delivery" hidden>${tr("Edit")}</button></h3>
                 <p id="recap-delivery" class="recap" hidden></p>
                 <div id="fields-delivery">
                   <p class="eta" id="eta"></p>
                   <div class="grid2">
-                    <div><label for="email">Email *</label><input id="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="email-hint">
-                      <p class="hint" id="email-hint">For your receipt and tracking number.</p></div>
-                    <div><label for="name">Full name *</label><input id="name" autocomplete="name" required maxlength="200"></div>
-                    <div><label for="line1">Address line 1 *</label><input id="line1" autocomplete="address-line1" required maxlength="200"></div>
-                    <div><label for="line2">Address line 2</label><input id="line2" autocomplete="address-line2" maxlength="200" aria-describedby="line2-hint">
-                      <p class="hint" id="line2-hint">Apartment, suite or unit (optional).</p></div>
-                    <div><label for="city">City *</label><input id="city" autocomplete="address-level2" required maxlength="100"></div>
+                    <div><label for="email">${tr("Email")} *</label><input id="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="email-hint">
+                      <p class="hint" id="email-hint">${tr("For your receipt and tracking number.")}</p></div>
+                    <div><label for="name">${tr("Full name")} *</label><input id="name" autocomplete="name" required maxlength="200"></div>
+                    <div><label for="line1">${tr("Address line 1")} *</label><input id="line1" autocomplete="address-line1" required maxlength="200"></div>
+                    <div><label for="line2">${tr("Address line 2")}</label><input id="line2" autocomplete="address-line2" maxlength="200" aria-describedby="line2-hint">
+                      <p class="hint" id="line2-hint">${tr("Apartment, suite or unit (optional).")}</p></div>
+                    <div><label for="city">${tr("City")} *</label><input id="city" autocomplete="address-level2" required maxlength="100"></div>
                     <div><label for="region">${esc(M.region)}${M.regionReq ? " *" : ""}</label><input id="region" autocomplete="address-level1" maxlength="100"${M.regionReq ? " required" : ""}></div>
                     <div${M.noPostal ? " hidden" : ""}><label for="postal">${esc(M.postal)}${M.postalOptional ? "" : " *"}</label><input id="postal" autocomplete="postal-code"${M.postalOptional ? "" : " required"} maxlength="20" placeholder="${esc(M.postalEg)}"></div>
                     ${
                       GULF
-                        ? `<div><label for="phone">Mobile number *</label><input id="phone" type="tel" autocomplete="tel" required maxlength="40" inputmode="tel" aria-describedby="phone-hint">
-                      <p class="hint" id="phone-hint">Our courier calls this number to confirm your order and the delivery time. For example ${esc(PHONE_EG)}. ${ur("موبائل نمبر ضروری ہے")}</p></div>`
+                        ? `<div><label for="phone">${tr("Mobile number")} *</label><input id="phone" type="tel" autocomplete="tel" required maxlength="40" inputmode="tel" aria-describedby="phone-hint">
+                      <p class="hint" id="phone-hint">${esc(tr("Our courier calls this number to confirm your order and the delivery time. For example {eg}.", { eg: PHONE_EG }))} ${ur("موبائل نمبر ضروری ہے")}</p></div>`
                         : `<div><label for="phone">Phone</label><input id="phone" type="tel" autocomplete="tel" maxlength="40" aria-describedby="phone-hint">
                       <p class="hint" id="phone-hint">Optional, only used by the courier if there's a delivery problem.</p></div>`
                     }
                   </div>
-                  <p class="hint">We deliver within ${esc(MARKET_NAME)} only.</p>
-                  <div class="co-actions"><button id="to-pay" type="button">Continue to payment</button></div>
+                  <p class="hint">${esc(tr("We deliver within {m} only.", { m: tr(MARKET_NAME) }))}</p>
+                  <div class="co-actions"><button id="to-pay" type="button">${tr("Continue to payment")}</button></div>
                 </div>
               </section>
 
               <section id="step-pay" class="step-card" aria-labelledby="h-pay">
-                <h3 id="h-pay">2. Payment <button type="button" class="edit" id="edit-pay" hidden>Edit</button></h3>
+                <h3 id="h-pay">${tr("2. Payment")} <button type="button" class="edit" id="edit-pay" hidden>${tr("Edit")}</button></h3>
                 <p id="recap-pay" class="recap" hidden></p>
                 <div id="fields-pay" hidden>
                   <fieldset class="pay-choice">
-                    <legend class="hint">Choose how to pay.</legend>
+                    <legend class="hint">${tr("Choose how to pay.")}</legend>
                     ${
                       GULF
                         ? `<label class="pay-tile${codOpen ? "" : " off"}"><input type="radio" name="pay" value="COD"${codOpen ? " checked" : " disabled"}>
-                      <span>Cash on delivery ${ur("ڈیلیوری پر نقد ادائیگی")}<small>Nothing to pay now. Pay the courier when your order arrives; we call you first to confirm.</small></span></label>`
+                      <span>${tr("Cash on delivery")} ${ur("ڈیلیوری پر نقد ادائیگی")}<small>${tr("Nothing to pay now. Pay the courier when your order arrives; we call you first to confirm.")}</small></span></label>`
                         : ""
                     }
                     <label class="pay-tile${cardOpen ? "" : " off"}"><input type="radio" name="pay" value="STRIPE"${cardOpen && !codOpen ? " checked" : cardOpen ? "" : " disabled"}>
-                      <span>${modes?.stripe === "sandbox" ? "Card (test mode)" : "Card"}<small>${cardOpen ? "Visa, Mastercard, Amex. Apple Pay and Google Pay show up when your device offers them." : "Card payments aren't available right now."}</small></span></label>
+                      <span>${tr(modes?.stripe === "sandbox" ? "Card (test mode)" : "Card")}<small>${tr(cardOpen ? "Visa, Mastercard, Amex. Apple Pay and Google Pay show up when your device offers them." : "Card payments aren't available right now.")}</small></span></label>
                     <label class="pay-tile${paypalOpen ? "" : " off"}"><input type="radio" name="pay" value="PAYPAL"${!cardOpen && paypalOpen ? " checked" : ""}${paypalOpen ? "" : " disabled"}>
-                      <span>${modes?.paypal === "sandbox" ? "PayPal (test mode)" : "PayPal"}<small>Pay with your PayPal account, or as a guest with a card on PayPal's page.</small></span></label>
+                      <span>${tr(modes?.paypal === "sandbox" ? "PayPal (test mode)" : "PayPal")}<small>${tr("Pay with your PayPal account, or as a guest with a card on PayPal's page.")}</small></span></label>
                   </fieldset>
-                  <div class="co-actions"><button id="pay" type="submit"${cardOpen || paypalOpen || codOpen ? "" : " disabled"}>Continue</button></div>
+                  <div class="co-actions"><button id="pay" type="submit"${cardOpen || paypalOpen || codOpen ? "" : " disabled"}>${tr("Continue")}</button></div>
                   <ul class="trust">
                     ${
                       codOpen && !cardOpen
-                        ? "<li>Nothing is charged online: you pay in cash when the order arrives.</li>"
-                        : `<li>Secure checkout: card details go straight to ${cardOpen ? (paypalOpen ? "Stripe or PayPal" : "Stripe") : "PayPal"}, never to us.</li>`
+                        ? `<li>${tr("Nothing is charged online: you pay in cash when the order arrives.")}</li>`
+                        : `<li>${tr("Secure checkout: card details go straight to {p}, never to us.", { p: cardOpen ? (paypalOpen ? "Stripe or PayPal" : "Stripe") : "PayPal" })}</li>`
                     }
-                    <li>Delivery is included in the price.</li>
-                    <li>Questions or returns? See <a href="#help-title">Help &amp; questions</a> below.</li>
+                    <li>${tr("Delivery is included in the price.")}</li>
+                    <li>${tr('Questions or returns? See <a href="#help-title">Help &amp; questions</a> below.')}</li>
                   </ul>
                 </div>
               </section>
             </form>
 
             <section id="step-place" class="step-card" aria-labelledby="h-place">
-              <h3 id="h-place">3. Place order</h3>
+              <h3 id="h-place">${tr("3. Place order")}</h3>
               <div id="card-box" hidden>
-                <p class="hint">Enter your card below. Your bank may ask you to confirm the payment. <a href="https://support.stripe.com/" target="_blank" rel="noopener">Stripe Support</a></p>
+                <p class="hint">${tr("Enter your card below. Your bank may ask you to confirm the payment.")} <a href="https://support.stripe.com/" target="_blank" rel="noopener">Stripe Support</a></p>
                 <div id="card-element"></div>
-                <div class="co-actions"><button id="card-pay" type="button">Place order</button></div>
+                <div class="co-actions"><button id="card-pay" type="button">${tr("Place order")}</button></div>
                 <p id="card-msg" class="msg" aria-live="polite"></p>
               </div>
             </section>
             <p id="co-msg" class="msg" aria-live="polite"></p>
           </div>
 
-          <aside class="co-side" aria-label="Order summary">
+          <aside class="co-side" aria-label="${tr("Order summary")}">
             <details id="summary" class="summary">
-              <summary><span>Order summary <span id="sum-count"></span></span><span><strong id="sum-total"></strong> <span class="chev" aria-hidden="true">&#9662;</span></span></summary>
+              <summary><span>${tr("Order summary")} <span id="sum-count"></span></span><span><strong id="sum-total"></strong> <span class="chev" aria-hidden="true">&#9662;</span></span></summary>
               <div class="summary-body">
                 <div id="sum-lines"></div>
                 <p id="sum-msg" class="msg" aria-live="polite"></p>
                 <dl class="totals" id="sum-totals"></dl>
                 <div id="addons" class="addons" hidden>
-                  <h3>Add before you pay</h3>
-                  <p class="hint">Last-minute extras from this shop. One tap adds it to this same order.</p>
+                  <h3>${tr("Add before you pay")}</h3>
+                  <p class="hint">${tr("Last-minute extras from this shop. One tap adds it to this same order.")}</p>
                   <div id="addon-row" class="addon-row"></div>
                   <p id="addon-msg" class="msg" aria-live="polite"></p>
                 </div>
@@ -648,12 +1153,12 @@
       </section>
 
       <section id="related" class="panel" hidden aria-labelledby="rel-title">
-        <h2 id="rel-title">You may also like</h2>
-        <p class="hint">Similar products from the same department. Tap one to see it, or use the arrows to browse.</p>
+        <h2 id="rel-title">${tr("You may also like")}</h2>
+        <p class="hint">${tr("Similar products from the same department. Tap one to see it, or use the arrows to browse.")}</p>
         <div class="rel-wrap">
-          <button type="button" class="rel-arrow prev" aria-label="Previous products">&#8249;</button>
+          <button type="button" class="rel-arrow prev" aria-label="${tr("Previous products")}">${I18N_ON ? "&#8250;" : "&#8249;"}</button>
           <div id="rel-row" class="rel-row"></div>
-          <button type="button" class="rel-arrow next" aria-label="More products">&#8250;</button>
+          <button type="button" class="rel-arrow next" aria-label="${tr("More products")}">${I18N_ON ? "&#8249;" : "&#8250;"}</button>
         </div>
       </section>`;
 
@@ -663,12 +1168,12 @@
     if (sel && buyable[0]) sel.value = buyable[0].id;
     const showPrice = () => {
       const v = current();
-      if (!v) return ($("price").textContent = "Currently unavailable");
+      if (!v) return ($("price").textContent = tr("Currently unavailable"));
       const sale = v.compareAtPrice && v.compareAtPrice > v.price;
       $("price").innerHTML =
         esc(money(v.price, v.currency)) +
         (sale
-          ? `<span class="was">${esc(money(v.compareAtPrice, v.currency))}</span><span class="sale">Sale</span>`
+          ? `<span class="was">${esc(money(v.compareAtPrice, v.currency))}</span><span class="sale">${tr("Sale")}</span>`
           : "");
     };
     sel?.addEventListener("change", showPrice);
@@ -686,7 +1191,8 @@
         pick.forEach((p, d) => {
           [...p.options].forEach((o) => {
             const v = match(vals.map((x, i) => (i === d ? o.value : x)));
-            o.textContent = o.value + (!v ? " (not available)" : v.inStock ? "" : " (sold out)");
+            o.textContent =
+              o.value + (!v ? tr(" (not available)") : v.inStock ? "" : tr(" (sold out)"));
           });
         });
         const v = match(vals);
@@ -694,11 +1200,13 @@
         sel.value = v ? v.id : "";
         if (v) showPrice();
         if (photo) photo.src = v?.imageUrl ? safeImg(v.imageUrl) : firstPhoto;
-        $("opt-hint").textContent = ok
-          ? "In stock and ready to ship."
-          : v
-            ? "That choice is sold out. Try another size or colour."
-            : "That combination isn't made. Try another size or colour.";
+        $("opt-hint").textContent = tr(
+          ok
+            ? "In stock and ready to ship."
+            : v
+              ? "That choice is sold out. Try another size or colour."
+              : "That combination isn't made. Try another size or colour.",
+        );
         if ($("buy")) $("buy").disabled = !ok;
         $("add").disabled = !ok;
       };
@@ -714,9 +1222,11 @@
     const showCart = (summary) => {
       lastSummary = summary;
       const n = summary?.cart?.items?.reduce((s, i) => s + i.quantity, 0) || 0;
-      cartCount.textContent = n
-        ? `Cart: ${n} item${n > 1 ? "s" : ""} · ${money(summary.subtotal, site.currency)}`
-        : "";
+      cartCount.textContent = !n
+        ? ""
+        : I18N_ON
+          ? tr("Cart: {n} items · {total}", { n, total: money(summary.subtotal, site.currency) })
+          : `Cart: ${n} item${n > 1 ? "s" : ""} · ${money(summary.subtotal, site.currency)}`;
       $("go").hidden = !n;
       if (!n) $("checkout").hidden = true;
       renderSummary(summary);
@@ -730,36 +1240,40 @@
       const lines = summary?.lines || [];
       const n = lines.reduce((s, l) => s + l.quantity, 0);
       const total = order ? order.total : summary?.subtotal || 0;
-      $("sum-count").textContent = n ? `(${n} item${n > 1 ? "s" : ""})` : "";
+      $("sum-count").textContent = !n
+        ? ""
+        : I18N_ON
+          ? tr("({n} items)", { n })
+          : `(${n} item${n > 1 ? "s" : ""})`;
       $("sum-total").textContent = money(total, site.currency);
       $("sum-lines").innerHTML = lines
         .map(
           (l) => `<div class="line" data-v="${esc(l.variantId)}">
             ${l.imageUrl ? `<img src="${esc(safeImg(l.imageUrl))}" alt="" loading="lazy">` : "<span></span>"}
-            <div><div class="t">${esc(l.title)}</div>
+            <div><div class="t">${esc(nameOf(l.title))}</div>
               ${l.option ? `<div class="o">${esc(l.option)}</div>` : ""}
               ${
                 locked
-                  ? `<div class="o">Qty ${l.quantity}</div>`
-                  : `<span class="stepper"><button type="button" data-q="-1" aria-label="One fewer ${esc(l.title)}">&minus;</button><span aria-live="polite">${l.quantity}</span><button type="button" data-q="1" aria-label="One more ${esc(l.title)}"${l.quantity >= (l.maxQuantity || 20) ? " disabled" : ""}>+</button></span><button type="button" class="rm" data-rm="1">Remove</button>`
+                  ? `<div class="o">${tr("Qty {n}", { n: l.quantity })}</div>`
+                  : `<span class="stepper"><button type="button" data-q="-1" aria-label="${esc(tr("One fewer {t}", { t: nameOf(l.title) }))}">&minus;</button><span aria-live="polite">${l.quantity}</span><button type="button" data-q="1" aria-label="${esc(tr("One more {t}", { t: nameOf(l.title) }))}"${l.quantity >= (l.maxQuantity || 20) ? " disabled" : ""}>+</button></span><button type="button" class="rm" data-rm="1">${tr("Remove")}</button>`
               }</div>
             <div class="lt">${esc(money(l.lineTotal, site.currency))}</div></div>`,
         )
         .join("");
       const rows = [
-        ["Subtotal", money(summary?.subtotal || 0, site.currency)],
-        ["Delivery", '<span class="free">Included</span>'],
+        [tr("Subtotal"), money(summary?.subtotal || 0, site.currency)],
+        [tr("Delivery"), `<span class="free">${tr("Included")}</span>`],
       ];
       if (TAX_ROW)
         rows.push([
-          TAX_ROW[0],
+          tr(TAX_ROW[0]),
           order && market === "CA"
             ? money(order.total - (summary?.subtotal || 0), site.currency)
-            : TAX_ROW[1],
+            : tr(TAX_ROW[1]),
         ]);
       $("sum-totals").innerHTML =
         rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("") +
-        `<dt class="grand">${order || market !== "CA" ? "Total" : "Estimated total"}</dt><dd class="grand">${esc(money(total, site.currency))}</dd>`;
+        `<dt class="grand">${order || market !== "CA" ? tr("Total") : "Estimated total"}</dt><dd class="grand">${esc(money(total, site.currency))}</dd>`;
       payLabel();
     }
 
@@ -774,13 +1288,15 @@
       const msg = $("sum-msg");
       row.querySelectorAll("button").forEach((b) => (b.disabled = true));
       msg.className = "msg";
-      msg.textContent = "Updating…";
+      msg.textContent = tr("Updating…");
       try {
         const { body } = await call(
           `/v1/cart/${encodeURIComponent(state.cartId)}/items/${encodeURIComponent(line.variantId)}`,
           { method: "POST", body: JSON.stringify({ quantity }) },
         );
-        msg.textContent = quantity ? "" : `Removed "${line.title.slice(0, 60)}".`;
+        msg.textContent = quantity
+          ? ""
+          : tr('Removed "{t}".', { t: nameOf(line.title).slice(0, 60) });
         showCart(body);
       } catch (e) {
         msg.className = "msg bad";
@@ -845,13 +1361,15 @@
     const cardImg = (p) =>
       p.imageUrl ? `<img src="${esc(safeImg(p.imageUrl))}" alt="" loading="lazy">` : "";
     call(
-      `/v1/products/${encodeURIComponent(product.slug)}/related?market=${encodeURIComponent(market)}`,
+      `/v1/products/${encodeURIComponent(product.slug)}/related?market=${encodeURIComponent(market)}${I18N_ON ? `&lang=${LANG}` : ""}`,
     )
       .then(({ body }) => {
         const others = (body?.products || []).filter(
           (p) => p.slug !== product.slug && p.currency === site.currency,
         );
         if (!others.length) return;
+        for (const p of others)
+          if (p.titleEn && p.title !== p.titleEn) LOCAL_NAMES.set(p.titleEn, p.title);
 
         // Few related products: hide the scroll arrows rather than show an almost-empty row.
         document.querySelectorAll(".rel-arrow").forEach((a) => (a.hidden = others.length < 4));
@@ -868,10 +1386,14 @@
         const step = () => Math.max(180, row.clientWidth * 0.8);
         document
           .querySelector(".rel-arrow.prev")
-          .addEventListener("click", () => row.scrollBy({ left: -step(), behavior: "smooth" }));
+          .addEventListener("click", () =>
+            row.scrollBy({ left: -step() * DIRX, behavior: "smooth" }),
+          );
         document
           .querySelector(".rel-arrow.next")
-          .addEventListener("click", () => row.scrollBy({ left: step(), behavior: "smooth" }));
+          .addEventListener("click", () =>
+            row.scrollBy({ left: step() * DIRX, behavior: "smooth" }),
+          );
 
         // Add-ons: the 4 lowest-priced other products, easy to add without leaving checkout.
         const addons = [...others].sort((a, b) => a.price - b.price).slice(0, 4);
@@ -880,7 +1402,7 @@
             (p, i) => `<div class="addon-card">${cardImg(p)}
               <span class="t">${esc(p.title)}</span>
               <span class="p">${esc(money(p.price, p.currency))}</span>
-              <button type="button" class="secondary" data-i="${i}">Add</button></div>`,
+              <button type="button" class="secondary" data-i="${i}">${tr("Add")}</button></div>`,
           )
           .join("");
         $("addons").hidden = false;
@@ -891,12 +1413,12 @@
           const msg = $("addon-msg");
           btn.disabled = true;
           msg.className = "msg";
-          msg.textContent = "Adding…";
+          msg.textContent = tr("Adding…");
           try {
             showCart(await addToCart(false, { variantId: p.variantId, quantity: 1 }));
-            btn.textContent = "Added ✓";
+            btn.textContent = tr("Added ✓");
             msg.className = "msg good";
-            msg.textContent = `Added "${p.title.slice(0, 60)}" to your order.`;
+            msg.textContent = tr('Added "{t}" to your order.', { t: p.title.slice(0, 60) });
           } catch (e) {
             btn.disabled = false;
             msg.className = "msg bad";
@@ -913,11 +1435,11 @@
       const msg = $("add-msg");
       btn.disabled = true;
       msg.className = "msg";
-      msg.textContent = "Adding…";
+      msg.textContent = tr("Adding…");
       try {
         showCart(await addToCart(false));
         msg.className = "msg good";
-        msg.textContent = "Added to cart. Press Checkout when you're ready.";
+        msg.textContent = tr("Added to cart. Press Checkout when you're ready.");
       } catch (e) {
         msg.className = "msg bad";
         msg.textContent = errText(e.code);
@@ -928,7 +1450,7 @@
     // ------------------------------------------------------------------ checkout steps
     // Step 1 Delivery -> step 2 Payment -> step 3 Place order. Steps 1 and 2 fold into one-line
     // recaps with Edit links until the order is created; after that they are locked.
-    $("eta").textContent = `Delivery included. Usually arrives ${etaText()}.`;
+    $("eta").textContent = tr("Delivery included. Usually arrives {when}.", { when: etaText() });
     const wide = window.matchMedia ? window.matchMedia("(min-width: 901px)") : { matches: true };
     $("summary").open = wide.matches;
 
@@ -972,7 +1494,7 @@
       const msg = $("add-msg");
       btn.disabled = true;
       msg.className = "msg";
-      msg.textContent = "One moment…";
+      msg.textContent = tr("One moment…");
       try {
         showCart(await addToCart(false));
         msg.textContent = "";
@@ -992,14 +1514,14 @@
 
     /** Checks the delivery fields; shows each problem under its field and in a list at the top. */
     const FIELD_NAMES = {
-      email: "Email",
-      name: "Full name",
-      line1: "Address line 1",
-      city: "City",
-      region: M.region.replace(" (optional)", ""),
+      email: tr("Email"),
+      name: tr("Full name"),
+      line1: tr("Address line 1"),
+      city: tr("City"),
+      region: bare(M.region),
       postal: M.postal,
       // Gulf (docs/SA-AE.md): the courier calls this number to confirm, so it is required.
-      ...(GULF ? { phone: "Mobile number" } : {}),
+      ...(GULF ? { phone: tr("Mobile number") } : {}),
     };
     /** Saudi / UAE mobile: 05x xxx xxxx, 5x xxx xxxx, +9665…/+9715… or 009665…/009715….
      *  Pakistan mobile: 03xx xxxxxxx, 3xx xxxxxxx, +923… or 00923…. */
@@ -1014,18 +1536,21 @@
         const el = $(id);
         const v = el.value.trim();
         let err = "";
-        if (el.required && !v) err = `Enter your ${FIELD_NAMES[id].toLowerCase()}.`;
+        if (el.required && !v) err = tr("Enter your {f}.", { f: FIELD_NAMES[id].toLowerCase() });
         else if (id === "email" && v && !el.checkValidity())
-          err = "Enter an email like name@example.com.";
+          err = tr("Enter an email like name@example.com.");
         else if (id === "postal" && v && POSTAL_RE && !POSTAL_RE.test(v))
-          err = `Check your ${M.postal.replace(" (optional)", "").toLowerCase()}, for example ${M.postalEg}.`;
+          err = tr("Check your {f}, for example {eg}.", {
+            f: bare(M.postal).toLowerCase(),
+            eg: M.postalEg,
+          });
         else if (
           id === "phone" &&
           v &&
           GULF_MOBILE_RE &&
           !GULF_MOBILE_RE.test(v.replace(/[\s\-().]/g, ""))
         )
-          err = `Enter a mobile number like ${PHONE_EG}.`;
+          err = tr("Enter a mobile number like {eg}.", { eg: PHONE_EG });
         fieldError(el, err);
         if (err) problems.push({ id, err });
       }
@@ -1035,7 +1560,7 @@
         return true;
       }
       box.innerHTML =
-        `<strong>Please fix ${problems.length === 1 ? "this" : `these ${problems.length} things`} to continue:</strong><ul>` +
+        `<strong>${problems.length === 1 ? tr("Please fix this to continue:") : tr("Please fix these {n} things to continue:", { n: problems.length })}</strong><ul>` +
         problems.map((p) => `<li><a href="#${p.id}">${esc(p.err)}</a></li>`).join("") +
         "</ul>";
       box.hidden = false;
@@ -1094,9 +1619,9 @@
       const est = market === "CA" ? " + tax" : "";
       $("pay").textContent =
         provider() === "COD"
-          ? `Place order · pay ${total} on delivery`
+          ? tr("Place order · pay {total} on delivery", { total })
           : provider() === "STRIPE"
-            ? `Continue to card payment · ${total}${est}`
+            ? tr("Continue to card payment · {total}", { total: total + est })
             : `Continue to PayPal · ${total}${est}`;
     }
     document
@@ -1118,7 +1643,7 @@
       }
       if (!state.cartId || !lastSummary?.lines?.length) {
         msg.className = "msg bad";
-        msg.textContent = "Your cart is empty. Add the item first.";
+        msg.textContent = tr("Your cart is empty. Add the item first.");
         return;
       }
       const val = (id) => $(id).value.trim() || undefined;
@@ -1131,9 +1656,9 @@
       msg.className = "msg";
       msg.textContent =
         chosen === "COD"
-          ? "Placing your order…"
+          ? tr("Placing your order…")
           : chosen === "STRIPE"
-            ? "Preparing the card form…"
+            ? tr("Preparing the card form…")
             : "Taking you to PayPal…";
       try {
         const { body } = await call("/v1/checkout", {
@@ -1167,11 +1692,11 @@
         if (body.cashOnDelivery) {
           store.del(cartKey(site.id));
           store.del(BAG);
-          app.innerHTML = `<div class="panel"><h2>Thank you, your order is placed! ${ur("شکریہ، آپ کا آرڈر موصول ہو گیا")}</h2>
-            <p class="msg good">Order <strong>${esc(body.orderNumber)}</strong> is confirmed. Please have <strong>${esc(money(body.total, body.currency))}</strong> ready to pay when it arrives.</p>
-            <p>Our courier will call <strong>${esc(val("phone") || "")}</strong> to confirm the order and the delivery time, usually within a day. Delivery takes ${ETA_MIN} to ${ETA_MAX} days. Your receipt is on its way to ${esc(val("email") || "your email")}.</p>
-            <p>Questions? Email <a href="mailto:agents@getservices.ai?subject=Order%20${encodeURIComponent(body.orderNumber || "")}">agents@getservices.ai</a>.</p>
-            <p><a href="${esc(location.pathname + location.search)}">Back to ${esc(product.title)}</a></p></div>`;
+          app.innerHTML = `<div class="panel"><h2>${tr("Thank you, your order is placed!")} ${ur("شکریہ، آپ کا آرڈر موصول ہو گیا")}</h2>
+            <p class="msg good">${tr("Order {ref} is confirmed. Please have {amt} ready to pay when it arrives.", { ref: `<strong>${esc(body.orderNumber)}</strong>`, amt: `<strong>${esc(money(body.total, body.currency))}</strong>` })}</p>
+            <p>${tr("Our courier will call {phone} to confirm the order and the delivery time, usually within a day. Delivery takes {a} to {b} days. Your receipt is on its way to {email}.", { phone: `<strong dir="ltr">${esc(val("phone") || "")}</strong>`, a: ETA_MIN, b: ETA_MAX, email: esc(val("email") || tr("your email")) })}</p>
+            <p>${tr("Questions? Email {mail}.", { mail: `<a href="mailto:agents@getservices.ai?subject=Order%20${encodeURIComponent(body.orderNumber || "")}">agents@getservices.ai</a>` })}</p>
+            <p><a href="${esc(location.pathname + location.search)}">${esc(tr("Back to {t}", { t: product.title }))}</a></p></div>`;
           window.scrollTo({ top: 0, behavior: "smooth" });
           return;
         }
@@ -1182,7 +1707,7 @@
         if (chosen === "STRIPE") {
           if (!body.clientSecret)
             throw Object.assign(new Error("NO_CLIENT_SECRET"), { code: "STRIPE_NOT_CONFIGURED" });
-          $("recap-pay").textContent = `Card · order ${body.orderNumber}`;
+          $("recap-pay").textContent = tr("Card · order {ref}", { ref: body.orderNumber });
           setStep(3);
           await showCardForm(body, val("email"));
           msg.textContent = "";
@@ -1223,13 +1748,15 @@
       const card = elements.create("payment", { layout: "tabs" });
       $("card-box").hidden = false;
       card.mount("#card-element");
-      $("card-pay").textContent = `Place order · ${money(order.total, order.currency)}`;
+      $("card-pay").textContent = tr("Place order · {amt}", {
+        amt: money(order.total, order.currency),
+      });
       $("step-place").scrollIntoView({ behavior: "smooth", block: "start" });
       $("card-pay").onclick = async () => {
         const cmsg = $("card-msg");
         $("card-pay").disabled = true;
         cmsg.className = "msg";
-        cmsg.textContent = "Processing your payment…";
+        cmsg.textContent = tr("Processing your payment…");
         const { error } = await stripe.confirmPayment({
           elements,
           confirmParams: {
@@ -1239,7 +1766,8 @@
         });
         // confirmPayment only returns here when the payment could not go through.
         cmsg.className = "msg bad";
-        cmsg.textContent = error?.message || "The payment did not go through. Please try again.";
+        cmsg.textContent =
+          error?.message || tr("The payment did not go through. Please try again.");
         $("card-pay").disabled = false;
       };
     }

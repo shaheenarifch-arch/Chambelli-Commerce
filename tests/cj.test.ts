@@ -118,6 +118,7 @@ describe("CJ categories and site map", () => {
       "chambelli.com/uk/d/pets", // uk-pets, the chambelli.com/uk Pets source (UK stock)
       "chambelli.com/mx/d/pets", // mx-pets, the chambelli.com/mx Pets source (Mexico stock)
       "chambelli.com/au/d/pets", // au-pets, the chambelli.com/au Pets source (Australia stock)
+      "chambelli.com/ca/d/pets", // ca-pets, the chambelli.com/ca Pets source (Canada stock)
       "chambelli.com/my/d/pets", // my-pets, the chambelli.com/my Pets source (China stock)
       "chambelli.com/id/d/pets", // id-pets, the chambelli.com/id Pets source (China stock)
     ]);

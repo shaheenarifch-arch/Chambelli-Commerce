@@ -12,22 +12,18 @@ const maxPriceEnv = Number(process.env.CAROUSEL_MAX_PRICE);
 export const CAROUSEL_MAX_PRICE = maxPriceEnv > 0 ? maxPriceEnv : 500;
 
 /**
- * The limit above is about USD 500. In currencies with much smaller units it would hide almost
- * everything (PKR 500 is under $2, MXN 500 about $28), so for those it is multiplied by roughly
- * how many units make a dollar (Dec 2026). Override one with CAROUSEL_MAX_PRICE_<CURRENCY>,
- * e.g. CAROUSEL_MAX_PRICE_PKR=150000. Every other currency keeps CAROUSEL_MAX_PRICE as it is.
- * Help: docs/CJ-SITE-MAP.md ("Price limit")
+ * The cap above is meant in US dollars. Other currencies scale it by their USD rate
+ * (USD_TO_{CUR}_RATE, the same settings the syncs use), so a PKR 1,809 product is not
+ * dropped by a cap of "500". Zambeel currencies have no sync rate, so they use a fixed rate
+ * here (SAR/AED are pegged; PKR override with USD_TO_PKR_RATE). Unknown currency: the plain cap.
  */
-const SMALL_UNIT_CURRENCIES: Record<string, number> = {
-  PKR: 280,
-  MXN: 18,
-  IDR: 16000,
-  BRL: 5.5,
-};
+const FIXED_USD_RATES: Record<string, number> = { SAR: 3.75, AED: 3.6725, PKR: 280 };
 export function carouselMaxPrice(currency: string): number {
-  const own = Number(process.env[`CAROUSEL_MAX_PRICE_${currency.toUpperCase()}`]);
-  if (own > 0) return own;
-  return CAROUSEL_MAX_PRICE * (SMALL_UNIT_CURRENCIES[currency.toUpperCase()] ?? 1);
+  const cur = String(currency || "USD").toUpperCase();
+  if (cur === "USD") return CAROUSEL_MAX_PRICE;
+  const env = Number(process.env[`USD_TO_${cur}_RATE`]);
+  const rate = env > 0 ? env : FIXED_USD_RATES[cur];
+  return rate ? Math.ceil(CAROUSEL_MAX_PRICE * rate) : CAROUSEL_MAX_PRICE;
 }
 
 const redis = process.env.REDIS_URL

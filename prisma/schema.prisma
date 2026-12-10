@@ -83,6 +83,10 @@ model Product {
   sizeChart          Json?
   /// When the size chart was last asked from CJ (re-checked every 14 days).
   sizeChartCheckedAt DateTime?
+  /// Arabic and Urdu name and description for chambelli.com/sa, /ae (Arabic) and /pk (Urdu):
+  /// { "ar": { "title", "description", "src" } }. "src" is a hash of the English text it was made
+  /// from, so it is made again only when that changes. Written by apps/worker/src/translate.ts.
+  translations       Json?
   variants         ProductVariant[]
   supplierProducts SupplierProduct[]
   assignments      ProductAssignment[]

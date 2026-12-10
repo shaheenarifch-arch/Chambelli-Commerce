@@ -47,3 +47,23 @@ Departments live in [`config/departments.json`](../config/departments.json):
 To move a site to another department, move its slug to that department's `sites` list, open a
 pull request, then update the server ([DEPLOY.md](DEPLOY.md)). Each site may appear in only one
 department; the tests check this.
+
+## Canada departments (chambelli.com/ca)
+
+Added Dec 9, 2026. chambelli.com/ca has one source per department (`ca-fashion`, `ca-pets`, ...) in
+`config/cj-site-map.json`, copied from the Australia sources. They sell the products of the daily
+**Canada sync** (`apps/worker/src/canada.ts`): CJ items with stock in a Canadian warehouse, tagged
+`canada`, already priced in CAD at your 30% margin with delivery in Canada built in. Plugs that don't
+fit Canada (UK, EU, Australian) are kept out.
+
+Turn the sync on in `/etc/chambelli/env`, then re-run the install command ([DEPLOY.md](DEPLOY.md)):
+
+| Setting                    | What it does                                      | Starting value |
+| -------------------------- | ------------------------------------------------- | -------------- |
+| `CJ_SYNC_CANADA`           | Turns the Canada pass on (in the chapter run)     | `true`         |
+| `USD_TO_CAD_RATE`          | Converts CJ's USD cost                            | `1.38`         |
+| `CA_SHIPPING_ESTIMATE_CAD` | Average CJ delivery cost inside Canada, in prices | `9`            |
+
+Rate: [USD→CAD](https://wise.com/us/currency-converter/usd-to-cad-rate). Then approve each
+"Chambelli Canada: …" source on the hub's **Carousels** page: approval only switches products on (no
+CJ lookup), so it is instant. GST/HST is added at checkout only once `CA_GST_HST_REGISTERED=true`.

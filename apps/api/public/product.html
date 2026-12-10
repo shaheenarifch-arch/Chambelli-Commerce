@@ -628,6 +628,8 @@
         flex: none;
       }
       .steps li.on {
+        /* The older pill style above paints the current step purple; keep it light so the purple label shows. */
+        background: #eef1f6;
         color: var(--accent);
         border-color: var(--accent);
       }
@@ -941,6 +943,60 @@
         font-size: 0.95em;
         line-height: 1.7;
         font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Noto Naskh Arabic", serif;
+      }
+      /* Right-to-left: Arabic (Saudi Arabia, UAE) and Urdu (Pakistan), set by product.js (Dec 2026). */
+      [dir="rtl"] body {
+        line-height: 1.65;
+      }
+      /* Old price and "Sale" as their own runs, so "Rs 59 Rs 79" keeps right-to-left order. */
+      [dir="rtl"] .was,
+      [dir="rtl"] .sale {
+        unicode-bidi: isolate;
+      }
+      [dir="rtl"] .was,
+      [dir="rtl"] .sale {
+        margin-left: 0;
+        margin-right: 8px;
+      }
+      [dir="rtl"] .size-chart td {
+        text-align: right;
+      }
+      [dir="rtl"] .summary dd,
+      [dir="rtl"] .totals dd {
+        text-align: left;
+      }
+      [dir="rtl"] .paytotal span {
+        margin-right: 0;
+        margin-left: 8px;
+      }
+      [dir="rtl"] .rel-arrow {
+        direction: ltr;
+      }
+      [dir="rtl"] .rel-arrow.prev {
+        left: auto;
+        right: -8px;
+      }
+      [dir="rtl"] .rel-arrow.next {
+        right: auto;
+        left: -8px;
+      }
+      [dir="rtl"] .err-summary ul {
+        padding-left: 0;
+        padding-right: 20px;
+      }
+      [dir="rtl"] .trust li::before {
+        margin-right: 0;
+        margin-left: 6px;
+      }
+      [dir="rtl"] .line .rm {
+        margin-left: 0;
+        margin-right: 6px;
+      }
+      [dir="rtl"] #email,
+      [dir="rtl"] #phone,
+      [dir="rtl"] #postal {
+        direction: ltr;
+        text-align: right;
       }
     </style>
   </head>

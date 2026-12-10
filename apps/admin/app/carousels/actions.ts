@@ -37,6 +37,13 @@ export async function approve(form: FormData) {
   );
   if (r.error) back(form, HELP[r.error] ?? r.error, false);
   if (!r.data!.started) back(form, "Approval is already running for this site.", true);
+  // Canada (already priced in CAD by the Canada sync): instant, no CJ stock check.
+  if (String(form.get("market")) === "CA")
+    back(
+      form,
+      `${r.data!.count} products are live. chambelli.com/ca shows them within about 30 minutes. Ones out of stock in Canada stay waiting.`,
+      true,
+    );
   // Saudi Arabia / UAE / Pakistan (Zambeel, docs/SA-AE.md, docs/PK.md): instant, no CJ stock check.
   if (["SA", "AE", "PK"].includes(String(form.get("market"))))
     back(
