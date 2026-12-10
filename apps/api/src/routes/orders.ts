@@ -37,6 +37,8 @@ export async function orderRoutes(app: FastifyInstance) {
         customer: { select: { email: true, name: true } },
         items: { select: { title: true, quantity: true, supplierType: true } },
         fulfillments: { orderBy: { updatedAt: "desc" } },
+        // Brazil orders carry the shopper's CPF, to copy into the CJ order (docs/BR.md).
+        shippingAddress: { select: { country: true, taxId: true } },
       },
       orderBy: { createdAt: "desc" },
       take: 100,
@@ -61,6 +63,8 @@ export async function orderRoutes(app: FastifyInstance) {
           site: site.get(o.websiteId)?.name ?? "",
           customerEmail: o.customer?.email ?? null,
           customerName: o.customer?.name ?? null,
+          shipCountry: o.shippingAddress?.country ?? null,
+          taxId: o.shippingAddress?.taxId ?? null,
           total: Number(o.total),
           currency: o.currency,
           items: o.items,

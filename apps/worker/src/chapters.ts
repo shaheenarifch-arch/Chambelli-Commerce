@@ -11,7 +11,7 @@ import { InventoryService } from "@chambelli/inventory";
 /**
  * Mexico, Australia, Malaysia and Indonesia chapter sync (Dec 2026), one country at a time: only
  * CJ products with stock in the chapter's warehouse (its own country; China for Malaysia and
- * Indonesia, docs/MY-ID.md). Each one gets a variant in the chapter currency
+ * Indonesia, docs/MY-ID.md; Brazil, docs/BR.md). Each one gets a variant in the chapter currency
  * ("<sku>-MX" in MXN, "<sku>-AU" in AUD) priced for a 30% margin with local delivery built in,
  * plus GST/IVA when *_TAX_PERCENT is set. New products stay DRAFT until you approve them.
  * Built the same way as the Germany sync (de.ts). Help: docs/MX-AU.md

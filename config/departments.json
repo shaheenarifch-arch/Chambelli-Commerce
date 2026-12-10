@@ -15,6 +15,7 @@
         "mx-fashion",
         "au-fashion",
         "my-fashion",
+        "br-fashion",
         "id-fashion",
         "sa-fashion",
         "ae-fashion",
@@ -47,6 +48,7 @@
         "mx-beauty",
         "au-beauty",
         "my-beauty",
+        "br-beauty",
         "id-beauty",
         "sa-beauty",
         "ae-beauty",
@@ -86,6 +88,7 @@
         "mx-health",
         "au-health",
         "my-health",
+        "br-health",
         "id-health",
         "ca-health"
       ],
@@ -110,6 +113,7 @@
         "mx-bedbath",
         "au-bedbath",
         "my-bedbath",
+        "br-bedbath",
         "id-bedbath",
         "ca-bedbath"
       ],
@@ -128,6 +132,7 @@
         "mx-decor",
         "au-decor",
         "my-decor",
+        "br-decor",
         "id-decor",
         "ca-decor"
       ],
@@ -144,6 +149,7 @@
         "mx-outdoor",
         "au-outdoor",
         "my-outdoor",
+        "br-outdoor",
         "id-outdoor",
         "sa-outdoor",
         "ae-outdoor",
@@ -178,6 +184,7 @@
         "mx-auto",
         "au-auto",
         "my-auto",
+        "br-auto",
         "id-auto",
         "sa-auto",
         "ae-auto",
@@ -200,6 +207,7 @@
         "mx-travel",
         "au-travel",
         "my-travel",
+        "br-travel",
         "id-travel",
         "ca-travel"
       ],
@@ -218,6 +226,7 @@
         "mx-pets",
         "au-pets",
         "my-pets",
+        "br-pets",
         "id-pets",
         "ca-pets"
       ],
@@ -236,6 +245,7 @@
         "mx-safety",
         "au-safety",
         "my-safety",
+        "br-safety",
         "id-safety",
         "ca-safety"
       ],
@@ -255,6 +265,7 @@
         "mx-electronics",
         "au-electronics",
         "my-electronics",
+        "br-electronics",
         "id-electronics",
         "sa-electronics",
         "ae-electronics",
@@ -295,6 +306,7 @@
         "mx-party",
         "au-party",
         "my-party",
+        "br-party",
         "id-party",
         "ca-party"
       ],

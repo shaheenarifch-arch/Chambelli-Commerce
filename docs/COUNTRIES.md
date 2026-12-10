@@ -32,4 +32,4 @@ warehouse, so delivery is fast and can be included in the price.
 | Malaysia, Indonesia | 1, 0        | chambelli.com/my, /id from CJ China stock ([MY-ID.md](MY-ID.md))         |
 | UAE, Saudi Arabia   | 3, 1        | chambelli.com/ae (AED) and /sa (SAR) from Zambeel ([SA-AE.md](SA-AE.md)) |
 | Pakistan            | 0           | chambelli.com/pk (PKR) from Zambeel ([PK.md](PK.md))                     |
-| Brazil              | 4           | chambelli.com/br open as "coming soon"; needs another supplier           |
+| Brazil              | 4           | chambelli.com/br, BRL, from CJ China stock ([BR.md](BR.md))              |

@@ -51,6 +51,7 @@
     AU: "au",
     MY: "my",
     ID: "id",
+    BR: "br",
   };
   let marketPath = "us";
   const productUrl = (p) =>

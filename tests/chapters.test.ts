@@ -5,6 +5,7 @@ import {
   chapterPrice,
   chapterSettings,
   normalizeChapterPostcode,
+  normalizeCpf,
   rupiahPrice,
 } from "../packages/pricing/src/chapters.js";
 import { OPTION_MARKETS } from "../packages/pricing/src/options.js";
@@ -125,5 +126,44 @@ describe("Malaysia and Indonesia (CJ China warehouse)", () => {
     expect(
       id.price(10, { USD_TO_IDR_RATE: "18200", ID_SHIPPING_ESTIMATE_IDR: "90000" })!.price,
     ).toBe(388900);
+  });
+});
+
+describe("Brazil (CJ China warehouse, docs/BR.md)", () => {
+  const BR = WAREHOUSE_CHAPTERS.BR;
+  it("sells from China, ships only to Brazil, card only, needs a CPF", () => {
+    expect([BR.country, BR.shipTo, BR.currency, BR.paypal]).toEqual(["CN", "BR", "BRL", false]);
+    expect(BR.deliveryDays).toEqual([10, 20]);
+    expect(BR.taxId).toBe("CPF");
+    expect(chapterFor("BR")?.lang).toBe("pt-BR");
+  });
+  it("prices in BRL ending .99", () => {
+    // $10 * 5.7 = R$57 + R$55 = R$112 / 0.70 = R$160 -> R$160.99
+    const s = chapterSettings(BR, { USD_TO_BRL_RATE: "5.7", BR_SHIPPING_ESTIMATE_BRL: "55" })!;
+    expect(BR.shelfPrice(chapterPrice(10, s)!.price)).toBe(160.99);
+    expect(s.minPrice).toBe(49);
+  });
+  it("is skipped until the rate and delivery estimate are set", () => {
+    expect(chapterSettings(BR, { USD_TO_BRL_RATE: "5.7" })).toBeNull();
+  });
+  it("checks 8-digit CEPs and keeps them as 00000-000", () => {
+    expect(normalizeChapterPostcode(BR, "01310100")).toBe("01310-100");
+    expect(normalizeChapterPostcode(BR, "01310-100")).toBe("01310-100");
+    expect(normalizeChapterPostcode(BR, "0131010")).toBeNull();
+    expect(normalizeChapterPostcode(BR, "00000-000")).toBeNull();
+  });
+  it("accepts real CPFs only", () => {
+    expect(normalizeCpf("529.982.247-25")).toBe("529.982.247-25");
+    expect(normalizeCpf("52998224725")).toBe("529.982.247-25");
+    expect(normalizeCpf("529.982.247-24")).toBeNull();
+    expect(normalizeCpf("111.111.111-11")).toBeNull();
+    expect(normalizeCpf("1234")).toBeNull();
+  });
+  it("has an option-price row", () => {
+    const br = OPTION_MARKETS.find((m) => m.code === "BR")!;
+    expect(br.currency).toBe("BRL");
+    expect(br.price(10, { USD_TO_BRL_RATE: "5.7", BR_SHIPPING_ESTIMATE_BRL: "55" })!.price).toBe(
+      160.99,
+    );
   });
 });
