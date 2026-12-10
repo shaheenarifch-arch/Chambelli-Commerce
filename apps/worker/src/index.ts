@@ -265,16 +265,21 @@ async function linkSites(map: SiteMap) {
     // German-warehouse stock in EUR (docs/DE.md), Mexico/Australia sources their own country's
     // stock in MXN/AUD (docs/MX-AU.md); the rest US/USD.
     const chapter = chapterFor(s.market);
-    const market = s.market === "UK" || s.market === "DE" || chapter ? s.market! : "US";
-    const uk = market !== "US"; // a warehouse market of its own (UK, Germany, Mexico, Australia)
-    const marketTag = chapter ? chapter.tag : market === "DE" ? "de" : "uk";
+    // Canada departments (chambelli.com/ca, Dec 9, 2026) sell the Canada sync's stock (tag
+    // "canada", already priced in CAD by canada.ts), like the Mexico/Australia sources.
+    const canada = s.market === "CA";
+    const market = s.market === "UK" || s.market === "DE" || chapter || canada ? s.market! : "US";
+    const uk = market !== "US"; // a warehouse market of its own (UK, Germany, Canada, Mexico, ...)
+    const marketTag = chapter ? chapter.tag : canada ? "canada" : market === "DE" ? "de" : "uk";
     const currency = chapter
       ? chapter.currency
-      : market === "UK"
-        ? "GBP"
-        : market === "DE"
-          ? "EUR"
-          : "USD";
+      : canada
+        ? "CAD"
+        : market === "UK"
+          ? "GBP"
+          : market === "DE"
+            ? "EUR"
+            : "USD";
     // One bad site-map entry must not stop the linking of every site after it (Dec 2026: the
     // eu-… sources all used the domain chambelli.com, which is unique, so creating them failed and
     // every site later in the map went unlinked). Help: docs/CJ-SITE-MAP.md
@@ -334,7 +339,7 @@ async function linkSites(map: SiteMap) {
       });
       if (pruned.count)
         console.log(`${s.domain}: dropped ${pruned.count} products with no US stock`);
-    } else if (market === "DE" || chapter) {
+    } else if (market === "DE" || chapter || canada) {
       // Germany sites: drop links to products that are not from the German-warehouse sync
       // (e.g. UK products left over after buybeststore.com moved from UK to Germany). They can
       // never show here, because the carousel only shows prices in the site's own currency (EUR).
@@ -439,7 +444,13 @@ async function syncSiteTerms(
   errors: Array<{ pid: string; message: string }>,
 ) {
   for (const s of map.sites) {
-    if (s.market === "UK" || s.market === "DE" || chapterFor(s.market) || !s.terms?.length)
+    if (
+      s.market === "UK" ||
+      s.market === "DE" ||
+      s.market === "CA" ||
+      chapterFor(s.market) ||
+      !s.terms?.length
+    )
       continue;
     const site = await db.website.findUnique({ where: { slug: s.slug } });
     const have = site

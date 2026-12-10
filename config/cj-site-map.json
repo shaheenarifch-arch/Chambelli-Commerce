@@ -1614,7 +1614,8 @@
         "cleaning",
         "organizer",
         "organiser",
-        "backpack chain"
+        "backpack chain",
+        "self-pickup"
       ]
     },
     {
@@ -1672,7 +1673,8 @@
         "weapon",
         "knife",
         "vape",
-        "e-cigarette"
+        "e-cigarette",
+        "self-pickup"
       ]
     },
     {
@@ -1748,7 +1750,8 @@
         "wholesale",
         "factory",
         "supplier",
-        "dropshipping"
+        "dropshipping",
+        "self-pickup"
       ]
     },
     {
@@ -1809,7 +1812,8 @@
         "cat",
         "weapon",
         "knife",
-        "vape"
+        "vape",
+        "self-pickup"
       ]
     },
     {
@@ -1892,7 +1896,8 @@
         "shirt clip",
         "shoe rack",
         "shoe cabinet",
-        "dress form"
+        "dress form",
+        "self-pickup"
       ]
     },
     {
@@ -1960,7 +1965,8 @@
         "pet",
         "toy",
         "nail gun",
-        "nail clipper for dog"
+        "nail clipper for dog",
+        "self-pickup"
       ]
     },
     {
@@ -2016,7 +2022,8 @@
         "uk standard",
         "dog",
         "pet",
-        "toy"
+        "toy",
+        "self-pickup"
       ]
     },
     {
@@ -2073,7 +2080,8 @@
         "pet",
         "toy",
         "car",
-        "travel pillow"
+        "travel pillow",
+        "self-pickup"
       ]
     },
     {
@@ -2131,7 +2139,8 @@
         "toy",
         "halloween",
         "christmas",
-        "costume"
+        "costume",
+        "self-pickup"
       ]
     },
     {
@@ -2197,7 +2206,8 @@
         "uk standard",
         "toy",
         "costume",
-        "phone case"
+        "phone case",
+        "self-pickup"
       ]
     },
     {
@@ -2252,7 +2262,8 @@
         "car toy",
         "kids",
         "children",
-        "card"
+        "card",
+        "self-pickup"
       ]
     },
     {
@@ -2304,7 +2315,8 @@
         "toy",
         "travel mug",
         "dog",
-        "pet"
+        "pet",
+        "self-pickup"
       ]
     },
     {
@@ -2359,7 +2371,8 @@
         "us standard",
         "uk standard",
         "hot dog",
-        "dog tag necklace"
+        "dog tag necklace",
+        "self-pickup"
       ]
     },
     {
@@ -2414,7 +2427,8 @@
         "tactical",
         "toy",
         "safety pin",
-        "key ring"
+        "key ring",
+        "self-pickup"
       ]
     },
     {
@@ -2482,7 +2496,8 @@
         "uk standard",
         "toy",
         "mouse trap",
-        "car charger"
+        "car charger",
+        "self-pickup"
       ]
     },
     {
@@ -2531,7 +2546,8 @@
         "uk plug",
         "au plug",
         "us standard",
-        "uk standard"
+        "uk standard",
+        "self-pickup"
       ]
     },
     {
@@ -2614,7 +2630,8 @@
         "shoe cabinet",
         "dress form",
         "eu plug",
-        "eu standard"
+        "eu standard",
+        "self-pickup"
       ]
     },
     {
@@ -2682,7 +2699,8 @@
         "nail gun",
         "nail clipper for dog",
         "eu plug",
-        "eu standard"
+        "eu standard",
+        "self-pickup"
       ]
     },
     {
@@ -2738,7 +2756,8 @@
         "pet",
         "toy",
         "eu plug",
-        "eu standard"
+        "eu standard",
+        "self-pickup"
       ]
     },
     {
@@ -2795,7 +2814,8 @@
         "car",
         "travel pillow",
         "eu plug",
-        "eu standard"
+        "eu standard",
+        "self-pickup"
       ]
     },
     {
@@ -2853,7 +2873,8 @@
         "christmas",
         "costume",
         "eu plug",
-        "eu standard"
+        "eu standard",
+        "self-pickup"
       ]
     },
     {
@@ -2919,7 +2940,8 @@
         "costume",
         "phone case",
         "eu plug",
-        "eu standard"
+        "eu standard",
+        "self-pickup"
       ]
     },
     {
@@ -2974,7 +2996,8 @@
         "children",
         "card",
         "eu plug",
-        "eu standard"
+        "eu standard",
+        "self-pickup"
       ]
     },
     {
@@ -3029,7 +3052,8 @@
         "hot dog",
         "dog tag necklace",
         "eu plug",
-        "eu standard"
+        "eu standard",
+        "self-pickup"
       ]
     },
     {
@@ -3084,7 +3108,8 @@
         "safety pin",
         "key ring",
         "eu plug",
-        "eu standard"
+        "eu standard",
+        "self-pickup"
       ]
     },
     {
@@ -3133,7 +3158,8 @@
         "au plug",
         "us standard",
         "eu plug",
-        "eu standard"
+        "eu standard",
+        "self-pickup"
       ]
     },
     {
@@ -3202,7 +3228,8 @@
         "phone ring",
         "ring light",
         "o-ring",
-        "doorbell"
+        "doorbell",
+        "self-pickup"
       ]
     },
     {
@@ -3277,7 +3304,8 @@
         "motorcycle",
         "aquarium",
         "grow light",
-        "ring light"
+        "ring light",
+        "self-pickup"
       ]
     },
     {
@@ -3360,7 +3388,8 @@
         "dress form",
         "uk plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -3428,7 +3457,8 @@
         "nail clipper for dog",
         "uk plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -3484,7 +3514,8 @@
         "toy",
         "uk plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -3541,7 +3572,8 @@
         "travel pillow",
         "uk plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -3599,7 +3631,8 @@
         "costume",
         "uk plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -3665,7 +3698,8 @@
         "phone case",
         "uk plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -3720,7 +3754,8 @@
         "card",
         "uk plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -3772,7 +3807,8 @@
         "pet",
         "uk plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -3827,7 +3863,8 @@
         "dog tag necklace",
         "uk plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -3882,7 +3919,8 @@
         "key ring",
         "uk plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -3950,7 +3988,8 @@
         "car charger",
         "uk plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -3999,7 +4038,8 @@
         "uk standard",
         "uk plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -4082,7 +4122,8 @@
         "dress form",
         "us plug",
         "uk plug",
-        "eu plug"
+        "eu plug",
+        "self-pickup"
       ]
     },
     {
@@ -4150,7 +4191,8 @@
         "nail clipper for dog",
         "us plug",
         "uk plug",
-        "eu plug"
+        "eu plug",
+        "self-pickup"
       ]
     },
     {
@@ -4206,7 +4248,8 @@
         "toy",
         "us plug",
         "uk plug",
-        "eu plug"
+        "eu plug",
+        "self-pickup"
       ]
     },
     {
@@ -4263,7 +4306,8 @@
         "travel pillow",
         "us plug",
         "uk plug",
-        "eu plug"
+        "eu plug",
+        "self-pickup"
       ]
     },
     {
@@ -4321,7 +4365,8 @@
         "costume",
         "us plug",
         "uk plug",
-        "eu plug"
+        "eu plug",
+        "self-pickup"
       ]
     },
     {
@@ -4387,7 +4432,8 @@
         "phone case",
         "us plug",
         "uk plug",
-        "eu plug"
+        "eu plug",
+        "self-pickup"
       ]
     },
     {
@@ -4442,7 +4488,8 @@
         "card",
         "us plug",
         "uk plug",
-        "eu plug"
+        "eu plug",
+        "self-pickup"
       ]
     },
     {
@@ -4494,7 +4541,8 @@
         "pet",
         "us plug",
         "uk plug",
-        "eu plug"
+        "eu plug",
+        "self-pickup"
       ]
     },
     {
@@ -4549,7 +4597,8 @@
         "dog tag necklace",
         "us plug",
         "uk plug",
-        "eu plug"
+        "eu plug",
+        "self-pickup"
       ]
     },
     {
@@ -4604,7 +4653,8 @@
         "key ring",
         "us plug",
         "uk plug",
-        "eu plug"
+        "eu plug",
+        "self-pickup"
       ]
     },
     {
@@ -4672,7 +4722,8 @@
         "car charger",
         "us plug",
         "uk plug",
-        "eu plug"
+        "eu plug",
+        "self-pickup"
       ]
     },
     {
@@ -4721,7 +4772,742 @@
         "uk standard",
         "us plug",
         "uk plug",
-        "eu plug"
+        "eu plug",
+        "self-pickup"
+      ]
+    },
+    {
+      "slug": "ca-fashion",
+      "name": "Chambelli Canada: Fashion",
+      "domain": "chambelli.com/ca/d/fashion",
+      "market": "CA",
+      "cjCategories": ["Women's Clothing", "Men's Clothing", "Bags & Shoes", "Toys, Kids & Babies"],
+      "terms": [
+        "women dress",
+        "maxi dress",
+        "women blouse",
+        "women jeans",
+        "women sweater",
+        "men shirt",
+        "men t-shirt",
+        "men hoodie",
+        "men jacket",
+        "kids clothing set",
+        "girls dress",
+        "boys t-shirt",
+        "women sneakers",
+        "handbag"
+      ],
+      "titleMatch": [
+        "dress",
+        "blouse",
+        "skirt",
+        "jeans",
+        "trousers",
+        "pants",
+        "leggings",
+        "shirt",
+        "t-shirt",
+        "hoodie",
+        "sweater",
+        "sweatshirt",
+        "cardigan",
+        "jacket",
+        "coat",
+        "jumpsuit",
+        "romper",
+        "pajama",
+        "pyjama",
+        "tracksuit",
+        "sneaker",
+        "sandal",
+        "boot",
+        "shoe",
+        "handbag",
+        "tote bag",
+        "crossbody",
+        "shoulder bag"
+      ],
+      "titleExclude": [
+        "manufacturer",
+        "wholesale",
+        "factory",
+        "supplier",
+        "dropshipping",
+        "oem",
+        "adult",
+        "sexy",
+        "lingerie",
+        "vape",
+        "e-cigarette",
+        "weapon",
+        "knife",
+        "au standard",
+        "uk standard",
+        "dog",
+        "pet",
+        "doll",
+        "costume",
+        "cosplay",
+        "toy",
+        "shirt clip",
+        "shoe rack",
+        "shoe cabinet",
+        "dress form",
+        "au plug",
+        "uk plug",
+        "eu plug",
+        "self-pickup"
+      ]
+    },
+    {
+      "slug": "ca-beauty",
+      "name": "Chambelli Canada: Hair & Beauty",
+      "domain": "chambelli.com/ca/d/hair-beauty",
+      "market": "CA",
+      "cjCategories": ["Health, Beauty & Hair"],
+      "terms": [
+        "hair straightener",
+        "hair dryer",
+        "hair curler",
+        "makeup brush",
+        "face serum",
+        "nail kit",
+        "wig",
+        "facial cleansing brush",
+        "electric shaver",
+        "beard trimmer"
+      ],
+      "titleMatch": [
+        "hair dryer",
+        "hair straightener",
+        "curler",
+        "curling iron",
+        "wig",
+        "makeup",
+        "lipstick",
+        "mascara",
+        "eyeshadow",
+        "nail",
+        "serum",
+        "facial",
+        "skincare",
+        "skin care",
+        "shaver",
+        "beard trimmer",
+        "hair trimmer",
+        "hair clipper",
+        "epilator",
+        "perfume",
+        "eye mask",
+        "face mask"
+      ],
+      "titleExclude": [
+        "manufacturer",
+        "wholesale",
+        "factory",
+        "supplier",
+        "dropshipping",
+        "oem",
+        "adult",
+        "sexy",
+        "lingerie",
+        "vape",
+        "e-cigarette",
+        "weapon",
+        "knife",
+        "au standard",
+        "uk standard",
+        "dog",
+        "pet",
+        "toy",
+        "nail gun",
+        "nail clipper for dog",
+        "au plug",
+        "uk plug",
+        "eu plug",
+        "self-pickup"
+      ]
+    },
+    {
+      "slug": "ca-health",
+      "name": "Chambelli Canada: Health & Wellness",
+      "domain": "chambelli.com/ca/d/health",
+      "market": "CA",
+      "cjCategories": ["Health, Beauty & Hair"],
+      "terms": [
+        "massage gun",
+        "neck massager",
+        "blood pressure monitor",
+        "posture corrector",
+        "knee brace",
+        "heating pad",
+        "pulse oximeter",
+        "foot massager"
+      ],
+      "titleMatch": [
+        "massage",
+        "massager",
+        "blood pressure",
+        "thermometer",
+        "oximeter",
+        "posture",
+        "knee brace",
+        "back brace",
+        "wrist brace",
+        "support belt",
+        "heating pad",
+        "pill organizer",
+        "first aid",
+        "acupressure"
+      ],
+      "titleExclude": [
+        "manufacturer",
+        "wholesale",
+        "factory",
+        "supplier",
+        "dropshipping",
+        "oem",
+        "adult",
+        "sexy",
+        "lingerie",
+        "vape",
+        "e-cigarette",
+        "weapon",
+        "knife",
+        "au standard",
+        "uk standard",
+        "dog",
+        "pet",
+        "toy",
+        "au plug",
+        "uk plug",
+        "eu plug",
+        "self-pickup"
+      ]
+    },
+    {
+      "slug": "ca-bedbath",
+      "name": "Chambelli Canada: Bed & Bath",
+      "domain": "chambelli.com/ca/d/bed-bath",
+      "market": "CA",
+      "cjCategories": ["Home, Garden & Furniture"],
+      "terms": [
+        "bed sheet set",
+        "duvet cover",
+        "pillow",
+        "bath towel",
+        "shower curtain",
+        "bath mat",
+        "blanket",
+        "mattress topper"
+      ],
+      "titleMatch": [
+        "sheet set",
+        "bed sheet",
+        "duvet",
+        "comforter",
+        "pillow",
+        "pillowcase",
+        "blanket",
+        "throw",
+        "towel",
+        "bath mat",
+        "shower curtain",
+        "bathrobe",
+        "mattress topper"
+      ],
+      "titleExclude": [
+        "manufacturer",
+        "wholesale",
+        "factory",
+        "supplier",
+        "dropshipping",
+        "oem",
+        "adult",
+        "sexy",
+        "lingerie",
+        "vape",
+        "e-cigarette",
+        "weapon",
+        "knife",
+        "au standard",
+        "uk standard",
+        "dog",
+        "pet",
+        "toy",
+        "car",
+        "travel pillow",
+        "au plug",
+        "uk plug",
+        "eu plug",
+        "self-pickup"
+      ]
+    },
+    {
+      "slug": "ca-decor",
+      "name": "Chambelli Canada: Flowers & Decor",
+      "domain": "chambelli.com/ca/d/flowers-decor",
+      "market": "CA",
+      "cjCategories": ["Home, Garden & Furniture"],
+      "terms": [
+        "artificial flowers",
+        "vase",
+        "wall art",
+        "scented candle",
+        "fairy lights",
+        "wreath",
+        "dried flowers",
+        "table runner"
+      ],
+      "titleMatch": [
+        "flower",
+        "rose",
+        "vase",
+        "wall art",
+        "canvas painting",
+        "candle",
+        "wreath",
+        "fairy light",
+        "string light",
+        "decor",
+        "wall decoration",
+        "artificial plant",
+        "wall mirror",
+        "table runner"
+      ],
+      "titleExclude": [
+        "manufacturer",
+        "wholesale",
+        "factory",
+        "supplier",
+        "dropshipping",
+        "oem",
+        "adult",
+        "sexy",
+        "lingerie",
+        "vape",
+        "e-cigarette",
+        "weapon",
+        "knife",
+        "au standard",
+        "uk standard",
+        "rose gold",
+        "toy",
+        "halloween",
+        "christmas",
+        "costume",
+        "au plug",
+        "uk plug",
+        "eu plug",
+        "self-pickup"
+      ]
+    },
+    {
+      "slug": "ca-outdoor",
+      "name": "Chambelli Canada: Outdoor & Sports",
+      "domain": "chambelli.com/ca/d/outdoor",
+      "market": "CA",
+      "cjCategories": ["Sports & Outdoors"],
+      "terms": [
+        "camping tent",
+        "sleeping bag",
+        "hiking backpack",
+        "yoga mat",
+        "dumbbell",
+        "bicycle light",
+        "fishing",
+        "camping lantern",
+        "football goal",
+        "camping chair"
+      ],
+      "titleMatch": [
+        "camping",
+        "tent",
+        "sleeping bag",
+        "hiking",
+        "yoga",
+        "fitness",
+        "dumbbell",
+        "resistance band",
+        "bicycle",
+        "bike",
+        "cycling",
+        "fishing",
+        "lantern",
+        "football",
+        "goal",
+        "trampoline",
+        "hammock",
+        "chainsaw",
+        "lawn mower",
+        "hedge trimmer",
+        "grass trimmer",
+        "camping chair"
+      ],
+      "titleExclude": [
+        "manufacturer",
+        "wholesale",
+        "factory",
+        "supplier",
+        "dropshipping",
+        "oem",
+        "adult",
+        "sexy",
+        "lingerie",
+        "vape",
+        "e-cigarette",
+        "weapon",
+        "knife",
+        "au standard",
+        "uk standard",
+        "toy",
+        "costume",
+        "phone case",
+        "au plug",
+        "uk plug",
+        "eu plug",
+        "self-pickup"
+      ]
+    },
+    {
+      "slug": "ca-auto",
+      "name": "Chambelli Canada: Car Accessories",
+      "domain": "chambelli.com/ca/d/auto",
+      "market": "CA",
+      "cjCategories": ["Consumer Electronics"],
+      "terms": [
+        "car phone holder",
+        "dash cam",
+        "car vacuum",
+        "car seat cover",
+        "tire inflator",
+        "car organizer",
+        "jump starter",
+        "car charger"
+      ],
+      "titleMatch": [
+        "car",
+        "vehicle",
+        "auto",
+        "dash cam",
+        "dashcam",
+        "tire",
+        "tyre",
+        "jump starter",
+        "steering wheel"
+      ],
+      "titleExclude": [
+        "manufacturer",
+        "wholesale",
+        "factory",
+        "supplier",
+        "dropshipping",
+        "oem",
+        "adult",
+        "sexy",
+        "lingerie",
+        "vape",
+        "e-cigarette",
+        "weapon",
+        "knife",
+        "au standard",
+        "uk standard",
+        "toy",
+        "rc car",
+        "toy car",
+        "car toy",
+        "kids",
+        "children",
+        "card",
+        "au plug",
+        "uk plug",
+        "eu plug",
+        "self-pickup"
+      ]
+    },
+    {
+      "slug": "ca-travel",
+      "name": "Chambelli Canada: Travel & Luggage",
+      "domain": "chambelli.com/ca/d/travel",
+      "market": "CA",
+      "cjCategories": ["Bags & Shoes"],
+      "terms": [
+        "luggage",
+        "suitcase",
+        "travel bag",
+        "packing cubes",
+        "travel pillow",
+        "toiletry bag",
+        "passport holder",
+        "duffel bag"
+      ],
+      "titleMatch": [
+        "luggage",
+        "suitcase",
+        "travel",
+        "packing cube",
+        "duffel",
+        "passport",
+        "toiletry bag",
+        "carry-on",
+        "carry on"
+      ],
+      "titleExclude": [
+        "manufacturer",
+        "wholesale",
+        "factory",
+        "supplier",
+        "dropshipping",
+        "oem",
+        "adult",
+        "sexy",
+        "lingerie",
+        "vape",
+        "e-cigarette",
+        "weapon",
+        "knife",
+        "au standard",
+        "uk standard",
+        "toy",
+        "travel mug",
+        "dog",
+        "pet",
+        "au plug",
+        "uk plug",
+        "eu plug",
+        "self-pickup"
+      ]
+    },
+    {
+      "slug": "ca-pets",
+      "name": "Chambelli Canada: Pets",
+      "domain": "chambelli.com/ca/d/pets",
+      "market": "CA",
+      "cjCategories": ["Pet Supplies"],
+      "terms": [
+        "dog bed",
+        "cat toy",
+        "dog leash",
+        "dog harness",
+        "pet grooming",
+        "cat litter",
+        "pet feeder",
+        "cat tree",
+        "pet water fountain"
+      ],
+      "titleMatch": [
+        "dog",
+        "puppy",
+        "kitten",
+        "pet",
+        "leash",
+        "harness",
+        "cat litter",
+        "cat tree",
+        "cat toy",
+        "cat bed",
+        "scratching post",
+        "aquarium",
+        "bird cage"
+      ],
+      "titleExclude": [
+        "manufacturer",
+        "wholesale",
+        "factory",
+        "supplier",
+        "dropshipping",
+        "oem",
+        "adult",
+        "sexy",
+        "lingerie",
+        "vape",
+        "e-cigarette",
+        "weapon",
+        "knife",
+        "au standard",
+        "uk standard",
+        "hot dog",
+        "dog tag necklace",
+        "au plug",
+        "uk plug",
+        "eu plug",
+        "self-pickup"
+      ]
+    },
+    {
+      "slug": "ca-safety",
+      "name": "Chambelli Canada: Safety & Security",
+      "domain": "chambelli.com/ca/d/safety",
+      "market": "CA",
+      "cjCategories": ["Home Improvement"],
+      "terms": [
+        "safe box",
+        "security camera",
+        "smart lock",
+        "door lock",
+        "alarm",
+        "smoke detector",
+        "video doorbell",
+        "fire extinguisher"
+      ],
+      "titleMatch": [
+        "safe",
+        "security camera",
+        "surveillance",
+        "cctv",
+        "smart lock",
+        "door lock",
+        "padlock",
+        "alarm",
+        "smoke detector",
+        "fire extinguisher",
+        "video doorbell"
+      ],
+      "titleExclude": [
+        "manufacturer",
+        "wholesale",
+        "factory",
+        "supplier",
+        "dropshipping",
+        "oem",
+        "adult",
+        "sexy",
+        "lingerie",
+        "vape",
+        "e-cigarette",
+        "weapon",
+        "knife",
+        "au standard",
+        "uk standard",
+        "gun",
+        "tactical",
+        "toy",
+        "safety pin",
+        "key ring",
+        "au plug",
+        "uk plug",
+        "eu plug",
+        "self-pickup"
+      ]
+    },
+    {
+      "slug": "ca-electronics",
+      "name": "Chambelli Canada: Electronics & Office",
+      "domain": "chambelli.com/ca/d/electronics-office",
+      "market": "CA",
+      "cjCategories": ["Consumer Electronics", "Phones & Accessories"],
+      "terms": [
+        "power bank",
+        "wireless earbuds",
+        "bluetooth speaker",
+        "smart watch",
+        "phone charger",
+        "keyboard",
+        "wireless mouse",
+        "usb hub",
+        "webcam",
+        "laptop stand"
+      ],
+      "titleMatch": [
+        "power bank",
+        "powerbank",
+        "charger",
+        "earbud",
+        "earphone",
+        "headphone",
+        "headset",
+        "speaker",
+        "smart watch",
+        "smartwatch",
+        "keyboard",
+        "mouse",
+        "usb",
+        "webcam",
+        "laptop",
+        "tablet",
+        "phone holder",
+        "phone case",
+        "inverter",
+        "projector",
+        "monitor",
+        "flashlight",
+        "torch",
+        "desk lamp"
+      ],
+      "titleExclude": [
+        "manufacturer",
+        "wholesale",
+        "factory",
+        "supplier",
+        "dropshipping",
+        "oem",
+        "adult",
+        "sexy",
+        "lingerie",
+        "vape",
+        "e-cigarette",
+        "weapon",
+        "knife",
+        "au standard",
+        "uk standard",
+        "toy",
+        "mouse trap",
+        "car charger",
+        "au plug",
+        "uk plug",
+        "eu plug",
+        "self-pickup"
+      ]
+    },
+    {
+      "slug": "ca-party",
+      "name": "Chambelli Canada: Costumes & Party",
+      "domain": "chambelli.com/ca/d/costumes-party",
+      "market": "CA",
+      "cjCategories": ["Toys, Kids & Babies"],
+      "terms": [
+        "halloween costume",
+        "christmas decoration",
+        "party balloons",
+        "birthday decoration",
+        "costume",
+        "advent calendar",
+        "easter decoration"
+      ],
+      "titleMatch": [
+        "costume",
+        "halloween",
+        "christmas",
+        "xmas",
+        "party",
+        "balloon",
+        "birthday",
+        "cosplay",
+        "carnival",
+        "advent",
+        "easter"
+      ],
+      "titleExclude": [
+        "manufacturer",
+        "wholesale",
+        "factory",
+        "supplier",
+        "dropshipping",
+        "oem",
+        "adult",
+        "sexy",
+        "lingerie",
+        "vape",
+        "e-cigarette",
+        "weapon",
+        "knife",
+        "au standard",
+        "uk standard",
+        "au plug",
+        "uk plug",
+        "eu plug",
+        "self-pickup"
       ]
     },
     {
@@ -4804,7 +5590,8 @@
         "dress form",
         "us plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -4872,7 +5659,8 @@
         "nail clipper for dog",
         "us plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -4928,7 +5716,8 @@
         "toy",
         "us plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -4985,7 +5774,8 @@
         "travel pillow",
         "us plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5043,7 +5833,8 @@
         "costume",
         "us plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5109,7 +5900,8 @@
         "phone case",
         "us plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5164,7 +5956,8 @@
         "card",
         "us plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5216,7 +6009,8 @@
         "pet",
         "us plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5271,7 +6065,8 @@
         "dog tag necklace",
         "us plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5326,7 +6121,8 @@
         "key ring",
         "us plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5394,7 +6190,8 @@
         "car charger",
         "us plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5443,7 +6240,8 @@
         "uk standard",
         "us plug",
         "eu plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5526,7 +6324,8 @@
         "dress form",
         "us plug",
         "uk plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5594,7 +6393,8 @@
         "nail clipper for dog",
         "us plug",
         "uk plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5650,7 +6450,8 @@
         "toy",
         "us plug",
         "uk plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5707,7 +6508,8 @@
         "travel pillow",
         "us plug",
         "uk plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5765,7 +6567,8 @@
         "costume",
         "us plug",
         "uk plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5831,7 +6634,8 @@
         "phone case",
         "us plug",
         "uk plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5886,7 +6690,8 @@
         "card",
         "us plug",
         "uk plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5938,7 +6743,8 @@
         "pet",
         "us plug",
         "uk plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -5993,7 +6799,8 @@
         "dog tag necklace",
         "us plug",
         "uk plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -6048,7 +6855,8 @@
         "key ring",
         "us plug",
         "uk plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -6116,7 +6924,8 @@
         "car charger",
         "us plug",
         "uk plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     },
     {
@@ -6165,7 +6974,8 @@
         "uk standard",
         "us plug",
         "uk plug",
-        "au plug"
+        "au plug",
+        "self-pickup"
       ]
     }
   ]
