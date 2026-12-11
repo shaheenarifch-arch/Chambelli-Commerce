@@ -87,10 +87,11 @@ export interface SiteMapEntry {
    * warehouse, GBP) or "DE" (CJ Germany warehouse, EUR; docs/DE.md). UK and Germany sites only
    * get products from their own warehouse sync and need titleMatch words. "MX" (Mexico, MXN) and
    * "AU" (Australia, AUD) work the same way with their own country's warehouse (docs/MX-AU.md);
-   * "MY" (Malaysia, MYR) and "ID" (Indonesia, IDR) with CJ's China warehouse (docs/MY-ID.md);
+   * "MY" (Malaysia, MYR), "ID" (Indonesia, IDR) and "BR" (Brazil, BRL) with CJ's China warehouse
+   * (docs/MY-ID.md, docs/BR.md);
    * "CA" (Canada, CAD) with the Canada sync's products (docs/CHAMBELLI-COM.md).
    */
-  market?: "US" | "UK" | "DE" | "CA" | "MX" | "AU" | "MY" | "ID";
+  market?: "US" | "UK" | "DE" | "CA" | "MX" | "AU" | "MY" | "ID" | "BR";
   /** When set, a product title must contain one of these words (e.g. "safe" for firearmsafety.us). */
   titleMatch?: string[];
   /** Never link a product whose title contains one of these words. */

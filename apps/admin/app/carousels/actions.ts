@@ -25,6 +25,8 @@ const HELP: Record<string, string> = {
     "Malaysia source: set USD_TO_MYR_RATE and MY_SHIPPING_ESTIMATE_MYR on the server first (see docs/MY-ID.md).",
   ID_PRICING_NOT_SET:
     "Indonesia source: set USD_TO_IDR_RATE and ID_SHIPPING_ESTIMATE_IDR on the server first (see docs/MY-ID.md).",
+  BR_PRICING_NOT_SET:
+    "Brazil source: set USD_TO_BRL_RATE and BR_SHIPPING_ESTIMATE_BRL on the server first (see docs/BR.md).",
   CJ_NOT_CONFIGURED: "CJ is not connected on the server (set CJ_API_KEY in /etc/chambelli/env).",
 };
 
@@ -53,7 +55,7 @@ export async function approve(form: FormData) {
     );
   back(
     form,
-    `Approving ${r.data!.count} products: pricing at 30% margin and checking CJ ${{ UK: "UK", DE: "Germany", MX: "Mexico", AU: "Australia", MY: "China (Malaysia)", ID: "China (Indonesia)" }[String(form.get("market"))] ?? "US"} warehouse stock (about 1 second each). Refresh to see them go live.`,
+    `Approving ${r.data!.count} products: pricing at 30% margin and checking CJ ${{ UK: "UK", DE: "Germany", MX: "Mexico", AU: "Australia", MY: "China (Malaysia)", ID: "China (Indonesia)", BR: "China (Brazil)" }[String(form.get("market"))] ?? "US"} warehouse stock (about 1 second each). Refresh to see them go live.`,
     true,
   );
 }

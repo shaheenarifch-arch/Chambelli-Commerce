@@ -121,6 +121,7 @@ describe("CJ categories and site map", () => {
       "chambelli.com/ca/d/pets", // ca-pets, the chambelli.com/ca Pets source (Canada stock)
       "chambelli.com/my/d/pets", // my-pets, the chambelli.com/my Pets source (China stock)
       "chambelli.com/id/d/pets", // id-pets, the chambelli.com/id Pets source (China stock)
+      "chambelli.com/br/d/pets", // br-pets, the chambelli.com/br Pets source (China stock)
     ]);
     expect(sitesForCategory(map, "Unknown")).toEqual([]);
   });

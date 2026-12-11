@@ -40,6 +40,8 @@ export const CATALOG_MARKETS = {
   // Malaysia and Indonesia, from CJ's China warehouse (docs/MY-ID.md).
   my: { market: "MY", currency: "MYR", productPath: "my" },
   id: { market: "ID", currency: "IDR", productPath: "id" },
+  // Brazil, also from CJ's China warehouse (docs/BR.md).
+  br: { market: "BR", currency: "BRL", productPath: "br" },
   // Saudi Arabia and the UAE, from Zambeel (docs/SA-AE.md).
   sa: { market: "SA", currency: "SAR", productPath: "sa" },
   ae: { market: "AE", currency: "AED", productPath: "ae" },

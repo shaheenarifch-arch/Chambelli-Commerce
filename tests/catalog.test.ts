@@ -267,6 +267,7 @@ describe("catalog cache: no shopper waits for a rebuild", () => {
     expect(markets.sort()).toEqual([
       "AE",
       "AU",
+      "BR",
       "CA",
       "DE",
       "ID",

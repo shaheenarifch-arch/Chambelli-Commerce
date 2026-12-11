@@ -35,6 +35,9 @@ type Order = {
   site: string;
   customerEmail: string | null;
   customerName: string | null;
+  /** Delivery country, and the CPF on Brazil orders (customs needs it; copy it into CJ). */
+  shipCountry: string | null;
+  taxId: string | null;
   total: number;
   currency: string;
   items: Array<{ title: string; quantity: number; supplierType: string }>;
@@ -249,6 +252,15 @@ export default async function OrdersPage({
                     <td>
                       {o.customerName ?? "—"}
                       <div className="stat-note">{o.customerEmail ?? "no email"}</div>
+                      {o.taxId && (
+                        <div className="stat-note">
+                          CPF {o.taxId} (copy into the CJ order&apos;s tax ID field;{" "}
+                          <a href="https://github.com/shaheenarifch-arch/Chambelli-Commerce/blob/main/docs/BR.md">
+                            help
+                          </a>
+                          )
+                        </div>
+                      )}
                     </td>
                     <td className="title-cell">
                       {o.items.map((i, n) => (

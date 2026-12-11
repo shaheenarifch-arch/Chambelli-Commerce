@@ -15,6 +15,7 @@ import {
   provinceCode,
   chapterFor,
   normalizeChapterPostcode,
+  normalizeCpf,
   gulfFor,
   normalizeGulfPhone,
 } from "@chambelli/pricing";
@@ -44,6 +45,8 @@ const Checkout = z.object({
     postalCode: z.string().max(20).default(""),
     country: z.string().length(2).toUpperCase(),
     phone: z.string().max(40).optional(),
+    // Brazil only: the shopper's CPF, which customs needs on the parcel (docs/BR.md).
+    taxId: z.string().max(20).optional(),
   }),
   promotionCode: z.string().max(50).optional(),
   paymentProvider: z.nativeEnum(PaymentProvider),
@@ -186,7 +189,15 @@ export async function commerceRoutes(app: FastifyInstance) {
       const postcode = normalizeChapterPostcode(chapter, b.address.postalCode);
       if (!postcode) throw new Error("INVALID_POSTAL_CODE");
       b.address.postalCode = postcode;
+      // Brazil (docs/BR.md): customs holds a parcel without the shopper's CPF, so it is required.
+      if (chapter.taxId === "CPF") {
+        const cpf = normalizeCpf(b.address.taxId ?? "");
+        if (!cpf) throw new Error("INVALID_TAX_ID");
+        b.address.taxId = cpf;
+      }
     }
+    // A tax ID is kept only where customs needs it (Brazil); anywhere else it is dropped.
+    if (!chapter?.taxId) delete b.address.taxId;
     // Saudi Arabia and UAE (Zambeel, docs/SA-AE.md): delivery inside that country only, charged
     // in SAR/AED with delivery already in the price. Cash on delivery, and cards only once
     // GULF_CARD_PAYMENTS=true. A mobile number is required: Zambeel calls to confirm every order.

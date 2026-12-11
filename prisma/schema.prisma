@@ -338,6 +338,8 @@ model Address {
   postalCode String
   country    String
   phone      String?
+  /// Shopper's tax ID where customs needs it on the parcel (Brazil: CPF). Help: docs/BR.md
+  taxId      String?
   customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
   orders     Order[]
   createdAt  DateTime  @default(now())

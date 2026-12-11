@@ -55,6 +55,7 @@ const LOCALE: Record<string, string> = {
   AUD: "en-AU",
   MYR: "en-MY",
   IDR: "id-ID",
+  BRL: "pt-BR",
   SAR: "en-SA",
   AED: "en-AE",
 };
@@ -142,6 +143,7 @@ export default async function CarouselsPage({
       AU: { name: "Australia", flag: "🇦🇺", cur: "AUD", from: "Australia", doc: "MX-AU" },
       MY: { name: "Malaysia", flag: "🇲🇾", cur: "MYR", from: "China", doc: "MY-ID" },
       ID: { name: "Indonesia", flag: "🇮🇩", cur: "IDR", from: "China", doc: "MY-ID" },
+      BR: { name: "Brazil", flag: "🇧🇷", cur: "BRL", from: "China", doc: "BR" },
     } as Record<
       string,
       { name: string; flag: string; cur: string; from: string; doc: string } | undefined

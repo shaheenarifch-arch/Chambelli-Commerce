@@ -7,6 +7,7 @@
  * docs/MY-ID.md (card only: PayPal doesn't take MYR or IDR from a non-local account). Saudi Arabia
  * (SA) and the UAE (AE): docs/SA-AE.md (Zambeel; cash on delivery, mobile number required).
  * Pakistan (PK): docs/PK.md (Zambeel, same as the Gulf; Urdu lines beside the key English ones).
+ * Brazil (BR): docs/BR.md (CJ China warehouse, card only, CPF required for customs).
  */
 (() => {
   const cfgEl = document.getElementById("chambelli-config");
@@ -471,6 +472,14 @@
       postal: "Postal code (kode pos)",
       postalEg: "10110",
     },
+    // Brazil (docs/BR.md): state (estado) and CEP; the CPF field is added below.
+    BR: {
+      country: "BR",
+      region: "State (estado)",
+      regionReq: true,
+      postal: "CEP (postal code)",
+      postalEg: "01310-100",
+    },
     // Gulf: Saudi postal codes are optional here and the UAE has none (the field is hidden).
     SA: {
       country: "SA",
@@ -523,6 +532,7 @@
       AU: "Australia",
       MY: "Malaysia",
       ID: "Indonesia",
+      BR: "Brazil",
       SA: "Saudi Arabia",
       AE: "the UAE",
       PK: "Pakistan",
@@ -538,6 +548,7 @@
     AU: /^\d{4}$/,
     MY: /^\d{5}$/,
     ID: /^\d{5}$/,
+    BR: /^\d{5}-?\d{3}$/,
     SA: /^\d{5}$/,
     PK: /^\d{5}$/,
   }[market];
@@ -549,15 +560,22 @@
     AU: ["GST", "Included"],
     SA: ["VAT", "Included"],
     AE: ["VAT", "Included"],
+    // Brazil: parcels come from China, so Brazilian import tax may be collected on delivery.
+    BR: ["Import tax", "May be charged on delivery"],
   }[market];
   /**
    * Expected arrival: 5 to 10 business days from today (the usual time for orders shipped from
    * CJ's local warehouses, the same promise ShopDress makes). Shown as dates, e.g. "Dec 1 to Dec 8".
-   * Malaysia and Indonesia ship from CJ's China warehouse: 7 to 15 business days.
+   * Malaysia and Indonesia ship from CJ's China warehouse: 7 to 15 business days; Brazil 10 to 20.
    */
-  const [ETA_MIN, ETA_MAX] = { MY: [7, 15], ID: [7, 15], SA: [1, 3], AE: [1, 3], PK: [2, 4] }[
-    market
-  ] || [5, 10];
+  const [ETA_MIN, ETA_MAX] = {
+    MY: [7, 15],
+    ID: [7, 15],
+    BR: [10, 20],
+    SA: [1, 3],
+    AE: [1, 3],
+    PK: [2, 4],
+  }[market] || [5, 10];
   /**
    * Saudi Arabia, the UAE and Pakistan (Zambeel, docs/SA-AE.md, docs/PK.md): cash on delivery, a
    * mobile number is required (the courier calls to confirm), and cards only when the hub switches
@@ -574,8 +592,22 @@
     AE: "05x xxx xxxx or +971 5x xxx xxxx",
     PK: "03xx xxxxxxx or +92 3xx xxxxxxx",
   }[market];
-  /** PayPal doesn't take MYR (in-country only), IDR, SAR, AED or PKR here: not offered there. */
-  const PAYPAL_OK = !["MY", "ID", "SA", "AE", "PK"].includes(market);
+  /** PayPal doesn't take MYR or BRL (in-country only), IDR, SAR, AED or PKR here: not offered there. */
+  const PAYPAL_OK = !["MY", "ID", "BR", "SA", "AE", "PK"].includes(market);
+  /** Brazil: customs needs the shopper's CPF on the parcel (docs/BR.md). */
+  const CPF = market === "BR";
+  /** CPF check digits (the same rule the server uses), so a typo is caught before payment. */
+  const cpfOk = (value) => {
+    const d = String(value || "").replace(/\D/g, "");
+    if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false;
+    const check = (len) => {
+      let sum = 0;
+      for (let i = 0; i < len; i++) sum += Number(d[i]) * (len + 1 - i);
+      const r = (sum * 10) % 11;
+      return r === 10 ? 0 : r;
+    };
+    return check(9) === Number(d[9]) && check(10) === Number(d[10]);
+  };
 
   /**
    * "Compare on Amazon" (US only, Shaheen Dec 2026): opens amazon.com's search for similar items
@@ -632,6 +664,7 @@
     CART_NOT_ORDERABLE: "Your cart has already been checked out. Please add the item again.",
     INVALID_POSTAL_CODE: `Please check your ${M.postal.toLowerCase()}.`,
     INVALID_PROVINCE: "Please enter a valid Canadian province or territory.",
+    INVALID_TAX_ID: "Please check your CPF: it should be 11 digits, like 123.456.789-09.",
     SHIPPING_COUNTRY_NOT_SUPPORTED: "Sorry, we can't deliver to that country from this store.",
     PAYPAL_NOT_AVAILABLE: "PayPal isn't available in this store. Please pay by card.",
     PAYMENT_METHOD_NOT_AVAILABLE:
@@ -1011,7 +1044,11 @@
         <div>
           <h1>${esc(product.title)}</h1>
           <div id="price" class="price"></div>
-          <p class="hint">${esc(tr("Price in {c}, delivery included.", { c: site.currency }))}</p>
+          <p class="hint">${esc(tr("Price in {c}, delivery included.", { c: site.currency }))}</p>${
+            CPF
+              ? `<p class="hint">Ships from China in about ${ETA_MIN} to ${ETA_MAX} business days. Brazilian import tax may be collected on delivery. <a href="https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/manuais/remessas-postal-e-expressa" target="_blank" rel="noopener">About import tax</a></p>`
+              : ""
+          }
           ${
             sizesPending
               ? `<p class="closed-note" id="sizes-pending"><strong>Sizes and colours are being added</strong> to this item, so it can't be ordered just yet. Please check back in a day, or email <a href="mailto:agents@getservices.ai?subject=Size%20question%3A%20${encodeURIComponent(product.title)}">agents@getservices.ai</a> to order a size.</p>`
@@ -1083,6 +1120,12 @@
                       <p class="hint" id="phone-hint">${esc(tr("Our courier calls this number to confirm your order and the delivery time. For example {eg}.", { eg: PHONE_EG }))} ${ur("موبائل نمبر ضروری ہے")}</p></div>`
                         : `<div><label for="phone">Phone</label><input id="phone" type="tel" autocomplete="tel" maxlength="40" aria-describedby="phone-hint">
                       <p class="hint" id="phone-hint">Optional, only used by the courier if there's a delivery problem.</p></div>`
+                    }
+                    ${
+                      CPF
+                        ? `<div><label for="cpf">CPF *</label><input id="cpf" required maxlength="14" inputmode="numeric" autocomplete="off" placeholder="123.456.789-09" aria-describedby="cpf-hint">
+                      <p class="hint" id="cpf-hint">Brazilian customs needs your CPF on the parcel, or it is held. We use it only for delivery. <a href="https://www.gov.br/receitafederal/pt-br/assuntos/meu-cpf" target="_blank" rel="noopener">What is a CPF?</a></p></div>`
+                        : ""
                     }
                   </div>
                   <p class="hint">${esc(tr("We deliver within {m} only.", { m: tr(MARKET_NAME) }))}</p>
@@ -1484,6 +1527,7 @@
         "region",
         "postal",
         ...(GULF ? ["phone"] : []),
+        ...(CPF ? ["cpf"] : []),
       ].find((id) => !$(id).value && !(id === "postal" && M.noPostal));
       $(first || "pay").focus({ preventScroll: true });
     };
@@ -1522,6 +1566,8 @@
       postal: M.postal,
       // Gulf (docs/SA-AE.md): the courier calls this number to confirm, so it is required.
       ...(GULF ? { phone: tr("Mobile number") } : {}),
+      // Brazil (docs/BR.md): customs needs the CPF on the parcel.
+      ...(CPF ? { cpf: "CPF" } : {}),
     };
     /** Saudi / UAE mobile: 05x xxx xxxx, 5x xxx xxxx, +9665…/+9715… or 009665…/009715….
      *  Pakistan mobile: 03xx xxxxxxx, 3xx xxxxxxx, +923… or 00923…. */
@@ -1551,6 +1597,8 @@
           !GULF_MOBILE_RE.test(v.replace(/[\s\-().]/g, ""))
         )
           err = tr("Enter a mobile number like {eg}.", { eg: PHONE_EG });
+        else if (id === "cpf" && v && !cpfOk(v))
+          err = "Check your CPF: 11 digits, like 123.456.789-09.";
         fieldError(el, err);
         if (err) problems.push({ id, err });
       }
@@ -1591,9 +1639,16 @@
       ev.preventDefault();
       $(a.getAttribute("href").slice(1))?.focus();
     });
-    ["email", "name", "line1", "city", "region", "postal", "phone"].forEach((id) =>
-      $(id).addEventListener("input", () => fieldError($(id), "")),
-    );
+    [
+      "email",
+      "name",
+      "line1",
+      "city",
+      "region",
+      "postal",
+      "phone",
+      ...(CPF ? ["cpf"] : []),
+    ].forEach((id) => $(id).addEventListener("input", () => fieldError($(id), "")));
 
     $("to-pay").addEventListener("click", () => {
       if (!checkDelivery()) return;
@@ -1677,6 +1732,7 @@
               postalCode: val("postal"),
               country: M.country,
               phone: val("phone"),
+              ...(CPF ? { taxId: val("cpf") } : {}),
             },
             paymentProvider: chosen,
             idempotencyKey: state.checkoutKey,

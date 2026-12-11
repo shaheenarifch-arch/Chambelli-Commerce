@@ -38,6 +38,7 @@ const MARKETS = {
   au: { market: "AU", lang: "en-AU", store: "Chambelli Australia" },
   my: { market: "MY", lang: "en-MY", store: "Chambelli Malaysia" },
   id: { market: "ID", lang: "id-ID", store: "Chambelli Indonesia" },
+  br: { market: "BR", lang: "pt-BR", store: "Chambelli Brasil" },
   // Saudi Arabia and the UAE, from Zambeel: cash on delivery (docs/SA-AE.md).
   sa: { market: "SA", lang: "en-SA", store: "Chambelli Saudi Arabia" },
   ae: { market: "AE", lang: "en-AE", store: "Chambelli UAE" },
@@ -238,7 +239,7 @@ export async function publicRoutes(app: FastifyInstance) {
     const q = z
       .object({
         market: z
-          .enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID", "SA", "AE", "PK"])
+          .enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID", "BR", "SA", "AE", "PK"])
           .default("US"),
         // Arabic (SA, AE) or Urdu (PK) names when the shopper reads the page in that language.
         lang: z.enum(["en", "ar", "ur"]).optional(),
@@ -291,7 +292,7 @@ export async function publicRoutes(app: FastifyInstance) {
       .object({
         site: z.string().max(100).optional(),
         market: z
-          .enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID", "SA", "AE", "PK"])
+          .enum(["US", "CA", "UK", "DE", "MX", "AU", "MY", "ID", "BR", "SA", "AE", "PK"])
           .optional(),
         // Arabic (SA, AE) or Urdu (PK): that name and description when the product has them.
         lang: z.enum(["en", "ar", "ur"]).optional(),

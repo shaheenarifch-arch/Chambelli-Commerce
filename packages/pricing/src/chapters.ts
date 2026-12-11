@@ -4,23 +4,25 @@
  * CJ holds almost no stock in either country. Each is priced in its currency with delivery built
  * in, like the Germany chapter (docs/DE.md). One row per country, so the sync, approval, catalog,
  * product page and checkout all read the same table.
+ * Brazil (BRL, Dec 10, 2026) also ships from CJ's China warehouse (CJ has 4 products in stock in
+ * Brazil); a local Brazil dropshipper may be added later as an extra source. Help: docs/BR.md
  * Pure (no database), so it is unit tested. Help: docs/MX-AU.md, docs/MY-ID.md
  */
 import { ukPrice } from "./uk.js";
 import { ending99 } from "./math.js";
 
-export type ChapterMarket = "MX" | "AU" | "MY" | "ID";
+export type ChapterMarket = "MX" | "AU" | "MY" | "ID" | "BR";
 
 export interface WarehouseChapter {
   /** Chambelli market code on websites and the variant SKU suffix ("<sku>-MX"). */
   market: ChapterMarket;
-  /** CJ warehouse country the stock comes from ("CN" for Malaysia and Indonesia). */
+  /** CJ warehouse country the stock comes from ("CN" for Malaysia, Indonesia and Brazil). */
   country: string;
   /** The country that orders are delivered to (checkout accepts only this). */
   shipTo: ChapterMarket;
   /** Where it ships from, for the variant name "Ships from …". */
   shipsFrom: string;
-  currency: "MXN" | "AUD" | "MYR" | "IDR";
+  currency: "MXN" | "AUD" | "MYR" | "IDR" | "BRL";
   /** Product tag set by the chapter sync ("mx"); site linking only offers tagged products. */
   tag: string;
   /** chambelli.com path and product-page path (/mx/p/{slug}). */
@@ -32,12 +34,17 @@ export interface WarehouseChapter {
   env: string;
   /** Cheapest shelf price worth showing when *_MIN_PRICE_* is not set (cheaper CJ items are mostly bulk parts). */
   defaultMinPrice: number;
-  /** PayPal takes this currency from a non-local account (MYR is in-country only, IDR not offered). */
+  /** PayPal takes this currency from a non-local account (MYR and BRL are in-country only, IDR not offered). */
   paypal: boolean;
   /** Usual delivery time in business days, shown on the product page. */
   deliveryDays: [number, number];
   /** Rounds a price to how shelf prices look in the country (.99 endings; whole rupiah for IDR). */
   shelfPrice(price: number): number;
+  /**
+   * Customs needs the shopper's tax ID on every parcel (Brazil: CPF). Checkout then asks for it
+   * and the hub shows it on the order, to copy into CJ.
+   */
+  taxId?: "CPF";
 }
 
 export const WAREHOUSE_CHAPTERS: Record<ChapterMarket, WarehouseChapter> = {
@@ -106,6 +113,25 @@ export const WAREHOUSE_CHAPTERS: Record<ChapterMarket, WarehouseChapter> = {
     deliveryDays: [7, 15],
     shelfPrice: rupiahPrice,
   },
+  // Brazil (Dec 10, 2026): CJ's China warehouse, delivery from China built into prices, card only.
+  // Brazilian import tax may be charged to the shopper on delivery (the product page says so).
+  BR: {
+    market: "BR",
+    country: "CN",
+    shipTo: "BR",
+    shipsFrom: "China",
+    currency: "BRL",
+    tag: "br",
+    path: "br",
+    name: "Brazil",
+    lang: "pt-BR",
+    env: "BR",
+    defaultMinPrice: 49,
+    paypal: false,
+    deliveryDays: [10, 20],
+    shelfPrice: ending99,
+    taxId: "CPF",
+  },
 };
 
 /** Indonesian shelf price: rounded up to the next Rp 1,000, ending in 900 (Rp 154.321 → Rp 154.900). */
@@ -119,7 +145,7 @@ export const CHAPTER_LIST: WarehouseChapter[] = Object.values(WAREHOUSE_CHAPTERS
 /** Currencies of the chapters, for "has stock in a non-US market" checks. */
 export const CHAPTER_CURRENCIES: string[] = CHAPTER_LIST.map((c) => c.currency);
 
-/** The chapter for a website market ("MX", "AU", "MY", "ID"), or null for US/UK/DE/CA. */
+/** The chapter for a website market ("MX", "AU", "MY", "ID", "BR"), or null for US/UK/DE/CA. */
 export function chapterFor(market: string | null | undefined): WarehouseChapter | null {
   return (WAREHOUSE_CHAPTERS as Record<string, WarehouseChapter | undefined>)[market ?? ""] ?? null;
 }
@@ -177,10 +203,32 @@ export function chapterPrice(
 
 /**
  * Postcode check for a chapter's checkout: Mexico, Malaysia and Indonesia use 5 digits,
- * Australia 4. Returns the cleaned postcode, or null when it is not a valid shape.
+ * Australia 4, Brazil 8 (CEP, kept as 00000-000). Returns the cleaned postcode, or null when it
+ * is not a valid shape.
  */
 export function normalizeChapterPostcode(c: WarehouseChapter, value: string): string | null {
   const v = String(value ?? "").replace(/\s+/g, "");
   if (c.shipTo === "AU") return /^\d{4}$/.test(v) && v !== "0000" ? v : null;
+  if (c.shipTo === "BR") {
+    const d = v.replace(/-/g, "");
+    return /^\d{8}$/.test(d) && d !== "00000000" ? `${d.slice(0, 5)}-${d.slice(5)}` : null;
+  }
   return /^\d{5}$/.test(v) && v !== "00000" ? v : null;
+}
+
+/**
+ * Brazilian CPF check (11 digits with two check digits; all-same-digit numbers are invalid).
+ * Returns the CPF as 000.000.000-00, or null when it is not a real CPF.
+ */
+export function normalizeCpf(value: string): string | null {
+  const d = String(value ?? "").replace(/\D/g, "");
+  if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return null;
+  const check = (len: number) => {
+    let sum = 0;
+    for (let i = 0; i < len; i++) sum += Number(d[i]) * (len + 1 - i);
+    const r = (sum * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  if (check(9) !== Number(d[9]) || check(10) !== Number(d[10])) return null;
+  return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
 }
