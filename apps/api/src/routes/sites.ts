@@ -89,11 +89,9 @@ export async function siteRoutes(app: FastifyInstance) {
       const isLive = (r: (typeof mine)[number]) =>
         r.active &&
         r.product.status === ProductStatus.ACTIVE &&
-        ((s.market !== "UK" &&
-          s.market !== "DE" &&
-          !chapterFor(s.market) &&
-          !prePriced(s.market)) ||
-          r.product.variants.some((v) => v.currency === s.currency && v.active && v.quantity > 0));
+        // Every site (US included, Dec 11, 2026) needs an in-stock price in its currency,
+        // the same rule the shop's catalog uses, so 0-stock items are not counted as live.
+        r.product.variants.some((v) => v.currency === s.currency && v.active && v.quantity > 0);
       return {
         ...s,
         live: mine.filter(isLive).length,
