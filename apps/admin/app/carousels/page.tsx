@@ -161,11 +161,12 @@ export default async function CarouselsPage({
   // CAD from CJ's Canadian warehouses, so Approve only switches them on, like the Gulf sources.
   const canada = selected?.market === "CA";
   // UK/Germany/Mexico/Australia products are live only once they have an in-stock local price.
+  // Every site (US included, Dec 11, 2026) needs at least one price in its currency with stock:
+  // the shop never shows 0-stock items, so the hub doesn't count them as live either.
   const isLive = (r: Row) =>
     r.active &&
     r.product.status === "ACTIVE" &&
-    ((!uk && !de && !chapter && !gulf && !canada) ||
-      r.product.variants.some((v) => v.currency === selected?.currency && v.quantity > 0));
+    r.product.variants.some((v) => v.currency === selected?.currency && v.quantity > 0);
   // Not waiting: products known to have no stock (Dec 9, 2026) — every price in this site's
   // currency has 0 in stock, or (US sites) no US stock. The daily sync brings them back.
   const noStock = (r: Row) =>
@@ -604,7 +605,16 @@ export default async function CarouselsPage({
                       {list.length ? (
                         <div className="pgrid">
                           {list.map((r) => {
-                            const v = r.product.variants[0];
+                            // Stock across all sizes/colours in this site's currency, not just the first one.
+                            const local = r.product.variants.filter(
+                              (x) => x.currency === selected?.currency,
+                            );
+                            const v =
+                              local.find((x) => x.quantity > 0) ??
+                              local[0] ??
+                              r.product.variants[0];
+                            const stock = local.reduce((n, x) => n + Math.max(0, x.quantity), 0);
+                            const inStockN = local.filter((x) => x.quantity > 0).length;
                             const cost = r.product.supplierProducts[0]?.supplierPrice;
                             return (
                               <label key={r.productId} className="pcard">
@@ -617,7 +627,9 @@ export default async function CarouselsPage({
                                 <span className="ptitle">{r.product.title}</span>
                                 <span className="stat-note">
                                   {v
-                                    ? `${money(v.price, v.currency)} · ${v.quantity} in stock`
+                                    ? local.length > 1
+                                      ? `${money(v.price, v.currency)} · ${stock} in stock (${inStockN} of ${local.length} options)`
+                                      : `${money(v.price, v.currency)} · ${stock} in stock`
                                     : cost
                                       ? `CJ cost ${usd(cost)}`
                                       : "No CJ price"}
