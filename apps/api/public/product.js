@@ -596,6 +596,20 @@
   const PAYPAL_OK = !["MY", "ID", "BR", "SA", "AE", "PK"].includes(market);
   /** Brazil: customs needs the shopper's CPF on the parcel (docs/BR.md). */
   const CPF = market === "BR";
+  /**
+   * Brazil: estimated import tax the shopper pays Correios on delivery (Dec 11, 2026). chambelli.com is
+   * not certified under Remessa Conforme, so a parcel pays 60% import duty (RTS) and then state ICMS
+   * (17%, charged "por dentro": on the value plus duty, grossed up). Shown as an estimate in Portuguese,
+   * never added to the order total, because Chambelli does not collect it. Help: docs/BR.md section 4.
+   */
+  const BR_IMPORT_DUTY = 0.6;
+  const BR_ICMS = 0.17;
+  const brImportTax = (amount) =>
+    Math.round(Number(amount || 0) * ((1 + BR_IMPORT_DUTY) / (1 - BR_ICMS) - 1) * 100) / 100;
+  const brl = (amount) =>
+    new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(amount);
+  const BR_TAX_HELP =
+    "https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/manuais/remessas-postal-e-expressa";
   /** CPF check digits (the same rule the server uses), so a typo is caught before payment. */
   const cpfOk = (value) => {
     const d = String(value || "").replace(/\D/g, "");
@@ -1046,7 +1060,8 @@
           <div id="price" class="price"></div>
           <p class="hint">${esc(tr("Price in {c}, delivery included.", { c: site.currency }))}</p>${
             CPF
-              ? `<p class="hint">Ships from China in about ${ETA_MIN} to ${ETA_MAX} business days. Brazilian import tax may be collected on delivery. <a href="https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/manuais/remessas-postal-e-expressa" target="_blank" rel="noopener">About import tax</a></p>`
+              ? `<p class="hint br-tax" lang="pt-BR"><strong>Imposto de importação estimado: <span id="br-tax"></span></strong>, cobrado pelos Correios na entrega (não incluído no preço). Envio da China em ${ETA_MIN} a ${ETA_MAX} dias úteis. <a href="${BR_TAX_HELP}" target="_blank" rel="noopener">Saiba mais</a></p>
+              <p class="hint">Estimated Brazilian import tax (60% duty + 17% ICMS), paid to Correios on delivery and not included in the price. The exact amount is set by customs.</p>`
               : ""
           }
           ${
@@ -1218,6 +1233,7 @@
         (sale
           ? `<span class="was">${esc(money(v.compareAtPrice, v.currency))}</span><span class="sale">${tr("Sale")}</span>`
           : "");
+      if (CPF && $("br-tax")) $("br-tax").textContent = brl(brImportTax(v.price));
     };
     sel?.addEventListener("change", showPrice);
     showPrice();
@@ -1307,7 +1323,13 @@
         [tr("Subtotal"), money(summary?.subtotal || 0, site.currency)],
         [tr("Delivery"), `<span class="free">${tr("Included")}</span>`],
       ];
-      if (TAX_ROW)
+      if (CPF)
+        // Brazil: estimate only, paid to Correios on delivery, so it is not in the total.
+        rows.push([
+          `<span lang="pt-BR">Imposto de importação estimado</span>`,
+          `<span lang="pt-BR">${esc(brl(brImportTax(summary?.subtotal || 0)))} · pago na entrega</span>`,
+        ]);
+      else if (TAX_ROW)
         rows.push([
           tr(TAX_ROW[0]),
           order && market === "CA"
