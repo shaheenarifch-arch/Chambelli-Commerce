@@ -1,4 +1,5 @@
 import { db, SupplierType, ProductStatus, Prisma } from "@chambelli/database";
+import { stockFromRecentCheck } from "./chapters.js";
 import { CJConnector, parseCJPrice, type CJItem } from "@chambelli/cj";
 import { canadaPrice, CANADA_MIN_MARGIN_PERCENT } from "@chambelli/pricing";
 import { InventoryService } from "@chambelli/inventory";
@@ -36,14 +37,17 @@ export async function syncCanada(cj: CJConnector) {
   const inventory = new InventoryService();
   let processed = 0;
   let skipped = 0;
+  let reused = 0;
   const errors: Array<{ pid: string; message: string }> = [];
 
   const upsert = async (item: CJItem) => {
     const priceUsd = parseCJPrice(item.sellPrice ?? undefined);
     const priced = canadaPrice(priceUsd, shipping, rate, margin);
     if (!priced) return false;
-    await sleep(DELAY_MS);
-    const stock = await cj.warehouseStock(item.pid, COUNTRY);
+    const kept = await stockFromRecentCheck(supplier.id, item.pid);
+    if (kept === null) await sleep(DELAY_MS);
+    const stock = kept ?? (await cj.warehouseStock(item.pid, COUNTRY));
+    if (kept !== null) reused++;
 
     const sku = item.productSku ?? item.pid;
     const product = await db.product.upsert({
@@ -79,7 +83,10 @@ export async function syncCanada(cj: CJConnector) {
         raw: item as unknown as Prisma.InputJsonValue,
         lastSyncAt: new Date(),
       },
-      update: { supplierPrice: priceUsd, supplierStock: stock, lastSyncAt: new Date() },
+      update:
+        kept === null
+          ? { supplierPrice: priceUsd, supplierStock: stock, lastSyncAt: new Date() }
+          : { supplierPrice: priceUsd },
     });
     const values = {
       cost: priced.cost,
@@ -118,7 +125,7 @@ export async function syncCanada(cj: CJConnector) {
         status: errors.length ? "COMPLETED_WITH_ERRORS" : "COMPLETED",
         processed,
         failures: errors.length,
-        details: { skippedNoPrice: skipped, errors: errors.slice(0, 100) },
+        details: { skippedNoPrice: skipped, stockReused: reused, errors: errors.slice(0, 100) },
         completedAt: new Date(),
       },
     });
