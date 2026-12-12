@@ -54,7 +54,9 @@ the CJ order. It is never kept for other countries.
 ## 4. Before selling for real (not tax advice)
 
 Parcels from abroad pay Brazilian import tax and state ICMS on arrival; under the Remessa Conforme rules the
-amounts depend on the parcel value and whether the seller is registered. The product page and order summary tell
-shoppers that import tax may be collected on delivery. Check CJ's options for Brazil and the
+amounts depend on the parcel value and whether the seller is registered. chambelli.com is not registered, so the
+product page and order summary show, in Portuguese, an **estimated import tax in reais** (60% import duty plus 17%
+state ICMS on the shelf price, about 93% of it), paid by the shopper to Correios on delivery and **not added to the
+order total**. Change `BR_IMPORT_DUTY` / `BR_ICMS` at the top of `apps/api/public/product.js` if the rules change. Check CJ's options for Brazil and the
 [Receita Federal guide](https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/manuais/remessas-postal-e-expressa)
 before scaling up.
