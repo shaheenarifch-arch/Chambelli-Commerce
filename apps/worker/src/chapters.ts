@@ -19,6 +19,29 @@ import { InventoryService } from "@chambelli/inventory";
 const DELAY_MS = 1100; // CJ allows one request per second
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * CJ's daily API points ran out every night (Dec 2026): each chapter re-checked warehouse stock one
+ * product at a time, drafts included, so Indonesia (last) got 3 products and the main US/UK/Germany
+ * sync then failed with "Insufficient API points". Now a product that is not live (still a draft
+ * waiting for approval) keeps the stock from its last check for CJ_CHAPTER_RECHECK_DAYS days (7).
+ * The list it comes from already only holds items with stock in that country (minInventory 1).
+ * Live products and new products are still checked every night. Help: docs/MX-AU.md
+ */
+export async function stockFromRecentCheck(
+  supplierId: string,
+  pid: string,
+): Promise<number | null> {
+  const days = Number(process.env.CJ_CHAPTER_RECHECK_DAYS ?? 7);
+  if (!(days > 0)) return null;
+  const prev = await db.supplierProduct.findUnique({
+    where: { supplierId_supplierProductId: { supplierId, supplierProductId: pid } },
+    select: { supplierStock: true, lastSyncAt: true, product: { select: { status: true } } },
+  });
+  if (!prev?.lastSyncAt || prev.product.status === ProductStatus.ACTIVE) return null;
+  if (Date.now() - prev.lastSyncAt.getTime() > days * 86400_000) return null;
+  return prev.supplierStock;
+}
+
 /** Placement of the website carousels (same as the main sync). */
 const SITE_PLACEMENT = "article-footer";
 const TERM_PAGE_SIZE = 50;
@@ -61,14 +84,17 @@ export async function syncChapter(
   const inventory = new InventoryService();
   let processed = 0;
   let skipped = 0;
+  let reused = 0;
   const errors: Array<{ pid: string; message: string }> = [];
 
   const upsert = async (item: CJItem) => {
     const priceUsd = parseCJPrice(item.sellPrice ?? undefined);
     const priced = chapterPrice(priceUsd, settings);
     if (!priced || priced.price < settings.minPrice) return false;
-    await sleep(DELAY_MS);
-    const stock = await cj.warehouseStock(item.pid, COUNTRY);
+    const kept = await stockFromRecentCheck(supplier.id, item.pid);
+    if (kept === null) await sleep(DELAY_MS);
+    const stock = kept ?? (await cj.warehouseStock(item.pid, COUNTRY));
+    if (kept !== null) reused++;
 
     const sku = item.productSku ?? item.pid;
     const product = await db.product.upsert({
@@ -104,7 +130,11 @@ export async function syncChapter(
         raw: item as unknown as Prisma.InputJsonValue,
         lastSyncAt: new Date(),
       },
-      update: { supplierPrice: priceUsd, supplierStock: stock, lastSyncAt: new Date() },
+      // A reused stock figure keeps its old check date, so it is checked again when it runs out.
+      update:
+        kept === null
+          ? { supplierPrice: priceUsd, supplierStock: stock, lastSyncAt: new Date() }
+          : { supplierPrice: priceUsd },
     });
     const price = chapter.shelfPrice(priced.price);
     const values = {
@@ -216,7 +246,7 @@ export async function syncChapter(
         status: errors.length ? "COMPLETED_WITH_ERRORS" : "COMPLETED",
         processed,
         failures: errors.length,
-        details: { skippedNoPrice: skipped, errors: errors.slice(0, 100) },
+        details: { skippedNoPrice: skipped, stockReused: reused, errors: errors.slice(0, 100) },
         completedAt: new Date(),
       },
     });
