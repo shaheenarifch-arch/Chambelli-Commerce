@@ -347,7 +347,13 @@ export async function publicRoutes(app: FastifyInstance) {
     const sendPage = async (
       req: FastifyRequest,
       reply: FastifyReply,
-      meta: { title: string; description: string; image?: string | null; status?: number },
+      meta: {
+        title: string;
+        description: string;
+        image?: string | null;
+        status?: number;
+        path?: string;
+      },
     ) => {
       productPage ??= await readFile(productPagePath, "utf8");
       const base = (config.publicApiBaseUrl || `${req.protocol}://${req.host}`).replace(/\/$/, "");
@@ -359,7 +365,13 @@ export async function publicRoutes(app: FastifyInstance) {
         .replaceAll("{{STORE}}", html(m.store))
         .replaceAll("{{TITLE}}", html(meta.title))
         .replaceAll("{{DESCRIPTION}}", html(meta.description))
-        .replaceAll("{{IMAGE}}", html(meta.image ?? ""));
+        .replaceAll("{{IMAGE}}", html(meta.image ?? ""))
+        // One address per product: carousels on each site add ?site=, so without a canonical
+        // Google sees a copy of the page for every site (Search Console "Duplicate" reports).
+        .replaceAll(
+          "{{CANONICAL}}",
+          meta.path ? `<link rel="canonical" href="${html(safeBase + meta.path)}" />` : "",
+        );
       return reply
         .code(meta.status ?? 200)
         .type("text/html; charset=utf-8")
@@ -385,6 +397,7 @@ export async function publicRoutes(app: FastifyInstance) {
         title: `${title} · ${m.store}`,
         description: desc || `${title}, delivered by ${m.store}.`,
         image: found.product.imageUrl,
+        path: `/${key}/p/${encodeURIComponent(slug)}`,
       });
     });
 
