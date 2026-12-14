@@ -347,7 +347,13 @@ export async function publicRoutes(app: FastifyInstance) {
     const sendPage = async (
       req: FastifyRequest,
       reply: FastifyReply,
-      meta: { title: string; description: string; image?: string | null; status?: number; path?: string },
+      meta: {
+        title: string;
+        description: string;
+        image?: string | null;
+        status?: number;
+        path?: string;
+      },
     ) => {
       productPage ??= await readFile(productPagePath, "utf8");
       const base = (config.publicApiBaseUrl || `${req.protocol}://${req.host}`).replace(/\/$/, "");
