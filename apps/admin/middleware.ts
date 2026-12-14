@@ -18,5 +18,5 @@ export async function middleware(req: NextRequest) {
 export const config = {
   // Node runtime so the password is read from the container's env at run time, not baked in at build.
   runtime: "nodejs",
-  matcher: ["/((?!login|logout|_next/|favicon\\.ico).*)"],
+  matcher: ["/((?!login|logout|robots\\.txt|_next/|favicon\\.ico).*)"],
 };
