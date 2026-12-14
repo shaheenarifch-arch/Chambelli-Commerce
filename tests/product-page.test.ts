@@ -117,6 +117,17 @@ describe("US product page", () => {
     expect((await app.inject("/us/p/nope")).statusCode).toBe(404);
   });
 
+  it("points every ?site= copy of a product page at one canonical address", async () => {
+    const a = await app.inject("/us/p/linen-dress?site=bostondaily");
+    const b = await app.inject("/us/p/linen-dress");
+    const link = '<link rel="canonical" href="https://api.example.com/us/p/linen-dress" />';
+    expect(a.body).toContain(link);
+    expect(b.body).toContain(link);
+    const missing = await app.inject("/us/p/nope?site=bostondaily");
+    expect(missing.body).not.toContain('rel="canonical"');
+    expect(missing.body).not.toContain("{{CANONICAL}}");
+  });
+
   it("serves the checkout return page and the page script", async () => {
     expect((await app.inject("/us/checkout/return?token=X")).statusCode).toBe(200);
     const js = await app.inject("/product.js");
