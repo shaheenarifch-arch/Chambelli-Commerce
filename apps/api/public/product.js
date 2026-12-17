@@ -641,7 +641,7 @@
     const url = `https://www.amazon.com/s?${new URLSearchParams({ k: words, tag: AMAZON_TAG })}`;
     return `<aside class="compare" aria-labelledby="cmp-t">
             <p class="compare-t" id="cmp-t"><strong>Affordability first: compare before you buy</strong></p>
-            <p>Our US prices keep only a 5% profit until March 8, 2027. Check what similar items cost on Amazon, delivery included.</p>
+            <p>Our US prices are at our low launch rate until March 8, 2027. Check what similar items cost on Amazon, delivery included.</p>
             <a class="compare-btn" href="${esc(url)}" target="_blank" rel="sponsored noopener nofollow">Compare similar items on Amazon ↗</a>
             <p class="hint">Opens amazon.com in a new tab. Amazon results are similar items, not always the exact same product. As an Amazon Associate, Chambelli earns from qualifying purchases.</p>
           </aside>`;

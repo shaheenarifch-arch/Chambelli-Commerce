@@ -18,7 +18,24 @@ export function usMarginPercent(now: Date = new Date()): number {
   return now < US_LAUNCH_ENDS ? US_LAUNCH_MARGIN_PERCENT : US_REGULAR_MARGIN_PERCENT;
 }
 
-/** US site price for one option: CJ cost + US shipping at the share in force, ending .99. */
+/**
+ * Payment fees a US price must cover (Dec 17, 2026), using the dearer provider so the price holds
+ * however the shopper pays. PayPal checkout: 3.49% + $0.49; Stripe cards: 2.9% + $0.30.
+ * Fees: https://www.paypal.com/us/webapps/mpp/merchant-fees and https://stripe.com/pricing
+ */
+export const US_FEE_PERCENT = 3.49;
+export const US_FEE_FIXED = 0.49;
+/** Least profit (USD) kept on a US item after CJ cost, shipping and the payment fee. */
+export const US_MIN_PROFIT = 0.5;
+
+/** Lowest US price that pays CJ cost, shipping and the payment fee and still keeps US_MIN_PROFIT. */
+export function usFloorPrice(cost: number, shipping: number): number {
+  return (cost + shipping + US_FEE_FIXED + US_MIN_PROFIT) / (1 - US_FEE_PERCENT / 100);
+}
+
+/** US site price for one option: CJ cost + US shipping at the share in force, never below the
+ * price that covers payment fees (usFloorPrice), ending .99. */
 export function usPrice(cost: number, shipping: number, now: Date = new Date()): number {
-  return ending99(computePrice(cost, shipping, 0, usMarginPercent(now)));
+  const share = computePrice(cost, shipping, 0, usMarginPercent(now));
+  return ending99(Math.max(share, usFloorPrice(cost, shipping)));
 }

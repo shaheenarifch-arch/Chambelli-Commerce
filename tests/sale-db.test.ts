@@ -183,7 +183,7 @@ describe("US 5% launch offer (until Mar 8, 2027)", () => {
   it("sets every US option to the 5% price, leaving other markets alone", async () => {
     vi.setSystemTime(IN_LAUNCH);
     expect(await applyUsShare()).toBe(3);
-    expect(state.variants.slice(0, 3).map((v) => v.price)).toEqual([15.99, 15.99, 15.99]);
+    expect(state.variants.slice(0, 3).map((v) => v.price)).toEqual([16.99, 16.99, 16.99]);
     expect(state.variants[3]!.price).toBe(19.99); // GBP untouched
     expect(await applyUsShare()).toBe(0); // hourly re-run changes nothing
   });
