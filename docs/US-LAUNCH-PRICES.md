@@ -5,13 +5,16 @@ US market only.
 
 |                                             | Share Chambelli keeps       | Example: $10 CJ cost + $5 US shipping |
 | ------------------------------------------- | --------------------------- | ------------------------------------- |
-| **Now until 11:59 pm Mar 8, 2027 (Boston)** | **5%** of the selling price | **$15.99**                            |
+| **Now until 11:59 pm Mar 8, 2027 (Boston)** | **5%** of the selling price | **$16.99**                            |
 | From Mar 9, 2027                            | 30% (back to normal)        | $21.99                                |
 
 - **Only US prices change** (USD, CJ US warehouse): **chambelli.com/us** and **shopdress.us**, which share the
   same US prices. UK, Europe, Canada, the other chapters and Amazon (Love and Care) are not touched.
-- **Card fees still come out of the 5%** (Stripe or PayPal, about 3% + 30¢), so small orders earn very little.
-  Prices never go below CJ cost + shipping.
+- **Every US price covers the payment fee** (Dec 17, 2026). The 5% alone did not: on cheap items the fee was
+  more than the profit. A price now never goes below CJ cost + shipping + the PayPal fee (3.49% + 49¢, the
+  dearer one; Stripe is 2.9% + 30¢) + **50¢ profit**. Most items under about $65 go up by about $1.
+  Change it with `US_FEE_PERCENT`, `US_FEE_FIXED` and `US_MIN_PROFIT` in `packages/pricing/src/us.ts`.
+  Extra fees (foreign cards, PayPal Pay Later) and refunds are not covered.
 - **Starts by itself** on the first hourly check after the server is updated (`:05` past each hour, and at
   worker start-up), and **ends by itself**: from Mar 9 the hourly check puts every US price back to 30%.
   The daily CJ sync, Approve and new Added Products all use the same rule (`usPrice()`).

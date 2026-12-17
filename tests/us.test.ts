@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { US_LAUNCH_ENDS, usMarginPercent, usPrice } from "../packages/pricing/src/us.js";
+import {
+  US_FEE_FIXED,
+  US_FEE_PERCENT,
+  US_LAUNCH_ENDS,
+  US_MIN_PROFIT,
+  usMarginPercent,
+  usPrice,
+} from "../packages/pricing/src/us.js";
 import { OPTION_MARKETS } from "../packages/pricing/src/options.js";
 import { salePrices } from "../packages/pricing/src/sale.js";
 
@@ -13,14 +20,24 @@ describe("US launch offer: 5% share until Mar 8, 2027, then 30%", () => {
     expect(usMarginPercent(new Date("2027-03-08T23:00:00-05:00"))).toBe(5);
   });
 
-  it("$10 cost + $5 shipping: $15.99 during the offer, $21.99 after", () => {
-    expect(usPrice(10, 5, IN_LAUNCH)).toBe(15.99);
+  it("$10 cost + $5 shipping: $16.99 during the offer (covers fees), $21.99 after", () => {
+    expect(usPrice(10, 5, IN_LAUNCH)).toBe(16.99);
     expect(usPrice(10, 5, AFTER)).toBe(21.99);
   });
 
   it("never sells below cost + shipping", () => {
     for (const cost of [0.5, 3, 7.25, 19.4, 63])
       expect(usPrice(cost, 5, IN_LAUNCH)).toBeGreaterThan((cost + 5) / 0.95 - 0.005);
+  });
+
+  it("keeps the minimum profit after the payment fee, at any cost", () => {
+    for (let cost = 0.25; cost <= 400; cost += 0.35)
+      for (const ship of [0, 4.2, 12])
+        for (const now of [IN_LAUNCH, AFTER]) {
+          const price = usPrice(cost, ship, now);
+          const left = price * (1 - US_FEE_PERCENT / 100) - US_FEE_FIXED - cost - ship;
+          expect(left).toBeGreaterThanOrEqual(US_MIN_PROFIT - 1e-6);
+        }
   });
 
   it("the US option price follows the offer; UK does not", () => {
