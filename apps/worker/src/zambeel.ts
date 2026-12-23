@@ -80,9 +80,30 @@ export function zambeelChaptersOn(env: Record<string, string | undefined> = proc
 
 let running = false;
 
-/** Runs every switched-on Gulf chapter, one after the other. */
-export async function syncZambeel() {
-  const chapters = zambeelChaptersOn();
+/**
+ * Runs every switched-on Gulf chapter, one after the other. With `skipIfWithinHours` (used at
+ * start-up), a chapter whose sync finished that recently is left for the next daily run, so a
+ * restart doesn't load the small server with a full catalog sync. Help: docs/SA-AE.md
+ */
+export async function syncZambeel({ skipIfWithinHours = 0 }: { skipIfWithinHours?: number } = {}) {
+  let chapters = zambeelChaptersOn();
+  if (chapters.length && skipIfWithinHours > 0) {
+    const done = await db.syncJob.findMany({
+      where: {
+        type: { in: chapters.map((c) => `ZAMBEEL_PRODUCTS_${c.market}`) },
+        status: { in: ["COMPLETED", "COMPLETED_WITH_ERRORS"] },
+        startedAt: { gte: new Date(Date.now() - skipIfWithinHours * 3600_000) },
+      },
+      select: { type: true },
+    });
+    const recent = new Set(done.map((j) => j.type));
+    const skipped = chapters.filter((c) => recent.has(`ZAMBEEL_PRODUCTS_${c.market}`));
+    if (skipped.length)
+      console.log(
+        `Zambeel sync at start-up skipped for ${skipped.map((c) => c.market).join(", ")}: finished in the last ${skipIfWithinHours} hours`,
+      );
+    chapters = chapters.filter((c) => !skipped.includes(c));
+  }
   if (!chapters.length) return;
   if (running) {
     console.log("Zambeel sync skipped: previous run still in progress");

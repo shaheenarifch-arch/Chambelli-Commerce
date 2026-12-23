@@ -869,7 +869,8 @@ async function checkSales() {
 cron.schedule("0 4 * * *", () => void sync());
 // Country chapters: once a day at 02:00 UTC, before the main sync, so they get CJ API points first.
 cron.schedule("0 2 * * *", () => void syncChapters());
-// Zambeel (Saudi Arabia, UAE and Pakistan chapters): once a day at 05:15 UTC, and at start-up,
+// Zambeel (Saudi Arabia, UAE and Pakistan chapters): once a day at 05:15 UTC, and at start-up
+// for any chapter that has not finished one in the last 20 hours,
 // only for ZAMBEEL_SYNC_SA / ZAMBEEL_SYNC_AE / ZAMBEEL_SYNC_PK = true. Separate from CJ, so it
 // runs even when CJ is down. Help: docs/SA-AE.md, docs/PK.md
 // Then Arabic/Urdu names and descriptions for new or changed Saudi, UAE and Pakistan products
@@ -936,7 +937,7 @@ void (async () => {
   else await sync();
 })().catch((e) => console.error("Start-up CJ sync check failed", e));
 void startupCleanup
-  .then(() => syncZambeel())
+  .then(() => syncZambeel({ skipIfWithinHours: 20 }))
   .catch((e) => console.error("Zambeel sync failed", e))
   .finally(translateAfter);
 
