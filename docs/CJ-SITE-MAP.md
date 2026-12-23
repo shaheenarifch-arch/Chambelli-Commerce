@@ -63,6 +63,13 @@ Every CJ size/colour of a US product is its own option on the product page (Dec 
 
 The UK, Germany and Canada chapters still use one option per product (phase 2).
 
+## Discontinued products
+
+When CJ says a product was "removed from shelves", the daily sync sets its stock to 0 in every
+market and marks it out of stock, so it leaves every carousel and chambelli.com. It is checked
+again each day and comes back if CJ lists it again. Other CJ errors (rate limit, API points,
+outage) change nothing. Find them in the worker log: "Discontinued by CJ, taken off sale".
+
 ## Fields
 
 | Field                | Meaning                                                                                                                                                                                                                                        |

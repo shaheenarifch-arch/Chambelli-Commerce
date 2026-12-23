@@ -11,6 +11,15 @@ import type { CJConnector, CJProductVariant } from "./index.js";
  * Help: docs/CJ-SITE-MAP.md ("Sizes and colours").
  */
 
+/**
+ * True when CJ says it no longer sells the product ("Product has been removed from shelves").
+ * Any other CJ error (rate limit, API points, outage) is false, so stock is kept as it was.
+ * Help: docs/CJ-SITE-MAP.md ("Discontinued products")
+ */
+export function isDiscontinued(e: unknown): boolean {
+  return e instanceof Error && /removed from shelves/i.test(e.message);
+}
+
 export const US_SINGLE_NAME = "Ships from US";
 
 export interface UsVariantInput {
@@ -97,7 +106,10 @@ export async function syncUsVariants(
 ): Promise<number> {
   // Loaded here, not at the top, so importing @chambelli/cj never needs a database.
   const { db } = await import("@chambelli/database");
-  const variants = await cj.productVariantsByPid(input.pid).catch(() => [] as CJProductVariant[]);
+  const variants = await cj.productVariantsByPid(input.pid).catch((e) => {
+    if (isDiscontinued(e)) throw e; // no longer sold: the caller takes it off sale
+    return [] as CJProductVariant[];
+  });
   await sleep(1100); // CJ allows one request per second
   const stock = await cj.stockByPid(input.pid, "US");
   const rows = usVariantRows(input, variants, stock, priceFor);

@@ -4,6 +4,7 @@ import { db, SupplierType, ProductStatus, Prisma } from "@chambelli/database";
 import {
   CJConnector,
   syncUsVariants,
+  isDiscontinued,
   parseCJPrice,
   topCategoryIndex,
   normalizeCategory,
@@ -45,6 +46,8 @@ const MAX_PAGES = Number(process.env.CJ_SYNC_MAX_PAGES ?? 50);
 const US_MAX_PAGES = Number(process.env.CJ_SYNC_US_MAX_PAGES ?? 30);
 export const US_TAG = "us";
 let running = false;
+/** Failed stock lookup: 0 when CJ discontinued the product, null (keep what we have) otherwise. */
+const goneOrUnknown = (e: unknown) => (isDiscontinued(e) ? 0 : null);
 
 // Which CJ categories feed which website. Help: docs/CJ-SITE-MAP.md
 const SITE_MAP_URL = new URL("../../../config/cj-site-map.json", import.meta.url);
@@ -107,8 +110,18 @@ async function refreshSiteStock(cj: CJConnector) {
         },
         (c) => usSitePrice(c, shipping),
       );
-    } catch {
-      continue; // CJ unreachable for this product: keep what we have
+    } catch (e) {
+      if (!isDiscontinued(e)) continue; // CJ unreachable for this product: keep what we have
+      // CJ no longer sells it: no stock in any market, so it leaves every carousel and shop.
+      // Still re-checked daily, so it comes back if CJ lists it again.
+      await db.productVariant.updateMany({ where: { productId: p.id }, data: { quantity: 0 } });
+      await db.product.update({
+        where: { id: p.id },
+        data: { status: ProductStatus.OUT_OF_STOCK },
+      });
+      console.log(`Discontinued by CJ, taken off sale: ${p.sku}`);
+      changed++;
+      continue;
     }
     // The sync just wrote regular prices: put the Christmas sale price straight back on, so a
     // sale product never shows its full price. Help: docs/CHRISTMAS-SALE.md
@@ -156,7 +169,7 @@ async function refreshSiteStock(cj: CJConnector) {
     const sp = v.product.supplierProducts[0];
     if (!sp || v.product.status === ProductStatus.DRAFT) continue;
     await new Promise((r) => setTimeout(r, 1100));
-    const stock = await cj.warehouseStock(sp.supplierProductId, "GB").catch(() => null);
+    const stock = await cj.warehouseStock(sp.supplierProductId, "GB").catch(goneOrUnknown);
     if (stock === null || stock === v.quantity) continue;
     await db.productVariant.update({ where: { id: v.id }, data: { quantity: stock } });
     ukChanged++;
@@ -180,7 +193,7 @@ async function refreshSiteStock(cj: CJConnector) {
     const sp = v.product.supplierProducts[0];
     if (!sp || v.product.status === ProductStatus.DRAFT) continue;
     await new Promise((r) => setTimeout(r, 1100));
-    const stock = await cj.warehouseStock(sp.supplierProductId, "DE").catch(() => null);
+    const stock = await cj.warehouseStock(sp.supplierProductId, "DE").catch(goneOrUnknown);
     if (stock === null || stock === v.quantity) continue;
     await db.productVariant.update({ where: { id: v.id }, data: { quantity: stock } });
     deChanged++;
@@ -207,7 +220,7 @@ async function refreshSiteStock(cj: CJConnector) {
       const sp = v.product.supplierProducts[0];
       if (!sp || v.product.status === ProductStatus.DRAFT) continue;
       await new Promise((r) => setTimeout(r, 1100));
-      const stock = await cj.warehouseStock(sp.supplierProductId, ch.country).catch(() => null);
+      const stock = await cj.warehouseStock(sp.supplierProductId, ch.country).catch(goneOrUnknown);
       if (stock === null || stock === v.quantity) continue;
       await db.productVariant.update({ where: { id: v.id }, data: { quantity: stock } });
       chChanged++;
