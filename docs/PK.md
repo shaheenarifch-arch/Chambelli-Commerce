@@ -28,15 +28,15 @@ Only the differences are listed here.
 
 Add to `/etc/chambelli/env` on the server, then re-run the install command ([DEPLOY.md](DEPLOY.md)):
 
-| Setting                    | What it does                                                                          | Default |
-| -------------------------- | ------------------------------------------------------------------------------------- | ------- |
-| `ZAMBEEL_SYNC_PK`          | Turns the daily Pakistan sync on (05:15 UTC, and each time the worker starts)         | off     |
-| `PK_SHIPPING_ESTIMATE_PKR` | Zambeel's delivery cost per parcel, built into every price                            | `220`   |
-| `PK_MIN_MARGIN_PERCENT`    | Minimum margin. A refused or returned parcel still costs PKR 220, so keep it high     | `40`    |
-| `PK_COD_FEE_PERCENT`       | Zambeel's cash-on-delivery tax, built into every price                                | `4`     |
-| `PK_TAX_PERCENT`           | Sales tax added on top. Keep `0` unless you register for it                           | `0`     |
-| `PK_MIN_PRICE_PKR`         | Skip items cheaper than this                                                          | `499`   |
-| `ZAMBEEL_GOLD`             | Also take products only Zambeel **Gold** members may sell. Leave off on the free plan | off     |
+| Setting                    | What it does                                                                                            | Default |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- | ------- |
+| `ZAMBEEL_SYNC_PK`          | Turns the daily Pakistan sync on (05:15 UTC, and at worker start if none finished in the last 20 hours) | off     |
+| `PK_SHIPPING_ESTIMATE_PKR` | Zambeel's delivery cost per parcel, built into every price                                              | `220`   |
+| `PK_MIN_MARGIN_PERCENT`    | Minimum margin. A refused or returned parcel still costs PKR 220, so keep it high                       | `40`    |
+| `PK_COD_FEE_PERCENT`       | Zambeel's cash-on-delivery tax, built into every price                                                  | `4`     |
+| `PK_TAX_PERCENT`           | Sales tax added on top. Keep `0` unless you register for it                                             | `0`     |
+| `PK_MIN_PRICE_PKR`         | Skip items cheaper than this                                                                            | `499`   |
+| `ZAMBEEL_GOLD`             | Also take products only Zambeel **Gold** members may sell. Leave off on the free plan                   | off     |
 
 `GULF_CASH_ON_DELIVERY` and `GULF_CARD_PAYMENTS` cover Pakistan too (cash on delivery on, cards off).
 

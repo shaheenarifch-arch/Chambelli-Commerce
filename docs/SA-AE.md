@@ -29,17 +29,17 @@ How it differs from the CJ chapters ([MX-AU.md](MX-AU.md), [MY-ID.md](MY-ID.md))
 
 Add to `/etc/chambelli/env` on the server, then re-run the install command ([DEPLOY.md](DEPLOY.md)):
 
-| Setting                                                 | What it does                                                                                          | Default     |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------- |
-| `ZAMBEEL_SYNC_SA` / `ZAMBEEL_SYNC_AE`                   | Turns the country's daily Zambeel sync on (05:15 UTC, and each time the worker starts)                | off         |
-| `SA_SHIPPING_ESTIMATE_SAR` / `AE_SHIPPING_ESTIMATE_AED` | Zambeel's delivery cost per order, built into every price                                             | `26` / `20` |
-| `SA_MIN_MARGIN_PERCENT` / `AE_MIN_MARGIN_PERCENT`       | Minimum margin. Higher than CJ's 30%: a cash-on-delivery refusal still costs you the delivery         | `40`        |
-| `SA_TAX_PERCENT` / `AE_TAX_PERCENT`                     | VAT added on top. Keep `0` until you are registered (Saudi Arabia 15%, UAE 5%)                        | `0`         |
-| `SA_MIN_PRICE_SAR` / `AE_MIN_PRICE_AED`                 | Skip items cheaper than this                                                                          | `29`        |
-| `GULF_CASH_ON_DELIVERY`                                 | Cash on delivery at checkout. Set `false` to turn it off                                              | on          |
-| `GULF_CARD_PAYMENTS`                                    | Card (Stripe) at checkout. **Leave off** until Zambeel confirms how it bills you for card-paid orders | off         |
-| `ZAMBEEL_ASSUMED_STOCK`                                 | Zambeel shows "in stock" but not how many; this many are offered per item                             | `10`        |
-| `ZAMBEEL_ALLOW_CHINA`                                   | Also take products Zambeel ships from China (7-12 days)                                               | off         |
+| Setting                                                 | What it does                                                                                                     | Default     |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------- |
+| `ZAMBEEL_SYNC_SA` / `ZAMBEEL_SYNC_AE`                   | Turns the country's daily Zambeel sync on (05:15 UTC, and at worker start if none finished in the last 20 hours) | off         |
+| `SA_SHIPPING_ESTIMATE_SAR` / `AE_SHIPPING_ESTIMATE_AED` | Zambeel's delivery cost per order, built into every price                                                        | `26` / `20` |
+| `SA_MIN_MARGIN_PERCENT` / `AE_MIN_MARGIN_PERCENT`       | Minimum margin. Higher than CJ's 30%: a cash-on-delivery refusal still costs you the delivery                    | `40`        |
+| `SA_TAX_PERCENT` / `AE_TAX_PERCENT`                     | VAT added on top. Keep `0` until you are registered (Saudi Arabia 15%, UAE 5%)                                   | `0`         |
+| `SA_MIN_PRICE_SAR` / `AE_MIN_PRICE_AED`                 | Skip items cheaper than this                                                                                     | `29`        |
+| `GULF_CASH_ON_DELIVERY`                                 | Cash on delivery at checkout. Set `false` to turn it off                                                         | on          |
+| `GULF_CARD_PAYMENTS`                                    | Card (Stripe) at checkout. **Leave off** until Zambeel confirms how it bills you for card-paid orders            | off         |
+| `ZAMBEEL_ASSUMED_STOCK`                                 | Zambeel shows "in stock" but not how many; this many are offered per item                                        | `10`        |
+| `ZAMBEEL_ALLOW_CHINA`                                   | Also take products Zambeel ships from China (7-12 days)                                                          | off         |
 
 Delivery costs come from Zambeel's product pages ("Cost Breakdown → Delivery Cost"); check one now and then.
 Pricing: (Zambeel price + delivery) ÷ (1 − margin), VAT on top, rounded up to a price ending in 9.
