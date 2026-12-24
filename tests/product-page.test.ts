@@ -114,7 +114,27 @@ describe("US product page", () => {
   });
 
   it("404s for an unknown product", async () => {
-    expect((await app.inject("/us/p/nope")).statusCode).toBe(404);
+    const res = await app.inject("/us/p/nope");
+    expect(res.statusCode).toBe(404);
+    expect(res.body).toContain("<h1>Product not found</h1>");
+    expect(res.body).not.toContain("data-server-rendered");
+  });
+
+  it("carries the product in the HTML itself, so Google doesn't see an empty page", async () => {
+    const { body } = await app.inject("/us/p/linen-dress?site=bostondaily");
+    expect(body).toContain("<h1>Linen &lt;Summer&gt; Dress &quot;Blue&quot;</h1>");
+    expect(body).toContain('<div class="price">$24.99</div>');
+    expect(body).toContain('<div class="desc">Light linen dress.</div>');
+    expect(body).toContain('<img src="https://cf.cjdropshipping.com/dress.jpg"');
+    expect(body).not.toContain("<p>Loading…</p>");
+  });
+
+  it("keeps supplier text with replacement patterns as plain text", async () => {
+    const was = product.description;
+    product.description = "Costs $& {{TITLE}} <script>x</script>";
+    const { body } = await app.inject("/us/p/linen-dress");
+    product.description = was;
+    expect(body).toContain("Costs $&amp; {{TITLE}} &lt;script&gt;x&lt;/script&gt;</div>");
   });
 
   it("points every ?site= copy of a product page at one canonical address", async () => {
