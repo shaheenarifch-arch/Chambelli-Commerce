@@ -54,6 +54,39 @@ const html = (v: unknown) =>
   );
 
 /**
+ * The product as plain HTML inside the page, so search engines (and slow phones) get the name,
+ * photo, price and description without running product.js, which then replaces it with the full
+ * version. Without it the page only said "Loading…" and Google reported live products as Soft 404.
+ */
+function productHtml(
+  found: NonNullable<Awaited<ReturnType<typeof findProductForSale>>>,
+  title: string,
+  lang: string,
+) {
+  const { product, variants } = found;
+  // The same option product.js selects first.
+  const first = variants.find((v) => v.quantity > 0) ?? variants[0];
+  const price = first
+    ? new Intl.NumberFormat(lang, { style: "currency", currency: first.currency }).format(
+        Number(first.price),
+      )
+    : "";
+  const photo = /^https:\/\//i.test(product.imageUrl ?? "")
+    ? `<img src="${html(product.imageUrl)}" alt="${html(title)}">`
+    : "";
+  return (
+    `<article class="product" data-server-rendered><div class="photo">${photo}</div><div>` +
+    `<h1>${html(title)}</h1>` +
+    (first
+      ? `<div class="price">${html(price)}</div>` +
+        `<p class="hint">Price in ${html(first.currency)}, delivery included.</p>`
+      : "") +
+    (product.description ? `<div class="desc">${html(product.description)}</div>` : "") +
+    `</div></article>`
+  );
+}
+
+/**
  * A product and the site it is sold through. The site comes from ?site= (the carousel that sent
  * the shopper) when it is active and in this market; otherwise the first site carrying it.
  */
@@ -353,6 +386,7 @@ export async function publicRoutes(app: FastifyInstance) {
         image?: string | null;
         status?: number;
         path?: string;
+        body?: string;
       },
     ) => {
       productPage ??= await readFile(productPagePath, "utf8");
@@ -371,7 +405,9 @@ export async function publicRoutes(app: FastifyInstance) {
         .replaceAll(
           "{{CANONICAL}}",
           meta.path ? `<link rel="canonical" href="${html(safeBase + meta.path)}" />` : "",
-        );
+        )
+        // Last, and as a function, so "$&" or "{{...}}" in a supplier's text stays plain text.
+        .replace("{{BODY}}", () => meta.body ?? "<p>Loading…</p>");
       return reply
         .code(meta.status ?? 200)
         .type("text/html; charset=utf-8")
@@ -390,6 +426,7 @@ export async function publicRoutes(app: FastifyInstance) {
           title: `Product not found · ${m.store}`,
           description: "This product is no longer available.",
           status: 404,
+          body: `<div class="panel"><h1>Product not found</h1><p>This product is no longer available.</p></div>`,
         });
       const desc = (found.product.description ?? "").replace(/\s+/g, " ").trim().slice(0, 160);
       const title = cleanSupplierNotes(found.product.title);
@@ -398,6 +435,7 @@ export async function publicRoutes(app: FastifyInstance) {
         description: desc || `${title}, delivered by ${m.store}.`,
         image: found.product.imageUrl,
         path: `/${key}/p/${encodeURIComponent(slug)}`,
+        body: productHtml(found, title, m.lang),
       });
     });
 

@@ -933,7 +933,19 @@
     call("/v1/payments/status").catch(() => ({ body: null })),
   ])
     .then(([{ body: data }, { body: modes }]) => render(data, modes))
-    .catch(() => {
+    .catch((e) => {
+      // The server already sent the product (public.ts, productHtml). If only this data call failed
+      // (rate limit, network), keep it on screen: "not found" on a live page is a soft 404 to Google.
+      const sent = app.querySelector("[data-server-rendered]");
+      if (sent && e.code !== "PRODUCT_NOT_FOUND") {
+        const note = document.createElement("p");
+        note.className = "closed-note";
+        note.setAttribute("role", "alert");
+        note.innerHTML =
+          'Ordering options didn\'t load. Please refresh the page, or email <a href="mailto:agents@getservices.ai?subject=Product%20question">agents@getservices.ai</a> and we will help you order.';
+        sent.querySelector(".hint")?.after(note);
+        return;
+      }
       app.innerHTML = `<div class="panel"><h2>${tr("Product not found")}</h2><p>${tr("This product is no longer available. Browse more finds on the site you came from.")}</p></div>`;
     });
 
