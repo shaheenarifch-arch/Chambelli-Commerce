@@ -16,6 +16,7 @@ vi.mock("@chambelli/database", () => ({
 
 const {
   resolveDepartment,
+  cachedCatalogSite,
   getCatalog,
   clearCatalogCache,
   loadDepartmentMap,
@@ -159,6 +160,9 @@ describe("getCatalog", () => {
     expect(a.department).toBe("pets");
     // Linked through the site that matches its department.
     expect(a.site).toBe("petscoolstuff");
+    // Product pages name this same site in their chambelli.com canonical address.
+    expect(cachedCatalogSite("US", a.slug)).toBe("petscoolstuff");
+    expect(cachedCatalogSite("US", "not-listed")).toBeNull();
     // Supplier shipping notes never reach shoppers.
     expect(cat.products.find((p) => p.id === "c")!.title).not.toMatch(/temu/i);
     expect(cat.departments.find((d) => d.slug === "health")!.count).toBe(1);

@@ -4,6 +4,8 @@ export const config = {
   adminApiKey: process.env.ADMIN_API_KEY ?? "",
   /** Public address of this API; the Canada storefront page loads its carousel from here. */
   publicApiBaseUrl: process.env.PUBLIC_API_BASE_URL ?? "",
+  /** The store Google should list product pages on (their canonical address). Help: docs/CHAMBELLI-COM.md */
+  storefrontBaseUrl: process.env.STOREFRONT_BASE_URL || "https://chambelli.com",
   /** Comma-separated list of allowed browser origins. Empty means any origin (public widget API). */
   corsOrigins: (process.env.CORS_ORIGINS ?? "")
     .split(",")

@@ -6,7 +6,12 @@ import { FeedService } from "@chambelli/feeds";
 import { cleanSupplierNotes } from "@chambelli/cj";
 import { AnalyticsService } from "@chambelli/analytics";
 import { config } from "../config.js";
-import { CATALOG_MARKETS, getCatalog, type CatalogMarketKey } from "../catalog.js";
+import {
+  CATALOG_MARKETS,
+  cachedCatalogSite,
+  getCatalog,
+  type CatalogMarketKey,
+} from "../catalog.js";
 import { relatedProducts } from "../related.js";
 import { translated } from "../translations.js";
 import { liveSale } from "@chambelli/pricing";
@@ -385,7 +390,7 @@ export async function publicRoutes(app: FastifyInstance) {
         description: string;
         image?: string | null;
         status?: number;
-        path?: string;
+        canonical?: string;
         body?: string;
       },
     ) => {
@@ -402,9 +407,11 @@ export async function publicRoutes(app: FastifyInstance) {
         .replaceAll("{{IMAGE}}", html(meta.image ?? ""))
         // One address per product: carousels on each site add ?site=, so without a canonical
         // Google sees a copy of the page for every site (Search Console "Duplicate" reports).
+        // chambelli.com shows the same pages, so the canonical is its address, not this server's;
+        // otherwise Google lists this server's copy instead of the store's.
         .replaceAll(
           "{{CANONICAL}}",
-          meta.path ? `<link rel="canonical" href="${html(safeBase + meta.path)}" />` : "",
+          meta.canonical ? `<link rel="canonical" href="${html(meta.canonical)}" />` : "",
         )
         // Last, and as a function, so "$&" or "{{...}}" in a supplier's text stays plain text.
         .replace("{{BODY}}", () => meta.body ?? "<p>Loading…</p>");
@@ -430,11 +437,21 @@ export async function publicRoutes(app: FastifyInstance) {
         });
       const desc = (found.product.description ?? "").replace(/\s+/g, " ").trim().slice(0, 160);
       const title = cleanSupplierNotes(found.product.title);
+      // Exactly the address in chambelli.com's sitemap (?site= included). Brazil's product pages
+      // aren't on chambelli.com yet, so they keep this server's address.
+      const listedSite = cachedCatalogSite(m.market, slug);
+      const own = (config.publicApiBaseUrl || `${req.protocol}://${req.host}`).replace(/\/$/, "");
+      const store = config.storefrontBaseUrl.replace(/\/$/, "");
+      const path = `/${key}/p/${encodeURIComponent(slug)}`;
+      const canonical =
+        key === "br"
+          ? own + path
+          : store + path + (listedSite ? `?site=${encodeURIComponent(listedSite)}` : "");
       return sendPage(req, reply, {
         title: `${title} · ${m.store}`,
         description: desc || `${title}, delivered by ${m.store}.`,
         image: found.product.imageUrl,
-        path: `/${key}/p/${encodeURIComponent(slug)}`,
+        canonical,
         body: productHtml(found, title, m.lang),
       });
     });
