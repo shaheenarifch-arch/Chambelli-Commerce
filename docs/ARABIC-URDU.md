@@ -32,7 +32,7 @@ product page and checkout from this hub, so the whole visit stays in one languag
 - Uses the cheapest Claude model, **Claude Haiku 5.5** (`TRANSLATE_MODEL`), 8 products per request.
   At US$0.10 / US$0.50 per million input/output tokens a product costs about a tenth of a cent, so the first
   run for about 1,000 products is well under US$1.
-- **Spend cap:** `TRANSLATE_DAILY_CAP_USD` (default US$1) per UTC day. Each run is a `TRANSLATE` sync job with
+- **Spend cap:** `TRANSLATE_DAILY_CAP_USD` (default US$0.10, about US$3 a month, since Dec 30 2026; was US$1) per UTC day. Each run is a `TRANSLATE` sync job with
   its cost in `details.costUsd`; before every request the job adds up today's runs and stops before going over.
   What is left is done the next day.
 - **Off** until `ANTHROPIC_API_KEY` is set in `/etc/chambelli/env`. Then restart the worker:

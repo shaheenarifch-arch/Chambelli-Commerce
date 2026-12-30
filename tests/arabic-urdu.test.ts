@@ -133,11 +133,11 @@ describe("translation job helpers", () => {
     expect(d.endsWith(".")).toBe(true);
   });
 
-  it("is off without ANTHROPIC_API_KEY and uses Haiku 5.5 with a US$1 daily cap by default", () => {
+  it("is off without ANTHROPIC_API_KEY and uses Haiku 5.5 with a US$0.10 daily cap by default", () => {
     expect(T.translateSettings({})).toBeNull();
     expect(T.translateSettings({ ANTHROPIC_API_KEY: "k" })).toMatchObject({
       model: "claude-haiku-5-5",
-      capUsd: 1,
+      capUsd: 0.1,
       priceIn: 0.1,
       priceOut: 0.5,
     });
