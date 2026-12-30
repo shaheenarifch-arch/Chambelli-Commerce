@@ -9,7 +9,7 @@ import { db, Prisma, ProductStatus } from "@chambelli/database";
  *
  * - Off until ANTHROPIC_API_KEY is set (Claude Console -> API keys). Model: TRANSLATE_MODEL
  *   (default claude-haiku-5-5).
- * - Spend cap: TRANSLATE_DAILY_CAP_USD (default 1) per UTC day, worked out from the token counts Claude
+ * - Spend cap: TRANSLATE_DAILY_CAP_USD (default 0.10) per UTC day, worked out from the token counts Claude
  *   returns and the prices TRANSLATE_PRICE_IN / TRANSLATE_PRICE_OUT (US$ per million tokens, defaults
  *   0.10 and 0.50, Claude Haiku 5.5 for prompts under 100K tokens). Each run is a "TRANSLATE" sync job
  *   with its cost in details; the day's jobs are added up before every request.
@@ -53,7 +53,7 @@ export function translateSettings(
   return {
     apiKey,
     model: (env.TRANSLATE_MODEL ?? "").trim() || "claude-haiku-5-5",
-    capUsd: num(env.TRANSLATE_DAILY_CAP_USD, 1),
+    capUsd: num(env.TRANSLATE_DAILY_CAP_USD, 0.1), // Dec 30 2026 Claude credit split: US$0.10 a day (was US$1)
     priceIn: num(env.TRANSLATE_PRICE_IN, 0.1),
     priceOut: num(env.TRANSLATE_PRICE_OUT, 0.5),
   };
