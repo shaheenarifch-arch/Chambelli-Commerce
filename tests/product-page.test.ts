@@ -137,10 +137,10 @@ describe("US product page", () => {
     expect(body).toContain("Costs $&amp; {{TITLE}} &lt;script&gt;x&lt;/script&gt;</div>");
   });
 
-  it("points every ?site= copy of a product page at one canonical address", async () => {
+  it("points every ?site= copy of a product page at its one address on chambelli.com", async () => {
     const a = await app.inject("/us/p/linen-dress?site=bostondaily");
     const b = await app.inject("/us/p/linen-dress");
-    const link = '<link rel="canonical" href="https://api.example.com/us/p/linen-dress" />';
+    const link = '<link rel="canonical" href="https://chambelli.com/us/p/linen-dress" />';
     expect(a.body).toContain(link);
     expect(b.body).toContain(link);
     const missing = await app.inject("/us/p/nope?site=bostondaily");

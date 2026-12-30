@@ -33,6 +33,14 @@ The same rules as the carousels apply: in stock, priced in the market's currency
 A shopper never waits for a rebuild: an older copy is served at once while a fresh one is built in
 the background (`apps/api/src/catalog.ts`).
 
+## Product pages and Google
+
+The server's own product pages (`chambelli.getservices.ai/us/p/...`) and chambelli.com show the same
+products. Each server page names its chambelli.com address as the canonical one, so Google lists
+chambelli.com and not the server. Brazil (`/br/p/`) is not on chambelli.com yet and keeps the server
+address. `STOREFRONT_BASE_URL` changes the store address (default `https://chambelli.com`). Help:
+[canonical addresses](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls).
+
 ## Departments
 
 Departments live in [`config/departments.json`](../config/departments.json):

@@ -152,6 +152,14 @@ export async function getCatalog(key: CatalogMarketKey): Promise<Catalog> {
   return refreshCatalog(key);
 }
 
+/** The site a product is listed under in the catalog copy in memory (never builds one); null when not there. */
+export function cachedCatalogSite(market: string, slug: string): string | null {
+  for (const [key, { data }] of cache)
+    if (CATALOG_MARKETS[key].market === market)
+      return data.products.find((p) => p.slug === slug)?.site ?? null;
+  return null;
+}
+
 /** Build a market's catalog now, sharing any build already running for it. */
 export function refreshCatalog(key: CatalogMarketKey): Promise<Catalog> {
   const running = building.get(key);
