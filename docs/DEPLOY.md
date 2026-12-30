@@ -30,7 +30,8 @@ curl -fsSL https://raw.githubusercontent.com/shaheenarifch-arch/Chambelli-Commer
 ```
 
 The first run installs Docker if needed, creates `/etc/chambelli/env` with fresh secrets,
-downloads the app image, starts everything and prints the dashboard password.
+downloads the app image, starts everything and prints the dashboard address. It never prints the password; to see it, run
+`sudo grep ADMIN_DASHBOARD_PASSWORD /etc/chambelli/env`.
 Run the same command again any time to update to the latest `main` (about a minute).
 
 **Where the image comes from.** The VM has only 1 GB of memory, too little to build the app
