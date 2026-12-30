@@ -134,7 +134,8 @@ curl -fsS http://127.0.0.1:8098/health >/dev/null 2>&1 || { echo "API did not st
 cat <<EOF
 
 Done.
-  Dashboard: https://$DOMAIN   (user: shaheen, password: $ADMIN_DASHBOARD_PASSWORD)
+  Dashboard: https://$DOMAIN   (user: shaheen)
+  Password: not shown here. To see it: sudo grep ADMIN_DASHBOARD_PASSWORD $ENV_FILE
   API health: https://$DOMAIN/health
   Secrets file: $ENV_FILE  (add CJ_ACCESS_TOKEN and PayPal keys, then re-run this script)
 Make sure DNS has an A record: ${DOMAIN%%.*} -> this VM's external IP.
