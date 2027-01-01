@@ -45,6 +45,10 @@ describe("cleanSupplierNotes", () => {
     ],
     ["Wall Sign PikTok, PikTok, Self-e ckup Logiopme", "Wall Sign"],
     ["Gift Box (Alternate code: 86358020)", "Gift Box"],
+    [
+      "（Amazon prohibits sales, no orders will be processed over the weekend.）3500A Car Jump Starter with 150PSI Air Compressor, 10000mAh Portable Jump Starter，",
+      "3500A Car Jump Starter with 150PSI Air Compressor, 10000mAh Portable Jump Starter",
+    ],
   ];
   it.each(cases)("strips the note from %s", (input, expected) => {
     expect(cleanSupplierNotes(input)).toBe(expected);
