@@ -139,7 +139,7 @@ export function hasWord(title: string, word: string): boolean {
 
 // Words that only show up in CJ suppliers' shipping notes, never in a real product name.
 const SUPPLIER_NOTE =
-  /iktok|\btemu\b|\btmeu\b|self[\s-]*(?:pick|uockup)|logio|logiaq|pick-up service|walmart|amazon shipping|unable ship|usps|designated logistics|alternate code/i;
+  /iktok|\btemu\b|\btmeu\b|self[\s-]*(?:pick|uockup)|logio|logiaq|pick-up service|walmart|amazon shipping|unable ship|usps|designated logistics|alternate code|prohibits? sales?\b|no orders will be/i;
 const OPEN = "([（【";
 const BRACKETED = /\s*[([（【][^()[\]（）【】]*[)\]）】]/g;
 const UNCLOSED_AT_END = /\s*[([（【][^()[\]（）【】]*$/;
@@ -160,7 +160,7 @@ export function cleanSupplierNotes(title: string): string {
     .replace(/\s*[A-Za-z]*ikTok,\s*[A-Za-z]*ikTok,[^,]*?(?:Logio\w*|$)/gi, " ");
   t = t.replace(/\s+/g, " ").trim();
   // A note cut off inside an unclosed bracket can leave a stray bracket or comma behind.
-  while (t && (OPEN.includes(t.at(-1)!) || ",;-–".includes(t.at(-1)!))) t = t.slice(0, -1).trim();
+  while (t && (OPEN.includes(t.at(-1)!) || ",，;-–".includes(t.at(-1)!))) t = t.slice(0, -1).trim();
   return t || title.trim();
 }
 
